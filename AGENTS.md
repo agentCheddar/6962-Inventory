@@ -1,0 +1,86 @@
+# Working on the Antares inventory app
+
+Read this before changing anything. The people who maintain this may be new
+to code, so keep changes small, plain and explained.
+
+## Keep it simple
+
+- **No build step, no framework, no npm.** Plain HTML, CSS and JavaScript
+  modules that run as they are. Don't add a bundler or a package to save a
+  few lines.
+- One page per file in `js/pages/`. Shared pieces go in `js/components.js`.
+- Write comments for someone who has never seen the file: what it does and
+  why, in plain words.
+
+## The sheet is the database
+
+- Column names in the code are the sheet's headers **exactly**. Renaming a
+  header on the sheet means searching `js/` and `apps-script/` for the old
+  name.
+- The first column of every tab is its ID. Parts, Locations, Stock, Fab Queue
+  and Pack List use 8-character codes (the ones printed on the QR labels).
+- Columns whose header ends in "(auto)" are formulas. The app never writes
+  them.
+- Part types, dropdown choices and settings are rows on the sheet. Prefer
+  adding a row over adding code.
+- **Never put a secret in the sheet or this repo.** `js/config.js` holds only
+  the Apps Script address and the sign-in client ID, which are public by
+  design.
+
+## Rules that live in two places
+
+The prototype (`js/local-backend.js`) answers exactly like the server
+(`apps-script/Code.gs`). When you change one of these, change both:
+
+- `ROLES`, `DELETABLE`, `CODE_ID_TABS`, `NUMBER_COLUMNS`, `STAMPS`
+- `checkRules` / `checkRules_` (the Users-tab rules)
+
+`VENDOR_SITES` is in `apps-script/Code.gs` and `dev-server.py`.
+
+## Safety
+
+- Build the page with `h()` from `js/ui.js`. It sets text with
+  `textContent`, so a part name typed into the sheet can never run as HTML.
+  Never use `innerHTML` with data.
+- Links and photos from the sheet go through `safeLink()` / `safeImage()`.
+- The server checks every change itself (who is asking, which tab, which
+  role). Hiding a button in the app is a convenience, not the protection.
+
+## Brand
+
+Same rules as the team website (team6962/antares-website-redesign):
+
+- The Antares yellow (`#F2DE8B`) is a **fill**, never text on a light
+  background (about 1.35:1, fails contrast). Yellow buttons with navy text
+  are right; yellow words on white are not.
+- `--accent-mark` is the colour for small emphasis: Light Blue on light
+  backgrounds, yellow inside dark ones.
+- Don't invent brand colours. The palette is at the top of `css/app.css` and
+  comes from the brand guide.
+- A `data-scheme="dark"` block must also set `color: var(--text)`.
+- Titles are Josefin Sans; copy is Libre Franklin (the web stand-in for
+  Franklin Gothic).
+
+## Never invent a fact about the team
+
+No made-up event names, dates, counts or people in anything that could be
+mistaken for real. Sample data in `js/sample-data.js` is labelled "Sample"
+and uses example.com people.
+
+## Testing a change
+
+There is no automated test suite. Run `python3 dev-server.py`, open
+<http://localhost:8962>, and click through what you changed:
+
+- as a Member and as a Lead or Mentor (the sign-in screen offers each),
+- at phone width and desktop width,
+- with the browser's console open: there should be no errors.
+
+"Reset sample data" at the top of the prototype starts over.
+
+After changing `apps-script/Code.gs`, paste it into the sheet's Apps Script
+editor and deploy a new version (docs/setup.md, "Updating the server").
+
+## Git
+
+Work on a branch and open a pull request. Never commit straight to `main`.

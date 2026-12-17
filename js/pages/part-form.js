@@ -1,0 +1,418 @@
+/**
+ * Add a part, or edit one. Built to be quick:
+ *   1. Paste the vendor link: name, number, price and photo fill themselves in.
+ *   2. Check the photo. Every part needs one; the vendor's counts.
+ *   3. Check the type and specs, guessed from the product name.
+ *   4. Tap where it lives on the storeroom map and say how many.
+ */
+import { mount, h, icon, field, select, suggestInput, toast } from "../ui.js";
+import { pageBand, photoField, stepper, levelPicker, partPhoto, safeLink } from "../components.js";
+import {
+  SPEC_FIELDS,
+  SPEC_LISTS,
+  allParts,
+  allTypes,
+  can,
+  getLocation,
+  getPart,
+  getType,
+  list,
+  save,
+  typeFields,
+} from "../store.js";
+import { cleanLink, fillTemplate, guessFromTitle, linkKey, lookupVendor, vendorFromHost } from "../vendors.js";
+import { photoToLink } from "../photos.js";
+import { locationChooser } from "../picker.js";
+import { newId } from "../api.js";
+import { navigate } from "../router.js";
+
+/** Columns on the "More details" part of the form. */
+const DETAIL_FIELDS = [
+  ["Vendor", "text"],
+  ["Vendor part number", "text"],
+  ["Mfr part number", "text", "Manufacturer part number"],
+  ["Link", "url", "Vendor page link"],
+  ["Unit price", "number"],
+  ["Barcode", "text", "Barcode on the package"],
+  ["Team part number", "text"],
+  ["Reorder at", "number", "Warn when the count gets this low"],
+  ["Onshape link", "url"],
+];
+
+export default function partFormPage(main, { params: [id], query }) {
+  const existing = id ? getPart(id) : null;
+  const isNew = !id;
+
+  if (id && !existing) {
+    main.append(pageBand({ title: "Part not found" }), h("div", { class: "shell page" }, h("a", { href: "#/parts" }, "Back to parts")));
+    return;
+  }
+  if (!can("Parts")) {
+    main.append(pageBand({ title: isNew ? "Add a part" : "Edit part" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Your role can't change parts"), "Ask a lead or mentor.")));
+    return;
+  }
+
+  /* ---- State ----------------------------------------------------------- */
+
+  const values = existing ? { ...existing } : { Type: query.get("type") || "", "Track by": "" };
+  let nameTouched = Boolean(existing);
+  let vendorName = "";
+  let amount = null; // set once the track-by is known
+  const typeNames = allTypes().map((t) => t.Type);
+
+  /* ---- 1. Vendor link -------------------------------------------------- */
+
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || "", "aria-label": "Vendor link" });
+  const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Fill in");
+  const lookupStatus = h("div", { class: "stack", style: { gap: "10px" } });
+  const duplicateNotice = h("div");
+
+  // The link last read, so pasting and then pressing Enter or "Fill in"
+  // doesn't ask the vendor twice (some stores turn away repeat requests).
+  let lastLookup = "";
+
+  async function runLookup() {
+    const link = cleanLink(linkInput.value);
+    if (!link) {
+      lookupStatus.replaceChildren(h("p", { class: "error-text" }, "Paste a link that starts with https://"));
+      return;
+    }
+    if (link === lastLookup) return;
+    lastLookup = link;
+    lookupButton.disabled = true;
+    lookupStatus.replaceChildren(h("p", { class: "saving" }, h("span", { class: "spinner" }), `Reading the ${vendorFromHost(new URL(link).hostname)} page…`));
+    try {
+      const found = await lookupVendor(link);
+      applyLookup(found);
+      mount(
+        lookupStatus,
+        h(
+          "div",
+          { class: "lookup-result" },
+          found.photo ? h("img", { src: found.photo, alt: "", referrerpolicy: "no-referrer" }) : h("span"),
+          h(
+            "div",
+            {},
+            h("strong", {}, found.name || "No name found"),
+            h("div", { class: "small muted" }, [found.vendor, found.vendorPartNumber, found.price !== "" ? `$${Number(found.price).toFixed(2)}` : ""].filter(Boolean).join(" · ")),
+          ),
+        ),
+        found.unpickedVersions > 1
+          ? h(
+              "div",
+              { class: "notice" },
+              icon("alert"),
+              h("span", {}, `This page sells ${found.unpickedVersions} versions and the link didn't say which, so the first one is filled in. Pick yours on the vendor page and paste that link, or fix the details below.`),
+            )
+          : null,
+        h("p", { class: "hint", style: { margin: 0 } }, "Filled in below. The type and specs are guesses from the product name, so check them."),
+      );
+    } catch (error) {
+      lastLookup = ""; // let them try this link again
+      // Keep what we can: the link and vendor are still useful.
+      values.Link = link;
+      values.Vendor ||= vendorFromHost(new URL(link).hostname);
+      syncDetails();
+      lookupStatus.replaceChildren(h("div", { class: "notice notice-danger" }, icon("alert"), h("span", {}, error.message)));
+    } finally {
+      lookupButton.disabled = false;
+      checkDuplicates();
+    }
+  }
+  lookupButton.addEventListener("click", runLookup);
+  linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), runLookup()));
+  linkInput.addEventListener("paste", () => setTimeout(runLookup, 0));
+
+  function applyLookup(found) {
+    vendorName = found.name;
+    values.Link = found.link;
+    values.Vendor = found.vendor || values.Vendor;
+    values["Vendor part number"] = found.vendorPartNumber || values["Vendor part number"] || "";
+    values["Unit price"] = found.price !== "" ? found.price : values["Unit price"] ?? "";
+    values.Barcode = found.barcode || values.Barcode || "";
+    // Guesses only fill blanks; nothing someone typed gets overwritten.
+    const guesses = guessFromTitle(found.name, typeNames);
+    if (!values.Type && guesses.Type) values.Type = guesses.Type;
+    for (const [column, value] of Object.entries(guesses)) {
+      if (column !== "Type" && (values[column] === "" || values[column] === undefined)) values[column] = value;
+    }
+    if (found.photo) photo.setVendorPhoto(found.photo, { use: !photo.value || !photo.value.startsWith("data:") });
+    typeSelect.value = values.Type || "";
+    drawSpecs();
+    syncTrackBy();
+    syncDetails();
+    autoName();
+  }
+
+  function checkDuplicates() {
+    const key = linkKey(values.Link);
+    const number = String(values["Vendor part number"] || "").toLowerCase();
+    const match = allParts({ archived: true }).find(
+      (p) => p.PartID !== existing?.PartID && ((key && linkKey(p.Link) === key) || (number && String(p["Vendor part number"]).toLowerCase() === number && p.Vendor === values.Vendor)),
+    );
+    duplicateNotice.replaceChildren(
+      match
+        ? h(
+            "div",
+            { class: "notice" },
+            icon("info"),
+            h(
+              "div",
+              { class: "grow" },
+              h("strong", {}, "This part is already in the inventory. "),
+              "Add stock to it instead of making a second copy.",
+              h("div", { class: "list-item", style: { "margin-top": "8px" } }, partPhoto(match, "thumb"), h("a", { href: `#/part/${match.PartID}` }, match.Name)),
+            ),
+          )
+        : "",
+    );
+  }
+
+  /* ---- 2. Photo -------------------------------------------------------- */
+
+  const photo = photoField({ value: existing?.Photo || "" });
+
+  /* ---- 3. Type, specs and name ---------------------------------------- */
+
+  const typeSelect = h("select", {}, h("option", { value: "" }, "Choose a type"));
+  for (const group of [...new Set(allTypes().map((t) => t.Group || "Other"))]) {
+    typeSelect.appendChild(h("optgroup", { label: group }, allTypes().filter((t) => (t.Group || "Other") === group).map((t) => h("option", { value: t.Type }, t.Type))));
+  }
+  typeSelect.value = values.Type || "";
+  typeSelect.addEventListener("change", () => {
+    values.Type = typeSelect.value;
+    drawSpecs();
+    syncTrackBy();
+    autoName();
+  });
+
+  const specsWrap = h("div", { class: "form-grid" });
+  const nameInput = h("input", { type: "text", value: values.Name || "", required: true, autocomplete: "off" });
+  const nameHint = h("span", { class: "hint" });
+  nameInput.addEventListener("input", () => {
+    values.Name = nameInput.value;
+    nameTouched = nameInput.value.trim() !== "";
+    nameHint.textContent = nameTouched ? "" : nameHint.textContent;
+    if (!nameTouched) autoName();
+  });
+
+  function drawSpecs() {
+    const fields = typeFields(values.Type);
+    // Specs already filled in but not used by this type still show, so
+    // switching type never hides data.
+    const extra = SPEC_FIELDS.filter((f) => !fields.includes(f) && values[f] !== "" && values[f] !== undefined);
+    specsWrap.replaceChildren(
+      ...[...fields, ...extra].map((column) => {
+        if (SPEC_LISTS.includes(column)) {
+          // A box that suggests the choices on the Lists tab but accepts anything.
+          const wrap = suggestInput(list(column), values[column] ?? "");
+          wrap.input.addEventListener("input", () => setSpec(column, wrap.input.value));
+          const el = field(column, wrap.input);
+          el.appendChild(wrap.querySelector("datalist"));
+          return el;
+        }
+        const control = h("input", { type: column === "Teeth" ? "number" : "text", inputmode: column === "Teeth" ? "numeric" : undefined, value: values[column] ?? "" });
+        control.addEventListener("input", () => setSpec(column, control.value));
+        return field(column, control);
+      }),
+    );
+    if (!fields.length && !extra.length) {
+      specsWrap.replaceChildren(h("p", { class: "hint", style: { margin: 0 } }, values.Type ? `The ${values.Type} type has no spec columns.` : "Choose a type to see its spec columns."));
+    }
+  }
+
+  function setSpec(column, value) {
+    values[column] = value;
+    autoName();
+  }
+
+  function autoName() {
+    if (nameTouched) return;
+    const template = getType(values.Type)?.["Name template"];
+    const fromTemplate = fillTemplate(template, values);
+    const name = fromTemplate || vendorName || "";
+    nameInput.value = name;
+    values.Name = name;
+    nameHint.textContent = fromTemplate ? `Named from the ${values.Type} template. Change it if you like.` : vendorName ? "The vendor's name for it. Change it if you like." : "";
+  }
+
+  /* ---- 4. Where it lives ---------------------------------------------- */
+
+  const startLocation = query.get("location") || "";
+  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Where does this part live?" });
+  const notStored = h("input", { type: "checkbox" });
+  const trackSelect = select(
+    [
+      { value: "", label: "Type's default" },
+      { value: "Count", label: "Count: exact numbers" },
+      { value: "Level", label: "Level: Plenty, Low or Out" },
+    ],
+    values["Track by"] || "",
+  );
+  const amountSlot = h("div");
+  trackSelect.addEventListener("change", () => {
+    values["Track by"] = trackSelect.value;
+    syncTrackBy();
+  });
+
+  function effectiveTrackBy() {
+    return values["Track by"] || getType(values.Type)?.["Track by default"] || "Count";
+  }
+
+  function syncTrackBy() {
+    const mode = effectiveTrackBy();
+    if (amount && amount.mode === mode) return;
+    if (mode === "Level") {
+      amount = { mode, value: "Plenty" };
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How much is there?"), levelPicker("Plenty", (v) => (amount.value = v))));
+    } else {
+      amount = { mode, value: 1 };
+      const control = stepper(1, (v) => (amount.value = v), { label: "How many are there?" });
+      amount.read = () => Number(control.querySelector("input").value) || 0;
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many are there?"), control));
+    }
+  }
+
+  /* ---- More details ---------------------------------------------------- */
+
+  const detailInputs = {};
+  const detailsGrid = h(
+    "div",
+    { class: "form-grid" },
+    DETAIL_FIELDS.map(([column, type, label]) => {
+      const input = h("input", { type, value: values[column] ?? "", step: type === "number" ? "any" : undefined, inputmode: type === "number" ? "decimal" : undefined });
+      input.addEventListener("input", () => {
+        values[column] = input.value;
+        if (column === "Link" || column === "Vendor part number") checkDuplicates();
+      });
+      detailInputs[column] = input;
+      return field(label || column, input);
+    }),
+    field("Track by", trackSelect, { hint: "Count small, valuable things. Use a level for bolts and zip ties." }),
+  );
+  const notes = h("textarea", { rows: "3" }, values.Notes || "");
+  notes.addEventListener("input", () => (values.Notes = notes.value));
+
+  function syncDetails() {
+    for (const [column, input] of Object.entries(detailInputs)) input.value = values[column] ?? "";
+  }
+
+  /* ---- Layout ---------------------------------------------------------- */
+
+  const error = h("p", { class: "error-text", role: "alert", style: { margin: 0 } });
+  const saveButton = h("button", { type: "submit", class: "button button-primary" }, isNew ? "Add the part" : "Save changes");
+  let step = 0;
+  const section = (title, ...children) => h("section", { class: "form-section" }, h("h2", {}, h("span", { class: "step-number", "aria-hidden": "true" }, String(++step)), title), ...children);
+
+  const form = h(
+    "form",
+    { class: "form", novalidate: true, onsubmit: (event) => (event.preventDefault(), submit()) },
+    isNew
+      ? section(
+          "Paste the vendor link",
+          h("p", { class: "hint", style: { margin: 0 } }, "WCP, AndyMark, REV, CTRE, ThriftyBot and most other robot stores work. No link? Skip this."),
+          h("div", { class: "inline-input" }, linkInput, lookupButton),
+          lookupStatus,
+          duplicateNotice,
+        )
+      : null,
+    section("Photo", photo.element),
+    section(
+      "What is it?",
+      field("Type", typeSelect, { hint: "The type decides which specs to ask for." }),
+      specsWrap,
+      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint),
+    ),
+    isNew
+      ? section(
+          "Where does it live?",
+          place.el,
+          amountSlot,
+          h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "It isn't anywhere yet (on order, or still being made)"),
+        )
+      : section("Home location", place.el),
+    h(
+      "details",
+      { class: "form-section", open: !isNew },
+      h("summary", { style: { cursor: "pointer", "font-family": "var(--font-display-stack)", "font-weight": "600", color: "var(--heading)" } }, "More details"),
+      h("div", { class: "stack", style: { "margin-top": "14px" } }, detailsGrid, field("Notes", notes, { wide: true })),
+    ),
+    h(
+      "div",
+      { class: "form-actions" },
+      h("div", { class: "grow" }, error),
+      h("a", { class: "button button-ghost", href: existing ? `#/part/${existing.PartID}` : "#/parts" }, "Cancel"),
+      saveButton,
+    ),
+  );
+  nameInput.id = "part-name";
+  if (!isNew) place.value = existing["Home location"] || "";
+
+  main.append(
+    pageBand({
+      crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), existing ? h("li", {}, h("a", { href: `#/part/${existing.PartID}` }, existing.Name)) : null),
+      eyebrow: isNew ? "New part" : "Edit",
+      title: isNew ? "Add a part" : existing.Name,
+      lede: isNew ? "Paste the link, check the photo, tap where it lives. That's it." : "",
+    }),
+    h("div", { class: "shell page", style: { "max-width": "880px" } }, form),
+  );
+
+  drawSpecs();
+  syncTrackBy();
+  if (isNew && linkInput.value) runLookup();
+  else if (isNew) linkInput.focus({ preventScroll: true });
+
+  /* ---- Saving ---------------------------------------------------------- */
+
+  async function submit() {
+    error.textContent = "";
+    values.Name = nameInput.value.trim();
+    const problems = [];
+    if (!values.Name) problems.push("a name");
+    if (!photo.value) problems.push("a photo");
+    if (isNew && !place.value && !notStored.checked) problems.push("where it lives (or tick “It isn't anywhere yet”)");
+    nameInput.toggleAttribute("aria-invalid", !values.Name);
+    if (problems.length) {
+      error.textContent = `Still needed: ${problems.join(", ")}.`;
+      return;
+    }
+    if (values.Link) values.Link = cleanLink(values.Link) || values.Link;
+    if (values.Link && !safeLink(values.Link)) {
+      error.textContent = "The vendor link has to start with https://";
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving…";
+    try {
+      const photoLink = await photoToLink(photo.value, values.Name);
+      const partValues = {};
+      for (const column of ["Name", "Type", ...SPEC_FIELDS, ...DETAIL_FIELDS.map(([c]) => c), "Track by", "Notes"]) {
+        if (values[column] !== undefined) partValues[column] = values[column];
+      }
+      partValues.Photo = photoLink;
+      partValues["Home location"] = place.value || "";
+
+      if (isNew) {
+        const partId = newId();
+        const changes = [{ tab: "Parts", action: "add", values: { PartID: partId, ...partValues } }];
+        if (place.value && !notStored.checked) {
+          const stock = amount.mode === "Level" ? { Level: amount.value } : { Quantity: amount.read ? amount.read() : amount.value };
+          changes.push({ tab: "Stock", action: "add", values: { StockID: newId(), PartID: partId, LocationID: place.value, ...stock } });
+        }
+        await save(changes);
+        toast(`Added ${values.Name}.`, { action: { label: "Add another", run: () => navigate("/add") } });
+        navigate(`/part/${partId}`);
+      } else {
+        await save([{ tab: "Parts", action: "update", id: existing.PartID, values: partValues }]);
+        toast("Saved.");
+        navigate(`/part/${existing.PartID}`);
+      }
+    } catch (saveError) {
+      error.textContent = saveError.message;
+      saveButton.disabled = false;
+      saveButton.textContent = isNew ? "Add the part" : "Save changes";
+    }
+  }
+}

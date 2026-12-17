@@ -1,0 +1,557 @@
+/**
+ * The location map: a top-down floor plan of the storeroom, and a front view
+ * of each rack, cart or pit case with its shelves and bins. The same map is
+ * the Locations page and the "where does it go?" picker.
+ *
+ * How a location is drawn comes from the Locations tab:
+ *   Child view  Floor plan → its children are boxes on a grid (racks in a room)
+ *               Front view → its children are rows, theirs are cells (shelves, bins)
+ *               List       → a plain list
+ *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares
+ *
+ * Leads and mentors can drag racks around the floor plan and save the layout,
+ * so nobody has to type coordinates into the sheet.
+ */
+import { h, icon, mount, openModal, field, select, toast, plural, collator } from "./ui.js";
+import {
+  can,
+  childView,
+  childrenOf,
+  getLocation,
+  hasChildren,
+  list,
+  locationPath,
+  locationPathText,
+  locationShort,
+  locationTitle,
+  allLocations,
+  pitCaseIds,
+  save,
+  stockAt,
+  stockWithin,
+  storeroomId,
+} from "./store.js";
+import { locationCrumbs } from "./components.js";
+import { newId } from "./api.js";
+
+const PLAN_MIN_COLS = 20;
+const PLAN_MIN_ROWS = 12;
+
+/**
+ * Build a map. Options:
+ *   mode       "pick" shows a "Use this location" bar; "browse" doesn't
+ *   start      the location to open at (and select)
+ *   roots      the tabs across the top; defaults to the storeroom and pit cases
+ *   highlight  location IDs to mark with a star, such as where a part is
+ *   onSelect   called with the chosen ID (pick mode)
+ *   onChange   called with the selected ID whenever it changes (browse mode)
+ */
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location" } = {}) {
+  const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
+  let selected = getLocation(start) ? start : "";
+  let current = selected ? (hasChildren(selected) ? selected : getLocation(selected).Parent || selected) : rootIds[0] || "";
+  let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
+  const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
+
+  const el = h("div", { class: "picker" });
+
+  function go(id, { select: choose = true } = {}) {
+    current = id;
+    if (choose) setSelected(id, false);
+    editing = null;
+    draw();
+  }
+
+  function setSelected(id, redraw = true) {
+    selected = id;
+    if (onChange) onChange(id);
+    if (redraw) draw();
+  }
+
+  /** Open a location: into it if it holds things, otherwise select it. */
+  function open(loc) {
+    if (hasChildren(loc.LocationID)) go(loc.LocationID);
+    else setSelected(loc.LocationID);
+  }
+
+  function draw() {
+    const loc = getLocation(current);
+    mount(
+      el,
+      top(),
+      loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations yet"), "Add the storeroom on the Locations tab of the sheet."),
+      mode === "pick" ? footer() : null,
+    );
+  }
+
+  /* ---- Tabs and search ------------------------------------------------- */
+
+  function top() {
+    const tabs = h(
+      "div",
+      { class: "picker-tabs", role: "group", "aria-label": "Areas" },
+      rootIds.map((id) => {
+        const loc = getLocation(id);
+        if (!loc) return null;
+        const inside = locationPath(current).some((l) => l.LocationID === id);
+        return h("button", { type: "button", class: "chip", "aria-pressed": String(inside), onclick: () => go(id) }, locationTitle(loc) + (loc.Nickname ? ` (${loc.Nickname})` : ""));
+      }),
+    );
+    return h("div", { class: "picker-top" }, tabs, searchBox());
+  }
+
+  function searchBox() {
+    const results = h("div", { class: "picker-results", hidden: true });
+    const input = h("input", { type: "search", placeholder: "Find a bin, shelf or rack", "aria-label": "Find a location", autocomplete: "off" });
+    input.addEventListener("input", () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) {
+        results.hidden = true;
+        return;
+      }
+      const found = allLocations()
+        .map((l) => ({ loc: l, text: `${l.Label} ${l.Name} ${l.Nickname} ${locationPathText(l.LocationID)}`.toLowerCase() }))
+        .filter(({ text }) => words.every((w) => text.includes(w)))
+        .sort((a, b) => collator.compare(locationTitle(a.loc), locationTitle(b.loc)))
+        .slice(0, 12);
+      results.replaceChildren(
+        ...(found.length
+          ? found.map(({ loc }) =>
+              h(
+                "button",
+                {
+                  type: "button",
+                  onclick: () => {
+                    input.value = "";
+                    results.hidden = true;
+                    if (hasChildren(loc.LocationID)) go(loc.LocationID);
+                    else {
+                      current = loc.Parent || loc.LocationID;
+                      setSelected(loc.LocationID);
+                    }
+                  },
+                },
+                h("strong", {}, locationTitle(loc)),
+                h("span", { class: "small muted" }, locationPathText(loc.LocationID)),
+              ),
+            )
+          : [h("p", { class: "small muted", style: { margin: "8px" } }, "No location matches.")]),
+      );
+      results.hidden = false;
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        input.value = "";
+        results.hidden = true;
+      }
+    });
+    return h("div", { class: "picker-search" }, h("div", { class: "search" }, icon("search"), input), results);
+  }
+
+  /* ---- The current location ------------------------------------------- */
+
+  function stage(loc) {
+    const view = childView(loc);
+    const kids = childrenOf(loc.LocationID);
+    const editable = can("Locations");
+    const actions = [];
+    if (editable && view === "Floor plan" && !editing) {
+      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
+    }
+    if (editable && !editing) {
+      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), `Add inside ${locationShort(loc) || "here"}`));
+    }
+
+    let body;
+    if (!kids.length) {
+      body = h("div", { class: "empty" }, h("strong", {}, `Nothing inside ${locationTitle(loc)} yet`), editable ? "Use “Add inside” to add shelves or bins." : "A lead or mentor can add shelves and bins.");
+    } else if (view === "Floor plan") {
+      body = floorPlan(loc, kids);
+    } else if (view === "Front view") {
+      body = frontView(loc, kids);
+    } else {
+      body = listView(kids);
+    }
+
+    return h(
+      "div",
+      { class: "picker-stage" },
+      h(
+        "div",
+        { class: "picker-head" },
+        h("div", {}, locationCrumbs(loc.LocationID, { onClick: (id) => go(id) }), h("h3", {}, locationTitle(loc), loc.Nickname ? h("span", { class: "muted" }, ` · ${loc.Nickname}`) : null)),
+        actions.length ? h("div", { class: "button-row" }, actions) : null,
+      ),
+      body,
+    );
+  }
+
+  /* ---- Floor plan ------------------------------------------------------ */
+
+  function layoutOf(loc) {
+    if (editing?.has(loc.LocationID)) return editing.get(loc.LocationID);
+    const n = (v) => (v === "" || v === undefined || v === null ? NaN : Number(v));
+    const box = { x: n(loc["Layout X"]), y: n(loc["Layout Y"]), w: n(loc["Layout W"]), h: n(loc["Layout H"]) };
+    return [box.x, box.y].some(Number.isNaN) ? null : { ...box, w: box.w || 4, h: box.h || 1.5 };
+  }
+
+  function floorPlan(room, kids) {
+    const placed = kids.filter((k) => layoutOf(k));
+    const unplaced = kids.filter((k) => !layoutOf(k));
+    const cols = Math.max(PLAN_MIN_COLS, ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
+    const rows = Math.max(PLAN_MIN_ROWS, ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
+    const plan = h("div", {
+      class: "plan",
+      "data-editing": Boolean(editing),
+      style: { "aspect-ratio": `${cols} / ${rows}`, "background-size": `${100 / cols}% ${100 / rows}%` },
+    });
+
+    for (const kid of placed) plan.appendChild(planItem(kid, plan, cols, rows));
+
+    const wrap = h("div", {}, plan);
+    if (unplaced.length) {
+      wrap.appendChild(
+        h(
+          "div",
+          {},
+          h("p", { class: "small muted", style: { margin: "12px 0 0" } }, editing ? "Not on the map yet. Tap one to put it on the map, then drag it into place:" : "Not on the map yet:"),
+          h(
+            "div",
+            { class: "unplaced" },
+            unplaced.map((kid) =>
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "chip",
+                  onclick: () => {
+                    if (editing) {
+                      editing.set(kid.LocationID, { x: 0, y: 0, w: 4, h: 1.5 });
+                      draw();
+                    } else open(kid);
+                  },
+                },
+                locationTitle(kid),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (editing) {
+      wrap.appendChild(
+        h(
+          "div",
+          { class: "notice", style: { "margin-top": "12px" } },
+          icon("info"),
+          h(
+            "div",
+            { class: "grow" },
+            "Drag a rack to move it. Drag its corner to resize it. Each square is a grid unit; pick any size that matches the room.",
+            h(
+              "div",
+              { class: "button-row", style: { "margin-top": "10px" } },
+              h("button", { type: "button", class: "button button-primary button-small", onclick: () => saveLayout() }, "Save layout"),
+              h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((editing = null), draw()) }, "Cancel"),
+            ),
+          ),
+        ),
+      );
+    }
+    return wrap;
+  }
+
+  function planItem(kid, plan, cols, rows) {
+    const box = layoutOf(kid);
+    const item = h(
+      "button",
+      {
+        type: "button",
+        class: "plan-item",
+        "data-selected": selected === kid.LocationID,
+        "data-highlight": marks.has(kid.LocationID),
+        "aria-label": `${locationTitle(kid)}${kid.Nickname ? `, ${kid.Nickname}` : ""}`,
+        onclick: () => {
+          if (!editing) open(kid);
+        },
+      },
+      h("strong", {}, locationShort(kid)),
+      kid.Nickname ? h("span", {}, kid.Nickname) : null,
+    );
+    const place = (b) => {
+      item.style.left = `${(b.x / cols) * 100}%`;
+      item.style.top = `${(b.y / rows) * 100}%`;
+      item.style.width = `${(b.w / cols) * 100}%`;
+      item.style.height = `${(b.h / rows) * 100}%`;
+    };
+    place(box);
+
+    if (editing) {
+      const handle = h("span", { class: "resize-handle", "aria-hidden": "true" });
+      item.appendChild(handle);
+      item.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        item.setPointerCapture(event.pointerId);
+        const unit = plan.getBoundingClientRect().width / cols;
+        const start = { px: event.clientX, py: event.clientY, ...layoutOf(kid) };
+        const resizing = event.target === handle;
+        const snap = (v) => Math.round(v * 2) / 2;
+        const move = (e) => {
+          const dx = (e.clientX - start.px) / unit;
+          const dy = (e.clientY - start.py) / unit;
+          const next = { ...start };
+          if (resizing) {
+            next.w = Math.max(1, snap(start.w + dx));
+            next.h = Math.max(1, snap(start.h + dy));
+          } else {
+            next.x = Math.max(0, snap(start.x + dx));
+            next.y = Math.max(0, snap(start.y + dy));
+          }
+          editing.set(kid.LocationID, { x: next.x, y: next.y, w: next.w, h: next.h });
+          place(editing.get(kid.LocationID));
+        };
+        const up = () => {
+          item.removeEventListener("pointermove", move);
+          item.removeEventListener("pointerup", up);
+          item.removeEventListener("pointercancel", up);
+          // Redraw so the room grows if a rack was dragged past the edge.
+          draw();
+        };
+        item.addEventListener("pointermove", move);
+        item.addEventListener("pointerup", up);
+        item.addEventListener("pointercancel", up);
+      });
+    }
+    return item;
+  }
+
+  function startEditing() {
+    editing = new Map();
+    for (const kid of childrenOf(current)) {
+      const box = layoutOf(kid);
+      if (box) editing.set(kid.LocationID, box);
+    }
+    draw();
+  }
+
+  async function saveLayout() {
+    const changes = [];
+    for (const [id, box] of editing) {
+      const loc = getLocation(id);
+      const before = [loc["Layout X"], loc["Layout Y"], loc["Layout W"], loc["Layout H"]].map(Number);
+      if (before.join() !== [box.x, box.y, box.w, box.h].join()) {
+        changes.push({ tab: "Locations", action: "update", id, values: { "Layout X": box.x, "Layout Y": box.y, "Layout W": box.w, "Layout H": box.h } });
+      }
+    }
+    if (!changes.length) {
+      editing = null;
+      draw();
+      return;
+    }
+    try {
+      await save(changes);
+      toast(`Saved the layout of ${locationTitle(getLocation(current))}.`);
+      editing = null;
+      draw();
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
+  }
+
+  /* ---- Front view ------------------------------------------------------ */
+
+  function frontView(loc, kids) {
+    const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || ["Rack", "Cart", "Case", "Wall"].includes(loc.Kind);
+    if (!rowsMode) return h("div", { class: "front" }, h("div", { class: "cell-grid" }, kids.map(cell)));
+    return h(
+      "div",
+      { class: "front" },
+      kids.map((row) => {
+        const cells = childrenOf(row.LocationID);
+        return h(
+          "div",
+          { class: "front-row" },
+          h(
+            "button",
+            { type: "button", class: "row-label", "data-selected": selected === row.LocationID, onclick: () => setSelected(row.LocationID) },
+            h("strong", {}, locationShort(row) || locationTitle(row)),
+            h("span", {}, row.Label && row.Name !== row.Label ? row.Name : row.Kind || ""),
+          ),
+          h("div", { class: "row-cells" }, cells.length ? cells.map(cell) : wholeRowCell(row)),
+        );
+      }),
+    );
+  }
+
+  function cell(loc) {
+    const inside = hasChildren(loc.LocationID);
+    const count = (inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)).length;
+    const subtitle = loc.Label && loc.Name && loc.Name !== loc.Label ? loc.Name : loc.Nickname || "";
+    return h(
+      "button",
+      {
+        type: "button",
+        class: "cell",
+        style: { "--grow": String(Number(loc["Layout W"]) || 1) },
+        "data-selected": selected === loc.LocationID,
+        "data-highlight": marks.has(loc.LocationID),
+        "data-has-children": inside,
+        onclick: () => open(loc),
+      },
+      h("strong", {}, locationShort(loc) || locationTitle(loc)),
+      subtitle ? h("span", {}, subtitle) : null,
+      count ? h("em", {}, plural(count, "part")) : null,
+      inside ? h("span", { class: "cell-more" }, `Open · ${plural(childrenOf(loc.LocationID).length, "spot")}`) : null,
+    );
+  }
+
+  /** An empty shelf or drawer is still a place to put things. */
+  function wholeRowCell(row) {
+    const count = stockAt(row.LocationID).length;
+    return h(
+      "button",
+      {
+        type: "button",
+        class: "cell",
+        style: { "--grow": "100", "max-width": "none" },
+        "data-selected": selected === row.LocationID,
+        "data-highlight": marks.has(row.LocationID),
+        onclick: () => setSelected(row.LocationID),
+      },
+      h("strong", {}, `Whole ${String(row.Kind || "shelf").toLowerCase()}`),
+      h("span", {}, "No bins here"),
+      count ? h("em", {}, plural(count, "part")) : null,
+    );
+  }
+
+  function listView(kids) {
+    return h("div", { class: "cell-grid" }, kids.map(cell));
+  }
+
+  /* ---- Picking --------------------------------------------------------- */
+
+  function footer() {
+    return h(
+      "div",
+      { class: "picker-footer", "data-scheme": "dark" },
+      h("span", { class: "eyebrow", style: { margin: 0 } }, "Put it in"),
+      selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Tap a rack, shelf or bin"),
+      h("button", { type: "button", class: "button button-primary", disabled: !selected, onclick: () => onSelect && onSelect(selected) }, confirmLabel),
+    );
+  }
+
+  /* ---- Adding locations ------------------------------------------------ */
+
+  function addInside(parent) {
+    const kinds = list("Location kind");
+    const childKind = { Room: "Rack", Rack: "Shelf", Cart: "Shelf", Shelf: "Bin", Case: "Drawer", Bay: "Slot", Drawer: "Box" }[parent.Kind] || "Bin";
+    const name = h("input", { type: "text", required: true, placeholder: childKind === "Bin" ? "Hex Hubs" : `${childKind}-1` });
+    const label = h("input", { type: "text", placeholder: childKind === "Bin" ? "SB-30" : "" });
+    const nickname = h("input", { type: "text" });
+    const kind = select(kinds.length ? kinds : [childKind], childKind);
+    openModal({
+      title: `Add inside ${locationTitle(parent)}`,
+      content: h(
+        "div",
+        { class: "form-grid" },
+        field("Name", name, { required: true }),
+        field("Label", label, { hint: "What's printed on it, like SB-30" }),
+        field("Kind", kind),
+        field("Nickname", nickname, { hint: "Optional, like Wheely" }),
+      ),
+      actions: [
+        { label: "Cancel", run: (m) => m.close() },
+        {
+          label: "Add",
+          primary: true,
+          run: async (m) => {
+            if (!name.value.trim()) {
+              name.setAttribute("aria-invalid", "true");
+              name.focus();
+              return;
+            }
+            const id = newId();
+            const values = { LocationID: id, Name: name.value, Label: label.value, Nickname: nickname.value, Kind: kind.value, Parent: parent.LocationID };
+            if (childView(parent) === "Floor plan") Object.assign(values, { "Layout X": 0, "Layout Y": 0, "Layout W": 4, "Layout H": 1.5 });
+            try {
+              await save([{ tab: "Locations", action: "add", values }]);
+              m.close();
+              toast(`Added ${name.value.trim()}.`);
+              go(parent.LocationID, { select: false });
+              setSelected(id);
+            } catch (error) {
+              toast(error.message, { error: true });
+            }
+          },
+        },
+      ],
+    });
+    name.focus();
+  }
+
+  draw();
+  return {
+    el,
+    get selected() {
+      return selected;
+    },
+    redraw: draw,
+  };
+}
+
+/**
+ * Ask where something goes. Resolves the chosen location ID, or null if the
+ * person closed the map.
+ */
+export function pickLocation({ title = "Where does it go?", start = "", roots = null, highlight = [], confirmLabel } = {}) {
+  let modal;
+  const map = locationMap({
+    mode: "pick",
+    start,
+    roots,
+    highlight,
+    confirmLabel,
+    onSelect: (id) => modal.close(id),
+  });
+  modal = openModal({ title, content: map.el, wide: true });
+  return modal.closed.then((id) => id || null);
+}
+
+/** A row showing the chosen location, with a button to change it. */
+export function locationChooser({ value = "", title, roots = null, onChange = null, emptyText = "Not chosen yet" } = {}) {
+  let current = value;
+  const el = h("div", { class: "picked-location" });
+  const draw = () => {
+    el.replaceChildren(
+      icon("map"),
+      current ? locationCrumbs(current, { link: false }) : h("span", { class: "grow muted" }, emptyText),
+      h(
+        "button",
+        {
+          type: "button",
+          class: current ? "button button-ghost button-small" : "button button-primary button-small",
+          onclick: async () => {
+            const id = await pickLocation({ title, start: current, roots });
+            if (id) {
+              current = id;
+              draw();
+              if (onChange) onChange(id);
+            }
+          },
+        },
+        current ? "Change" : "Choose on the map",
+      ),
+    );
+  };
+  draw();
+  return {
+    el,
+    get value() {
+      return current;
+    },
+    set value(id) {
+      current = id;
+      draw();
+    },
+  };
+}

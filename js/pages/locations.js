@@ -1,0 +1,187 @@
+/**
+ * The storeroom map and pit cases, with what's in the selected spot beside
+ * it. #/locations/<id>?part=<id> opens at a location with a part's places
+ * starred, which is how "Show on map" works.
+ */
+import { h, icon, field, select, openModal, toast, plural, confirmDialog } from "../ui.js";
+import { locationCrumbs, pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
+import {
+  can,
+  childrenOf,
+  getLocation,
+  hasChildren,
+  getPart,
+  list,
+  locationTitle,
+  save,
+  stockAt,
+  stockFor,
+  stockWithin,
+  trackBy,
+} from "../store.js";
+import { locationMap } from "../picker.js";
+import { refresh } from "../router.js";
+
+export default function locationsPage(main, { params: [id], query }) {
+  const partId = query.get("part") || "";
+  const part = partId ? getPart(partId) : null;
+  const highlight = part ? stockFor(partId).map((s) => s.LocationID) : [];
+  const panel = h("aside", { class: "stack" });
+  let ready = false;
+
+  const map = locationMap({
+    mode: "browse",
+    start: id || highlight[0] || "",
+    highlight,
+    onChange: (selected) => {
+      drawPanel(selected);
+      const hash = `#/locations/${selected}${partId ? `?part=${partId}` : ""}`;
+      if (location.hash !== hash) history.replaceState(null, "", hash);
+      // On a phone the contents are below the map: bring them into view
+      // when someone taps a bin.
+      if (ready && !hasChildren(selected) && matchMedia("(max-width: 1020px)").matches) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+  });
+  ready = true;
+
+  main.append(
+    pageBand({
+      eyebrow: "Locations",
+      title: part ? `Where is ${part.Name}?` : "Storeroom and pit cases",
+      lede: part ? "Its places are starred. Tap through to the bin." : "Tap a rack to see its shelves and bins. Tap a bin to see what's in it.",
+      actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back to the part")] : null,
+    }),
+    h("div", { class: "shell-wide page" }, h("div", { class: "locations-layout" }, h("div", {}, map.el), panel)),
+  );
+
+  function drawPanel(locationId) {
+    const loc = getLocation(locationId);
+    if (!loc) {
+      panel.replaceChildren(h("div", { class: "empty" }, "Tap a place on the map."));
+      return;
+    }
+    const direct = stockAt(loc.LocationID);
+    const inside = stockWithin(loc.LocationID).filter((s) => s.LocationID !== loc.LocationID);
+    const kidCount = childrenOf(loc.LocationID).length;
+
+    panel.replaceChildren(
+      h(
+        "section",
+        { class: "card" },
+        locationCrumbs(loc.LocationID, { onClick: null }),
+        h("h2", { style: { "margin-bottom": "6px" } }, locationTitle(loc)),
+        h(
+          "div",
+          { class: "chip-row" },
+          loc.Kind ? h("span", { class: "chip chip-tint" }, loc.Kind) : null,
+          loc.Nickname ? h("span", { class: "chip" }, `“${loc.Nickname}”`) : null,
+          h("span", { class: "chip chip-mono", title: "ID on the QR label" }, loc.LocationID),
+        ),
+        loc.Notes ? h("p", { class: "small muted", style: { margin: "10px 0 0" } }, loc.Notes) : null,
+        h(
+          "div",
+          { class: "button-row", style: { "margin-top": "14px" } },
+          can("Parts") ? h("a", { class: "button button-primary button-small", href: `#/add?location=${loc.LocationID}` }, icon("plus"), "Add a part here") : null,
+          can("Locations") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editLocation(loc) }, icon("edit"), "Edit") : null,
+        ),
+      ),
+      h(
+        "section",
+        { class: "card" },
+        h("h3", {}, direct.length ? `In ${locationTitle(loc)}` : kidCount ? "Nothing loose here" : "Empty"),
+        direct.length ? stockList(direct) : h("p", { class: "small muted", style: { margin: 0 } }, kidCount ? `It holds ${plural(kidCount, "spot")}; tap one on the map.` : "No parts are listed here yet."),
+        inside.length ? h("details", { style: { "margin-top": "12px" } }, h("summary", { style: { cursor: "pointer" } }, `${plural(inside.length, "more part")} inside it`), stockList(inside, true)) : null,
+      ),
+    );
+  }
+
+  function stockList(rows, withPlace = false) {
+    return h(
+      "ul",
+      { class: "list" },
+      rows.map((row) => {
+        const p = partOrMissing(row.PartID);
+        const amount = trackBy(p) === "Level" ? levelChip(row.Level || "Plenty") : h("span", { class: "qty" }, String(row.Quantity || 0));
+        return h(
+          "li",
+          {},
+          h(
+            "a",
+            { class: "list-item", href: `#/part/${row.PartID}` },
+            partPhoto(p, "thumb"),
+            h("span", { class: "grow" }, h("span", { class: "title" }, p.Name), withPlace ? h("span", { class: "small muted" }, locationTitle(getLocation(row.LocationID))) : null),
+            amount,
+          ),
+        );
+      }),
+    );
+  }
+
+  drawPanel(map.selected);
+}
+
+/** Leads and mentors can rename a location or change how it's drawn. */
+function editLocation(loc) {
+  const inputs = {
+    Name: h("input", { type: "text", value: loc.Name || "" }),
+    Label: h("input", { type: "text", value: loc.Label || "" }),
+    Nickname: h("input", { type: "text", value: loc.Nickname || "" }),
+    Kind: select(["", ...list("Location kind")], loc.Kind || ""),
+    "Child view": select(["", ...list("Child view")], loc["Child view"] || ""),
+    Notes: h("textarea", { rows: "2" }, loc.Notes || ""),
+  };
+  const modal = openModal({
+    title: `Edit ${locationTitle(loc)}`,
+    content: h(
+      "div",
+      { class: "form-grid" },
+      field("Name", inputs.Name, { required: true }),
+      field("Label", inputs.Label, { hint: "Printed on it, like SB-30" }),
+      field("Nickname", inputs.Nickname),
+      field("Kind", inputs.Kind),
+      field("Draw what's inside as", inputs["Child view"], { hint: "Blank picks from the kind" }),
+      field("Notes", inputs.Notes, { wide: true }),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "button button-danger button-small",
+          style: { "justify-self": "start" },
+          onclick: async () => {
+            if (stockWithin(loc.LocationID).length) {
+              toast("Move the parts out first. Archiving a place with parts in it would hide them.", { error: true });
+              return;
+            }
+            if (!(await confirmDialog("Archive this location?", "It disappears from the map. Its row stays on the sheet, so its QR label still works.", "Archive"))) return;
+            await save([{ tab: "Locations", action: "update", id: loc.LocationID, values: { Archived: "Yes" } }]);
+            modal.close();
+            location.hash = `#/locations/${loc.Parent || ""}`;
+          },
+        },
+        icon("archive"),
+        "Archive",
+      ),
+    ),
+    actions: [
+      { label: "Cancel", run: (m) => m.close() },
+      {
+        label: "Save",
+        primary: true,
+        run: async (m) => {
+          if (!inputs.Name.value.trim()) return inputs.Name.focus();
+          const values = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]));
+          try {
+            await save([{ tab: "Locations", action: "update", id: loc.LocationID, values }]);
+            m.close();
+            toast("Saved.");
+            refresh();
+          } catch (error) {
+            toast(error.message, { error: true });
+          }
+        },
+      },
+    ],
+  });
+}

@@ -1,0 +1,331 @@
+/**
+ * Pieces shared by several pages: the dark page band, part photos and cards,
+ * location breadcrumbs, the quantity stepper and the photo picker.
+ */
+import { h, icon } from "./ui.js";
+import {
+  LEVELS,
+  allParts,
+  getLocation,
+  getPart,
+  isLow,
+  locationPath,
+  locationShort,
+  locationTitle,
+  matches,
+  partHaystack,
+  stockFor,
+  stockSummary,
+  storeroomId,
+  trackBy,
+} from "./store.js";
+import { shrinkPhoto } from "./photos.js";
+import { toast } from "./ui.js";
+
+/** The dark brand band at the top of a page, like the website's page hero. */
+export function pageBand({ eyebrow = "", title, lede = "", actions = null, crumbs = null, home = false, children = null }) {
+  return h(
+    "section",
+    { class: home ? "band band-home" : "band", "data-scheme": "dark" },
+    h(
+      "div",
+      { class: "shell-wide" },
+      crumbs,
+      h(
+        "div",
+        { class: "band-head" },
+        h(
+          "div",
+          {},
+          eyebrow ? h("p", { class: "eyebrow" }, eyebrow) : null,
+          h("h1", {}, title),
+          lede ? h("p", { class: "band-lede" }, lede) : null,
+        ),
+        actions ? h("div", { class: "button-row" }, actions) : null,
+      ),
+      children,
+    ),
+  );
+}
+
+/** A part's photo, or a box icon if it has none or the link is broken. */
+export function partPhoto(part, className = "") {
+  const src = safeImage(part?.Photo);
+  if (!src) return emptyThumb(className);
+  const img = h("img", { src, alt: "", loading: "lazy", class: className, referrerpolicy: "no-referrer" });
+  img.addEventListener("error", () => img.replaceWith(emptyThumb(className)), { once: true });
+  return img;
+}
+
+function emptyThumb(className) {
+  return h("span", { class: `${className} thumb-empty`, title: "No photo yet" }, icon("image"));
+}
+
+/** Only web links and photos the app made itself; never script: links. */
+export function safeImage(value) {
+  const text = String(value || "").trim();
+  if (/^https:\/\//i.test(text) || /^data:image\/(jpeg|png|webp);base64,/i.test(text)) return text;
+  return "";
+}
+
+export function safeLink(value) {
+  const text = String(value || "").trim();
+  return /^https?:\/\//i.test(text) ? text : "";
+}
+
+/** How much there is, as a number or a level chip. */
+export function stockBadge(part) {
+  const summary = stockSummary(part);
+  if (summary.kind === "level") {
+    if (!summary.level) return h("span", { class: "chip" }, "Not stocked");
+    return levelChip(summary.level);
+  }
+  return h(
+    "span",
+    { class: "chip-row", style: { "align-items": "center" } },
+    h("span", { class: "qty" }, String(summary.total)),
+    isLow(part) ? h("span", { class: summary.total === 0 ? "chip chip-out" : "chip chip-fill" }, summary.total === 0 ? "Out" : "Low") : null,
+  );
+}
+
+export function levelChip(level) {
+  const cls = level === "Out" ? "chip chip-out" : level === "Low" ? "chip chip-fill" : "chip chip-tint";
+  return h("span", { class: cls }, level);
+}
+
+/** Where a part is, in a few words: "Rack-B › SB-30 Hex Hubs", "+2 more". */
+export function whereText(part) {
+  const rows = stockFor(part.PartID);
+  if (!rows.length) return "Not in a location yet";
+  const first = locationPath(rows[0].LocationID);
+  const short = first
+    .slice(1)
+    .slice(-2)
+    .map((l) => locationTitle(l))
+    .join(" › ");
+  return rows.length > 1 ? `${short || locationTitle(first[0])} +${rows.length - 1} more` : short || locationTitle(first[0]);
+}
+
+export function partCard(part) {
+  return h(
+    "a",
+    { class: "part-card", href: `#/part/${part.PartID}` },
+    h("div", { class: "part-card-photo" }, partPhoto(part), part.Type ? h("span", { class: "chip" }, part.Type) : null),
+    h(
+      "div",
+      { class: "part-card-body" },
+      h("span", { class: "part-card-name" }, part.Name || "Unnamed part"),
+      h("div", { class: "part-card-meta" }, stockBadge(part)),
+      h("span", { class: "where" }, whereText(part)),
+    ),
+  );
+}
+
+/** One line in a list: thumbnail, name, detail, and something on the right. */
+export function partListItem(part, detail = "", right = null) {
+  return h(
+    "li",
+    {},
+    h(
+      "a",
+      { class: "list-item", href: `#/part/${part.PartID}` },
+      partPhoto(part, "thumb"),
+      h("span", { class: "grow" }, h("span", { class: "title" }, part.Name), detail ? h("span", { class: "small muted" }, detail) : null),
+      right,
+    ),
+  );
+}
+
+/**
+ * Storeroom › Rack-B › Shelf-B-3 › SB-30 Hex Hubs, each a link to the map.
+ * skipTop leaves off "Storeroom" (but keeps a pit case's name).
+ */
+export function locationCrumbs(id, { link = true, skipTop = false, onClick = null } = {}) {
+  let path = locationPath(id);
+  if (skipTop && path.length > 1 && path[0].LocationID === storeroomId()) path = path.slice(1);
+  if (!path.length) return h("ol", { class: "crumbs" }, h("li", {}, id ? "Unknown location" : "No location"));
+  return h(
+    "ol",
+    { class: "crumbs" },
+    path.map((loc) => {
+      const text = locationTitle(loc) + (loc.Nickname ? ` (${loc.Nickname})` : "");
+      if (onClick) return h("li", {}, h("button", { type: "button", onclick: () => onClick(loc.LocationID) }, text));
+      if (!link) return h("li", {}, text);
+      return h("li", {}, h("a", { href: `#/locations/${loc.LocationID}` }, text));
+    }),
+  );
+}
+
+/**
+ * − 12 + for a count. Calls onChange once the person stops tapping, so ten
+ * quick taps are one save.
+ */
+export function stepper(value, onChange, { min = 0, label = "Quantity" } = {}) {
+  let current = Number(value) || 0;
+  let timer = null;
+  const input = h("input", { type: "number", inputmode: "numeric", min, value: String(current), "aria-label": label });
+  const commit = (next) => {
+    current = Math.max(min, Math.round(Number(next) || 0));
+    input.value = String(current);
+    clearTimeout(timer);
+    timer = setTimeout(() => onChange(current), 600);
+  };
+  input.addEventListener("change", () => commit(input.value));
+  input.addEventListener("focus", () => input.select());
+  return h(
+    "span",
+    { class: "stepper" },
+    h("button", { type: "button", "aria-label": `One fewer`, onclick: () => commit(current - 1) }, "−"),
+    input,
+    h("button", { type: "button", "aria-label": `One more`, onclick: () => commit(current + 1) }, "+"),
+  );
+}
+
+/** Plenty | Low | Out */
+export function levelPicker(value, onChange) {
+  const wrap = h("span", { class: "segmented", role: "group", "aria-label": "Stock level" });
+  const draw = (current) => {
+    wrap.replaceChildren(
+      ...LEVELS.map((level) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "data-level": level,
+            "aria-pressed": String(level === current),
+            onclick: () => {
+              draw(level);
+              onChange(level);
+            },
+          },
+          level,
+        ),
+      ),
+    );
+  };
+  draw(value);
+  return wrap;
+}
+
+/** A count or a level control, whichever the part is tracked by. */
+export function amountControl(part, stockRow, onChange) {
+  return trackBy(part) === "Level"
+    ? levelPicker(stockRow.Level || "Plenty", (level) => onChange({ Level: level }))
+    : stepper(stockRow.Quantity, (qty) => onChange({ Quantity: qty }));
+}
+
+/**
+ * Find a part by typing. Shows the best matches; calls onPick(part).
+ */
+export function partFinder(onPick, { placeholder = "Search parts by name, number or bin", filter = null } = {}) {
+  const results = h("ul", { class: "list" });
+  const input = h("input", { type: "search", placeholder, autocomplete: "off", "aria-label": "Search parts" });
+  const draw = () => {
+    const query = input.value.trim();
+    const found = query
+      ? allParts()
+          .filter((p) => (!filter || filter(p)) && matches(partHaystack(p), query))
+          .slice(0, 8)
+      : [];
+    results.replaceChildren(
+      ...found.map((part) =>
+        h(
+          "li",
+          {},
+          h(
+            "button",
+            { type: "button", class: "list-item", style: { width: "100%", border: "0", background: "none", "text-align": "left", cursor: "pointer" }, onclick: () => onPick(part) },
+            partPhoto(part, "thumb"),
+            h("span", { class: "grow" }, h("span", { class: "title" }, part.Name), h("span", { class: "small muted" }, whereText(part))),
+          ),
+        ),
+      ),
+    );
+    if (query && !found.length) results.replaceChildren(h("li", { class: "muted small", style: { padding: "10px 2px" } }, "No parts match."));
+  };
+  input.addEventListener("input", draw);
+  const wrap = h("div", { class: "stack", style: { gap: "8px" } }, h("div", { class: "search" }, icon("search"), input), results);
+  wrap.focus = () => input.focus();
+  return wrap;
+}
+
+/**
+ * The photo picker. `value` is the current photo: a link or a data: URL.
+ * Every part needs a photo, so forms check `.value` before saving.
+ */
+export function photoField({ value = "", vendorPhoto = "", onChange = null } = {}) {
+  let current = value;
+  let vendor = vendorPhoto;
+  const preview = h("div", { class: "photo-preview" });
+  const fileInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-label": "Take or choose a photo" });
+  const status = h("span", { class: "hint" });
+  const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use the vendor photo");
+
+  function draw() {
+    const src = safeImage(current);
+    preview.toggleAttribute("data-has-photo", Boolean(src));
+    preview.replaceChildren(src ? h("img", { src, alt: "The part's photo", referrerpolicy: "no-referrer" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
+    useVendor.hidden = !vendor || vendor === current;
+    status.textContent = !src ? "Every part needs a photo. A vendor photo is fine." : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
+  }
+
+  function set(next) {
+    current = next;
+    draw();
+    if (onChange) onChange(current);
+  }
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+    status.textContent = "Shrinking the photo…";
+    try {
+      set(await shrinkPhoto(file));
+    } catch (error) {
+      toast(error.message, { error: true });
+      draw();
+    }
+  });
+
+  const element = h(
+    "div",
+    { class: "photo-field" },
+    preview,
+    h(
+      "div",
+      { class: "stack", style: { gap: "10px" } },
+      h(
+        "div",
+        { class: "button-row" },
+        h("label", { class: "button button-primary button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && fileInput.click() }, icon("camera"), "Take or choose a photo", fileInput),
+        useVendor,
+      ),
+      status,
+    ),
+  );
+  draw();
+  return {
+    element,
+    get value() {
+      return current;
+    },
+    setVendorPhoto(photo, { use = false } = {}) {
+      vendor = photo || "";
+      if (use || !current) set(vendor);
+      else draw();
+    },
+  };
+}
+
+/** The part a stock or pack row points at, or a stand-in if it's gone. */
+export function partOrMissing(id) {
+  return getPart(id) || { PartID: id, Name: `Missing part ${id}`, Photo: "" };
+}
+
+export function locationLabel(id) {
+  const loc = getLocation(id);
+  return loc ? locationTitle(loc) : id ? `Missing location ${id}` : "No location";
+}
+
+export { locationShort };

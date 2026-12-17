@@ -1,0 +1,108 @@
+# Antares Inventory
+
+The parts and storeroom inventory for FRC Team 6962 Antares. The data lives in a
+Google Sheet; this is the web app the team uses to search it, add parts, find
+where things are, run the fab queue and pack the pit cases.
+
+- **Find a part:** search by name, number, spec or bin label, or scan a label.
+- **Add a part:** paste the vendor link. The name, part number, price, photo,
+  type and specs fill themselves in. Tap where it lives on the storeroom map.
+- **Storeroom map:** a top-down plan of the room, then a front view of each rack
+  with its shelves and bins. The pit cases work the same way.
+- **Fab queue:** custom parts to make, from "Needs files" to "Done". Finished
+  parts get put away into the inventory.
+- **Pack lists:** what to bring to each event, where it is now, and where it
+  goes in the pit cases. The pit kit copies in with one tap.
+
+## Try it on your computer
+
+You need Python 3 (already on a Mac).
+
+```bash
+python3 dev-server.py
+```
+
+Then open <http://localhost:8962>. This is the **local prototype**: it uses
+sample data kept only in your browser, and nothing touches the real sheet. Pick
+a test person (Member, Lead or Mentor) to see what each role can do. "Reset
+sample data" at the top puts everything back.
+
+The sample data is the team's real storeroom racks and bins (from the old
+AppSheet sheet) and real WCP products. Stock counts, the floor-plan layout,
+the test people, and everything named "Sample" are made up.
+
+## Connect it to the real sheet
+
+See [docs/setup.md](docs/setup.md). In short: add `apps-script/Code.gs` to the
+inventory sheet, deploy it as a web app, make a Google sign-in client ID, and
+put both in `js/config.js`.
+
+## How it fits together
+
+```
+Browser (this repo, any static host)        Google
+┌────────────────────────────┐   POST     ┌──────────────────────────┐
+│ index.html, css/, js/      │ ─────────▶ │ Apps Script web app      │
+│ Google sign-in button      │  ID token  │ (apps-script/Code.gs)    │
+└────────────────────────────┘            │  checks the Users tab    │
+                                          │  reads/writes the sheet  │
+                                          │  saves photos to Drive   │
+                                          └──────────────────────────┘
+```
+
+- **No build step.** Plain HTML, CSS and JavaScript modules. Edit a file,
+  reload the page.
+- **The sheet is the database.** Column names in the code are the sheet's
+  headers exactly. Part types, dropdown choices and settings are rows on the
+  sheet, so most changes need no code at all.
+- **Paths are relative and pages use `#/` addresses**, so the app works at any
+  address: its own GitHub Pages site, a sub-folder of the team website, or
+  localhost.
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The page. Loads the fonts, `css/app.css` and `js/main.js`. |
+| `css/app.css` | All the styles. Brand colours and fonts are at the top. |
+| `js/config.js` | Which backend to use, the Apps Script address, the sign-in client ID. |
+| `js/main.js` | Sign-in, the header and menus, and the list of pages. |
+| `js/pages/*.js` | One file per page: parts, part, part form, locations, fab, pack, users, scan. |
+| `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
+| `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
+| `js/vendors.js` | Reading a vendor link: Shopify stores, then product data on the page. Guesses type and specs from the name. |
+| `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
+| `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
+| `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |
+| `apps-script/Code.gs` | The server, inside the Google Sheet. |
+| `dev-server.py` | Runs the app locally and fetches vendor pages for it. |
+
+## Common changes
+
+| To… | Do this |
+| --- | --- |
+| Add a part type, or change its spec fields or name template | Edit the **Part Types** tab. No code. |
+| Add a dropdown choice (a material, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
+| Let someone sign in | Add them on the **Users** tab, or on the app's Users page. |
+| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add inside…" and "Edit". Drag racks with "Edit layout". |
+| Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
+| Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
+| Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |
+
+After changing `apps-script/Code.gs`, paste it into the sheet's Apps Script
+editor and deploy a new version (docs/setup.md, "Updating the server").
+
+## Not done yet
+
+- **Orders sheet.** The Settings tab names the purchasing tracker, but the app
+  doesn't read it or add to it yet.
+- **Onshape.** Fab requests hold an Onshape link; nothing reads the robot
+  assembly automatically yet.
+- **Printing QR labels** for new parts and bins.
+- **Moving the old data in.** The real sheet is still empty, so the map has
+  nothing to show until the Locations tab is filled. The racks, shelves and
+  bins in the prototype came from the old AppSheet sheet and could be
+  imported.
+- **Live sheet mode hasn't been tested end to end**: it needs the Apps Script
+  deployment and sign-in client ID from docs/setup.md. The server code was
+  tested against a mock spreadsheet.
+
+Maintainers and AI assistants: read [AGENTS.md](AGENTS.md) first.

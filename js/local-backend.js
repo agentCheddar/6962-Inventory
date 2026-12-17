@@ -1,0 +1,261 @@
+/**
+ * The prototype backend. It answers exactly like apps-script/Code.gs, but
+ * keeps the data in this browser's localStorage, starting from the sample
+ * data in js/sample-data.js. Nothing leaves the browser.
+ *
+ * If you change a rule in Code.gs (who can edit what, which columns the
+ * server fills in), change it here too so the prototype keeps telling the
+ * truth.
+ */
+import { SAMPLE } from "./sample-data.js";
+
+const STORAGE_KEY = "antares-inventory-prototype-v1";
+
+/* ---- Rules: keep in step with Code.gs ---------------------------------- */
+
+const ALL_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Pit Kit", "Events", "Part Types", "Users"];
+
+/** Which tabs each role can change. */
+const ROLES = {
+  Member: ["Parts", "Stock", "Fab Queue", "Pack List"],
+  Lead: ["Parts", "Stock", "Fab Queue", "Pack List", "Locations", "Events", "Pit Kit", "Part Types"],
+  Mentor: ALL_TABS,
+  Admin: ALL_TABS,
+};
+
+/** Tabs where a row can be deleted. Everything else is archived instead. */
+const DELETABLE = ["Stock", "Pack List", "Pit Kit"];
+
+/** Tabs whose IDs are 8-character codes (the rest use a name or email). */
+const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List"];
+
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H"];
+
+/** Columns only the server writes. */
+const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
+
+/* ------------------------------------------------------------------------ */
+
+let db = readDb();
+
+function readDb() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Unreadable storage: start again from the sample.
+  }
+  return structuredClone(SAMPLE);
+}
+
+function writeDb(next) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    throw fail("storage", "This browser's storage is full. Use “Reset sample data” at the top of the page.");
+  }
+  db = next;
+}
+
+function fail(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+export async function handle(request) {
+  // A short pause, so the prototype shows the app's loading states.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  try {
+    if (request.action === "reset") {
+      localStorage.removeItem(STORAGE_KEY);
+      db = structuredClone(SAMPLE);
+      return { ok: true };
+    }
+    if (request.action === "testUsers") {
+      return {
+        ok: true,
+        users: db.tables.Users.filter((u) => u.Active === "Yes").map((u) => ({ email: u.Email, name: u.Name, role: u.Role })),
+      };
+    }
+    const user = authenticate(request.token);
+    const action = ACTIONS[request.action];
+    if (!action) throw fail("error", `Unknown action “${request.action}”.`);
+    return { ok: true, ...(await action(request, user)) };
+  } catch (error) {
+    return { ok: false, code: error.code || "error", error: error.message };
+  }
+}
+
+/** In the prototype the "token" is just the test user's email. */
+function authenticate(token) {
+  if (!token) throw fail("signin", "Sign in first.");
+  const email = String(token).toLowerCase();
+  const row = db.tables.Users.find((u) => u.Email.toLowerCase() === email);
+  if (row) {
+    if (row.Active !== "Yes") throw fail("not-allowed", `${email} has been turned off on the Users tab.`);
+    return { email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
+  }
+  const domain = String(db.settings["Allowed email domain"] || "").trim().toLowerCase();
+  if (domain && email.endsWith(`@${domain}`)) return { email, name: email, role: "Member" };
+  throw fail("not-allowed", `${email} isn't on the Users tab yet.`);
+}
+
+function canEdit(user, tab) {
+  return (ROLES[user.role] || []).includes(tab);
+}
+
+const ACTIONS = {
+  load(request, user) {
+    const tables = {};
+    for (const tab of ALL_TABS) {
+      if (tab === "Users" && !canEdit(user, "Users")) continue;
+      tables[tab] = db.tables[tab];
+    }
+    return {
+      user: { ...user, canEdit: ROLES[user.role] || [] },
+      tables,
+      lists: db.lists,
+      settings: db.settings,
+    };
+  },
+
+  save(request, user) {
+    const changes = request.changes || [];
+    // Work on a copy so a failed change leaves nothing half-done.
+    const next = structuredClone(db);
+    const now = new Date().toISOString();
+    const records = [];
+
+    for (const change of changes) {
+      const { tab } = change;
+      const headers = next.headers[tab];
+      if (!headers) throw fail("error", `There is no tab called “${tab}”.`);
+      if (!canEdit(user, tab)) throw fail("forbidden", `A ${user.role} can't change ${tab}. Ask a lead or mentor.`);
+      const keyColumn = headers[0];
+      const rows = next.tables[tab];
+      const values = change.values || {};
+
+      if (change.action === "add") {
+        let key = normaliseKey(tab, values[keyColumn] ?? change.id ?? "");
+        if (!key) key = uniqueId(rows, keyColumn);
+        if (CODE_ID_TABS.includes(tab) && !/^[0-9a-f]{8}$/.test(key)) throw fail("error", `“${key}” isn't an 8-character ID.`);
+        if (rows.some((r) => sameKey(r[keyColumn], key))) throw fail("exists", `${tab} already has “${key}”.`);
+        checkRules(tab, null, values, user);
+        const row = Object.fromEntries(headers.map((h) => [h, ""]));
+        assign(row, values, headers, keyColumn);
+        row[keyColumn] = key;
+        stamp(row, headers, user, now, true);
+        rows.push(row);
+        records.push({ tab, record: row });
+      } else if (change.action === "update") {
+        const row = rows.find((r) => sameKey(r[keyColumn], change.id));
+        if (!row) throw fail("missing", `${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+        checkRules(tab, row, values, user);
+        assign(row, values, headers, keyColumn);
+        stamp(row, headers, user, now, false);
+        records.push({ tab, record: row });
+      } else if (change.action === "delete") {
+        if (!DELETABLE.includes(tab)) throw fail("forbidden", `Rows on ${tab} are archived, not deleted.`);
+        const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
+        if (index >= 0) rows.splice(index, 1);
+        records.push({ tab, deleted: change.id });
+      } else {
+        throw fail("error", `Unknown change “${change.action}”.`);
+      }
+    }
+
+    writeDb(next);
+    return { records };
+  },
+
+  uploadPhoto(request) {
+    const dataUrl = String(request.dataUrl || "");
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) throw fail("error", "That file isn't a photo.");
+    // The prototype keeps the (already shrunk) photo itself in place of a
+    // Drive link.
+    return { url: dataUrl };
+  },
+
+  async fetchPage(request) {
+    const devServerMissing = fail(
+      "vendor",
+      "Looking up vendor links needs the dev server. Start the prototype with: python3 dev-server.py",
+    );
+    let response;
+    try {
+      response = await fetch(`api/fetch?url=${encodeURIComponent(request.url || "")}`);
+    } catch {
+      throw devServerMissing;
+    }
+    if (!response.ok && response.status !== 400) throw devServerMissing;
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw devServerMissing;
+    }
+    if (data.error) throw fail("vendor", data.error);
+    return { status: data.status, text: data.text };
+  },
+};
+
+/** Extra rules beyond "which tabs can this role change". */
+function checkRules(tab, row, values, user) {
+  if (tab !== "Users") return;
+  if (values.Role !== undefined && !ROLES[values.Role]) throw fail("error", `“${values.Role}” isn't a role.`);
+  const email = String(row ? row.Email : values.Email || "").trim().toLowerCase();
+  if (email === user.email) {
+    const losesAccess = (values.Active !== undefined && values.Active !== "Yes") || (values.Role !== undefined && !ROLES[values.Role].includes("Users"));
+    if (losesAccess) throw fail("forbidden", "You can't take away your own access. Ask another mentor.");
+  }
+}
+
+function normaliseKey(tab, key) {
+  const text = String(key || "").trim();
+  return tab === "Users" ? text.toLowerCase() : text;
+}
+
+function sameKey(a, b) {
+  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+}
+
+function uniqueId(rows, keyColumn) {
+  const taken = new Set(rows.map((r) => r[keyColumn]));
+  let id;
+  do {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("");
+  } while (taken.has(id));
+  return id;
+}
+
+function assign(row, values, headers, keyColumn) {
+  for (const [column, value] of Object.entries(values)) {
+    if (column === keyColumn || !headers.includes(column) || STAMPS.includes(column)) continue;
+    row[column] = coerce(column, value);
+  }
+}
+
+function coerce(column, value) {
+  if (value === null || value === undefined) return "";
+  if (NUMBER_COLUMNS.includes(column)) {
+    if (value === "") return "";
+    const n = Number(value);
+    return Number.isFinite(n) ? n : String(value).trim();
+  }
+  return typeof value === "string" ? value.trim() : value;
+}
+
+function stamp(row, headers, user, now, isNew) {
+  const set = (column, value) => {
+    if (headers.includes(column)) row[column] = value;
+  };
+  if (isNew) {
+    set("Created on", now);
+    set("Created by", user.name);
+    if (headers.includes("Requested on") && !row["Requested on"]) row["Requested on"] = now;
+    if (headers.includes("Requested by") && !row["Requested by"]) row["Requested by"] = user.name;
+  }
+  set("Updated on", now);
+  set("Updated by", user.name);
+}

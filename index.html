@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Inventory | Antares 6962</title>
+    <!-- Team-only tool: keep it out of search results. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#252e45" />
+    <link rel="icon" href="assets/brand/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/brand/favicon.png" />
+
+    <!-- Brand fonts: Josefin Sans for titles, Libre Franklin for copy. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Libre+Franklin:wght@400;500;600;700&display=swap"
+    />
+
+    <link rel="stylesheet" href="css/app.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div id="app">
+      <div class="boot" data-scheme="dark">Loading the inventory…</div>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <script>
+      // If the app's code can't load, say so instead of "Loading" forever.
+      setTimeout(function () {
+        var boot = document.querySelector("#app > .boot");
+        if (!window.inventoryStarted && boot) {
+          boot.textContent = "The inventory didn't load. Check the internet connection, then reload the page.";
+        }
+      }, 15000);
+    </script>
+    <noscript>
+      <p style="padding: 24px">The inventory needs JavaScript turned on.</p>
+    </noscript>
+  </body>
+</html>

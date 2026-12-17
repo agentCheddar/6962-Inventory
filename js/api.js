@@ -1,0 +1,81 @@
+/**
+ * Talks to the backend. Every request is one "action" plus its details:
+ *
+ *   load        → everything the app shows: parts, locations, stock, ...
+ *   save        → a list of changes to rows, applied together
+ *   uploadPhoto → a photo, saved to the team's Drive folder
+ *   fetchPage   → a vendor's product page, for filling in a new part
+ *
+ * In "sheet" mode those go to Apps Script (apps-script/Code.gs). In "local"
+ * mode they go to js/local-backend.js, which answers the same way from
+ * sample data kept in this browser.
+ */
+import { CONFIG } from "./config.js";
+
+export class ApiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+// ?backend=local or ?backend=sheet overrides config.js for this tab.
+const override = new URLSearchParams(location.search).get("backend");
+if (override === "local" || override === "sheet") sessionStorage.setItem("inventory-backend", override);
+
+export const BACKEND = sessionStorage.getItem("inventory-backend") || CONFIG.backend;
+
+// Separate sign-ins for the prototype and the real sheet.
+const TOKEN_KEY = `inventory-token-${BACKEND}`;
+
+export function getToken() {
+  return sessionStorage.getItem(TOKEN_KEY) || "";
+}
+
+export function setToken(token) {
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+
+let localBackend = null;
+
+export async function call(action, payload = {}) {
+  const request = { action, token: getToken(), ...payload };
+  let data;
+
+  if (BACKEND === "local") {
+    localBackend ||= await import("./local-backend.js");
+    data = await localBackend.handle(request);
+  } else {
+    if (!CONFIG.appsScriptUrl) {
+      throw new ApiError("setup", "The app isn't connected to the sheet yet. Set appsScriptUrl in js/config.js.");
+    }
+    let response;
+    try {
+      // text/plain keeps this a "simple" request, so the browser doesn't
+      // send a preflight that Apps Script can't answer.
+      response = await fetch(CONFIG.appsScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(request),
+      });
+    } catch {
+      throw new ApiError("network", "Couldn't reach the inventory server. Check the internet connection and try again.");
+    }
+    if (!response.ok) throw new ApiError("network", `The inventory server answered ${response.status}.`);
+    try {
+      data = await response.json();
+    } catch {
+      throw new ApiError("network", "The inventory server sent back something unexpected.");
+    }
+  }
+
+  if (!data.ok) throw new ApiError(data.code || "error", data.error || "Something went wrong.");
+  return data;
+}
+
+/** A new 8-character ID, the same shape as the IDs on the printed QR labels. */
+export function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}

@@ -1,0 +1,336 @@
+/**
+ * Starts the app: sign in, load the sheet, draw the header and the page.
+ *
+ * To add a page: write js/pages/<name>.js exporting a function that draws
+ * into the <main> element it's given, then add it to ROUTES below.
+ */
+import { CONFIG } from "./config.js";
+import { BACKEND, call, setToken, getToken } from "./api.js";
+import { h, icon, initials, mount, toast } from "./ui.js";
+import { can, loadAll, onSaving, store } from "./store.js";
+import { startRouter, navigate } from "./router.js";
+
+import homePage from "./pages/home.js";
+import partsPage from "./pages/parts.js";
+import partPage from "./pages/part.js";
+import partFormPage from "./pages/part-form.js";
+import locationsPage from "./pages/locations.js";
+import fabPage from "./pages/fab.js";
+import packPage, { eventPage, pitKitPage } from "./pages/pack.js";
+import usersPage from "./pages/users.js";
+import scanPage from "./pages/scan.js";
+
+/** Every page: its address pattern, the nav item it belongs to, and its title. */
+const ROUTES = [
+  { pattern: /^\/$/, page: homePage, nav: "home", title: "Home" },
+  { pattern: /^\/parts$/, page: partsPage, nav: "parts", title: "Parts" },
+  { pattern: /^\/part\/([^/]+)$/, page: partPage, nav: "parts", title: "Part" },
+  { pattern: /^\/part\/([^/]+)\/edit$/, page: partFormPage, nav: "parts", title: "Edit part" },
+  { pattern: /^\/add$/, page: partFormPage, nav: "add", title: "Add a part" },
+  { pattern: /^\/locations(?:\/([^/]+))?$/, page: locationsPage, nav: "locations", title: "Locations" },
+  { pattern: /^\/fab$/, page: fabPage, nav: "fab", title: "Fab queue" },
+  { pattern: /^\/pack$/, page: packPage, nav: "pack", title: "Pack lists" },
+  { pattern: /^\/pack\/kit$/, page: pitKitPage, nav: "pack", title: "Pit kit" },
+  { pattern: /^\/pack\/event\/(.+)$/, page: eventPage, nav: "pack", title: "Pack list" },
+  { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
+  { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
+];
+
+const NAV = [
+  { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
+  { id: "locations", href: "#/locations", label: "Locations", icon: "map" },
+  { id: "fab", href: "#/fab", label: "Fab queue", icon: "wrench" },
+  { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
+];
+
+const app = document.getElementById("app");
+window.inventoryStarted = true;
+
+// The "Skip to content" link would change the page address; just move focus.
+document.querySelector(".skip")?.addEventListener("click", (event) => {
+  event.preventDefault();
+  document.getElementById("main")?.focus();
+});
+
+boot();
+
+async function boot() {
+  if (BACKEND === "sheet" && !getToken()) return showSignIn();
+  if (BACKEND === "local" && !getToken()) return showSignIn();
+  mount(app, h("div", { class: "boot", "data-scheme": "dark" }, "Loading the inventory…"));
+  try {
+    await loadAll();
+  } catch (error) {
+    if (error.code === "signin" || error.code === "not-allowed") {
+      setToken("");
+      return showSignIn(error);
+    }
+    return showFatal(error);
+  }
+  showApp();
+}
+
+/* ------------------------------------------------------------------------ */
+/* Signing in                                                                */
+/* ------------------------------------------------------------------------ */
+
+async function showSignIn(error = null) {
+  const slot = h("div", { class: "sign-in-users" });
+  const message = error
+    ? h(
+        "div",
+        { class: "notice", style: { "text-align": "left" } },
+        icon(error.code === "not-allowed" ? "info" : "alert"),
+        h(
+          "div",
+          {},
+          error.message,
+          error.code === "not-allowed" ? " Ask a mentor to add you on the Users tab of the inventory sheet, then sign in again." : "",
+        ),
+      )
+    : null;
+
+  mount(
+    app,
+    h(
+      "main",
+      { class: "sign-in", "data-scheme": "dark", id: "main" },
+      h(
+        "div",
+        { class: "sign-in-card" },
+        h("img", { class: "logo", src: "assets/brand/logo-yellow.png", alt: "Antares 6962" }),
+        h("h1", {}, "Inventory"),
+        h("p", {}, BACKEND === "local" ? "Local prototype. Pick a test person to see the app as they would." : "Sign in with your school or team Google account."),
+        message,
+        slot,
+        h("p", { class: "small" }, h("a", { href: CONFIG.websiteUrl }, "Back to team6962.com")),
+      ),
+    ),
+  );
+
+  if (BACKEND === "local") {
+    const { users } = await call("testUsers");
+    slot.replaceChildren(
+      ...users.map((u) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "button button-ghost",
+            onclick: () => {
+              setToken(u.email);
+              boot();
+            },
+          },
+          h("span", {}, u.name),
+          h("span", { class: "chip chip-tint" }, u.role),
+        ),
+      ),
+    );
+    return;
+  }
+
+  if (!CONFIG.googleClientId) {
+    slot.replaceChildren(h("p", { class: "small" }, "Sign-in isn't set up yet: add googleClientId to js/config.js. See docs/setup.md."));
+    return;
+  }
+  try {
+    await loadGoogleSignIn();
+  } catch (loadError) {
+    slot.replaceChildren(h("p", {}, loadError.message));
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id: CONFIG.googleClientId,
+    callback: ({ credential }) => {
+      setToken(credential);
+      boot();
+    },
+    auto_select: true,
+    use_fedcm_for_prompt: true,
+  });
+  const button = h("div", { style: { display: "flex", "justify-content": "center" } });
+  slot.replaceChildren(button);
+  google.accounts.id.renderButton(button, { theme: "outline", size: "large", shape: "pill", text: "signin_with" });
+  if (!error) google.accounts.id.prompt();
+}
+
+function loadGoogleSignIn() {
+  return new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve();
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Couldn't load Google sign-in. Check the internet connection."));
+    document.head.appendChild(script);
+  });
+}
+
+function signOut() {
+  setToken("");
+  if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+  location.hash = "#/";
+  showSignIn();
+}
+
+function showFatal(error) {
+  mount(
+    app,
+    h(
+      "main",
+      { class: "sign-in", "data-scheme": "dark", id: "main" },
+      h(
+        "div",
+        { class: "sign-in-card" },
+        h("h1", {}, "The inventory didn't load"),
+        h("p", {}, error.message),
+        h("button", { type: "button", class: "button button-primary", onclick: () => boot() }, "Try again"),
+      ),
+    ),
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* The app shell                                                             */
+/* ------------------------------------------------------------------------ */
+
+let mainEl;
+let navLinks = [];
+
+function showApp() {
+  const user = store.user;
+  const nav = [...NAV, ...(can("Users") ? [{ id: "users", href: "#/users", label: "Users", icon: "users" }] : [])];
+  const saving = h("span", { class: "saving", hidden: true, "aria-live": "polite" }, h("span", { class: "spinner" }), "Saving");
+  onSaving((busy) => (saving.hidden = !busy));
+
+  const menu = h(
+    "div",
+    { class: "menu", hidden: true, role: "menu" },
+    h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, `${user.email} · ${user.role}`)),
+    h("a", { href: "#/scan", role: "menuitem" }, icon("scan"), "Scan a label"),
+    can("Users") ? h("a", { href: "#/users", role: "menuitem" }, icon("users"), "Users") : null,
+    h("a", { href: CONFIG.websiteUrl, role: "menuitem" }, icon("globe"), "team6962.com"),
+    h("button", { type: "button", role: "menuitem", onclick: signOut }, icon("logout"), "Sign out"),
+  );
+  const userButton = h(
+    "button",
+    {
+      type: "button",
+      class: "user-button",
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+      "aria-label": `Signed in as ${user.name}`,
+      onclick: (event) => {
+        event.stopPropagation();
+        menu.hidden = !menu.hidden;
+        userButton.setAttribute("aria-expanded", String(!menu.hidden));
+      },
+    },
+    h("span", { class: "avatar", "aria-hidden": "true" }, initials(user.name)),
+  );
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !menu.contains(event.target)) {
+      menu.hidden = true;
+      userButton.setAttribute("aria-expanded", "false");
+    }
+  });
+  menu.addEventListener("click", (event) => {
+    if (event.target.closest("a")) menu.hidden = true;
+  });
+
+  const desktopLinks = nav.map((item) => h("a", { class: "nav-link", href: item.href, "data-nav": item.id }, item.label));
+  const bottomLinks = [
+    { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
+    { id: "locations", href: "#/locations", label: "Map", icon: "map" },
+    { id: "add", href: "#/add", label: "Add", icon: "plus", add: true },
+    { id: "fab", href: "#/fab", label: "Fab", icon: "wrench" },
+    { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
+  ].map((item) =>
+    h(
+      "a",
+      { href: item.href, "data-nav": item.id, class: item.add ? "bottom-add" : "" },
+      item.add ? h("span", { class: "add-dot" }, icon(item.icon)) : icon(item.icon),
+      item.label,
+    ),
+  );
+  navLinks = [...desktopLinks, ...bottomLinks];
+
+  mainEl = h("main", { id: "main", tabindex: "-1" });
+
+  mount(
+    app,
+    h(
+      "header",
+      { class: "app-header" },
+      h(
+        "div",
+        { class: "app-header-inner" },
+        h(
+          "a",
+          { class: "brand", href: "#/", "aria-label": "Antares inventory home" },
+          h("img", { src: "assets/brand/star-blue.png", alt: "", width: "19", height: "24" }),
+          h("span", { class: "brand-text" }, "Antares", h("span", { class: "brand-number" }, "6962")),
+          h("span", { class: "brand-app" }, "Inventory"),
+        ),
+        h("nav", { class: "nav", "aria-label": "Inventory" }, desktopLinks, h("a", { class: "button button-primary button-small", href: "#/add", "data-nav": "add" }, icon("plus"), "Add a part")),
+        saving,
+        userButton,
+      ),
+      menu,
+    ),
+    BACKEND === "local"
+      ? h(
+          "div",
+          { class: "proto-bar" },
+          h(
+            "div",
+            { class: "shell-wide" },
+            h("strong", {}, "Local prototype."),
+            h("span", {}, "Sample data, saved only in this browser. Nothing here touches the real sheet."),
+            h(
+              "button",
+              {
+                type: "button",
+                onclick: async () => {
+                  await call("reset");
+                  await loadAll();
+                  toast("Sample data reset.");
+                  navigate("/");
+                },
+              },
+              "Reset sample data",
+            ),
+          ),
+        )
+      : null,
+    mainEl,
+    h(
+      "footer",
+      { class: "app-footer" },
+      h(
+        "div",
+        { class: "shell-wide" },
+        h("span", {}, "Antares · FRC Team 6962 · Inventory"),
+        h("span", {}, h("a", { href: CONFIG.websiteUrl }, "team6962.com")),
+      ),
+    ),
+    h("nav", { class: "bottom-nav", "aria-label": "Inventory" }, bottomLinks),
+  );
+
+  startRouter(ROUTES, (route, context) => {
+    for (const link of navLinks) {
+      if (link.dataset.nav === route.nav) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    document.title = `${route.title} | Antares Inventory`;
+    mainEl.replaceChildren();
+    try {
+      return route.page(mainEl, context);
+    } catch (error) {
+      console.error(error);
+      mount(mainEl, h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "This page hit a problem"), error.message)));
+      return null;
+    }
+  });
+}
