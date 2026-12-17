@@ -72,13 +72,7 @@ export async function handle(request) {
       db = structuredClone(SAMPLE);
       return { ok: true };
     }
-    if (request.action === "testUsers") {
-      return {
-        ok: true,
-        users: db.tables.Users.filter((u) => u.Active === "Yes").map((u) => ({ email: u.Email, name: u.Name, role: u.Role })),
-      };
-    }
-    const user = authenticate(request.token);
+    const user = authenticate(request.token, request.action);
     const action = ACTIONS[request.action];
     if (!action) throw fail("error", `Unknown action “${request.action}”.`);
     return { ok: true, ...(await action(request, user)) };
@@ -87,18 +81,41 @@ export async function handle(request) {
   }
 }
 
-/** In the prototype the "token" is just the test user's email. */
-function authenticate(token) {
+/**
+ * The prototype's passcode. It isn't a secret: the sign-in screen shows it.
+ * The real one is the TEAM_PASSCODE setting in Apps Script, never in this repo.
+ */
+export const PROTOTYPE_PASSCODE = "sample";
+
+/**
+ * Same as Code.gs: the token is {"passcode", "person"} (an email on the
+ * Users tab) or {"passcode", "guest"} (a typed name, who gets Member).
+ * A plain email is also accepted, as a stand-in for Google sign-in.
+ */
+function authenticate(token, action) {
   if (!token) throw fail("signin", "Sign in first.");
-  const email = String(token).toLowerCase();
-  const row = db.tables.Users.find((u) => u.Email.toLowerCase() === email);
-  if (row) {
-    if (row.Active !== "Yes") throw fail("not-allowed", `${email} has been turned off on the Users tab.`);
-    return { email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
+  if (String(token).startsWith("{")) {
+    let details;
+    try {
+      details = JSON.parse(token);
+    } catch {
+      throw fail("signin", "Sign in again.");
+    }
+    if (String(details.passcode || "").trim() !== PROTOTYPE_PASSCODE) throw fail("signin", "That passcode isn't right.");
+    if (action === "people") return { email: "", name: "", role: "" };
+    const guest = String(details.guest || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (guest) return { email: "", name: guest, role: "Member" };
+    return userFromUsersTab(String(details.person || ""), "Pick your name again.");
   }
-  const domain = String(db.settings["Allowed email domain"] || "").trim().toLowerCase();
-  if (domain && email.endsWith(`@${domain}`)) return { email, name: email, role: "Member" };
-  throw fail("not-allowed", `${email} isn't on the Users tab yet.`);
+  return userFromUsersTab(String(token), "That person isn't on the Users tab.");
+}
+
+function userFromUsersTab(emailText, missing) {
+  const email = emailText.trim().toLowerCase();
+  const row = email && db.tables.Users.find((u) => u.Email.toLowerCase() === email);
+  if (!row) throw fail("signin", missing);
+  if (row.Active !== "Yes") throw fail("not-allowed", `${row.Name || email} has been turned off on the Users tab.`);
+  return { email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
 }
 
 function canEdit(user, tab) {
@@ -106,6 +123,17 @@ function canEdit(user, tab) {
 }
 
 const ACTIONS = {
+  /** The names to pick from when signing in with the team passcode. */
+  people() {
+    return {
+      people: db.tables.Users.filter((u) => u.Active === "Yes" && u.Email).map((u) => ({
+        email: u.Email.toLowerCase(),
+        name: u.Name || u.Email,
+        role: ROLES[u.Role] ? u.Role : "Member",
+      })),
+    };
+  },
+
   load(request, user) {
     const tables = {};
     for (const tab of ALL_TABS) {

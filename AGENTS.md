@@ -25,7 +25,8 @@ to code, so keep changes small, plain and explained.
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
   the Apps Script address and the sign-in client ID, which are public by
-  design.
+  design. The team passcode lives only in Apps Script's Script Properties
+  (`TEAM_PASSCODE`). The prototype's passcode, `sample`, isn't a secret.
 
 ## Rules that live in two places
 
@@ -34,6 +35,7 @@ The prototype (`js/local-backend.js`) answers exactly like the server
 
 - `ROLES`, `DELETABLE`, `CODE_ID_TABS`, `NUMBER_COLUMNS`, `STAMPS`
 - `checkRules` / `checkRules_` (the Users-tab rules)
+- `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 
 `VENDOR_SITES` is in `apps-script/Code.gs` and `dev-server.py`.
 
@@ -72,7 +74,8 @@ and uses example.com people.
 There is no automated test suite. Run `python3 dev-server.py`, open
 <http://localhost:8962>, and click through what you changed:
 
-- as a Member and as a Lead or Mentor (the sign-in screen offers each),
+- as a Member and as a Lead or Mentor (passcode `sample`, then the sign-in
+  screen offers each),
 - at phone width and desktop width,
 - with the browser's console open: there should be no errors.
 

@@ -25,16 +25,26 @@ if (override === "local" || override === "sheet") sessionStorage.setItem("invent
 
 export const BACKEND = sessionStorage.getItem("inventory-backend") || CONFIG.backend;
 
-// Separate sign-ins for the prototype and the real sheet.
+export const SIGN_IN = CONFIG.signIn === "google" ? "google" : "passcode";
+
+// Separate sign-ins for the prototype and the real sheet. A passcode
+// sign-in is remembered on this device until "Sign out"; a Google one lasts
+// until the tab closes (Google signs people back in by itself).
 const TOKEN_KEY = `inventory-token-${BACKEND}`;
+const tokenStore = SIGN_IN === "passcode" ? localStorage : sessionStorage;
 
 export function getToken() {
-  return sessionStorage.getItem(TOKEN_KEY) || "";
+  return tokenStore.getItem(TOKEN_KEY) || "";
 }
 
 export function setToken(token) {
-  if (token) sessionStorage.setItem(TOKEN_KEY, token);
-  else sessionStorage.removeItem(TOKEN_KEY);
+  if (token) tokenStore.setItem(TOKEN_KEY, token);
+  else tokenStore.removeItem(TOKEN_KEY);
+}
+
+/** The token for a passcode sign-in: the passcode plus who you are. */
+export function passcodeToken(passcode, who = {}) {
+  return JSON.stringify({ passcode, ...who });
 }
 
 let localBackend = null;

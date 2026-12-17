@@ -23,8 +23,9 @@ python3 dev-server.py
 ```
 
 Then open <http://localhost:8962>. This is the **local prototype**: it uses
-sample data kept only in your browser, and nothing touches the real sheet. Pick
-a test person (Member, Lead or Mentor) to see what each role can do. "Reset
+sample data kept only in your browser, and nothing touches the real sheet. The
+passcode is `sample`; then pick a test person (Member, Lead or Mentor) to see
+what each role can do. "Reset
 sample data" at the top puts everything back.
 
 The sample data is the team's real storeroom racks and bins (from the old
@@ -34,8 +35,14 @@ the test people, and everything named "Sample" are made up.
 ## Connect it to the real sheet
 
 See [docs/setup.md](docs/setup.md). In short: add `apps-script/Code.gs` to the
-inventory sheet, deploy it as a web app, make a Google sign-in client ID, and
-put both in `js/config.js`.
+inventory sheet, set a team passcode in its Script Properties, deploy it as a
+web app, and put its address in `js/config.js`.
+
+People get in with the **team passcode** (typed once per device) and pick
+their name from the Users tab. There's no Google sign-in, so school accounts
+need no approval. Roles are on trust: anyone with the passcode can pick any
+name, and the Log tab records every change. Google sign-in can be switched
+on later (docs/setup.md, last section).
 
 ## How it fits together
 
@@ -43,8 +50,9 @@ put both in `js/config.js`.
 Browser (this repo, any static host)        Google
 ┌────────────────────────────┐   POST     ┌──────────────────────────┐
 │ index.html, css/, js/      │ ─────────▶ │ Apps Script web app      │
-│ Google sign-in button      │  ID token  │ (apps-script/Code.gs)    │
-└────────────────────────────┘            │  checks the Users tab    │
+│ passcode + "who are you?"  │  passcode  │ (apps-script/Code.gs)    │
+└────────────────────────────┘            │  checks the passcode     │
+                                          │  and the Users tab       │
                                           │  reads/writes the sheet  │
                                           │  saves photos to Drive   │
                                           └──────────────────────────┘
@@ -63,7 +71,7 @@ Browser (this repo, any static host)        Google
 | --- | --- |
 | `index.html` | The page. Loads the fonts, `css/app.css` and `js/main.js`. |
 | `css/app.css` | All the styles. Brand colours and fonts are at the top. |
-| `js/config.js` | Which backend to use, the Apps Script address, the sign-in client ID. |
+| `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, fab, pack, users, scan. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
@@ -81,7 +89,8 @@ Browser (this repo, any static host)        Google
 | --- | --- |
 | Add a part type, or change its spec fields or name template | Edit the **Part Types** tab. No code. |
 | Add a dropdown choice (a material, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
-| Let someone sign in | Add them on the **Users** tab, or on the app's Users page. |
+| Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
+| Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
 | Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add inside…" and "Edit". Drag racks with "Edit layout". |
 | Change the storeroom's shape | "Edit" on the storeroom: room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
@@ -106,7 +115,7 @@ editor and deploy a new version (docs/setup.md, "Updating the server").
   bins in the prototype came from the old AppSheet sheet and could be
   imported.
 - **Live sheet mode hasn't been tested end to end**: it needs the Apps Script
-  deployment and sign-in client ID from docs/setup.md. The server code was
-  tested against a mock spreadsheet.
+  deployment from docs/setup.md. The server code was tested against a mock
+  spreadsheet.
 
 Maintainers and AI assistants: read [AGENTS.md](AGENTS.md) first.

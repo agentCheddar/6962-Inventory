@@ -2,6 +2,7 @@
  * Who can sign in. Mentors and admins only. Students sign in with their
  * school Google account; mentors can use any Google account.
  */
+import { SIGN_IN } from "../api.js";
 import { h, icon, field, select, openModal, toast, collator } from "../ui.js";
 import { pageBand } from "../components.js";
 import { can, list, save, saveQuietly, store, users } from "../store.js";
@@ -28,7 +29,10 @@ export default function usersPage(main) {
     pageBand({
       eyebrow: "Access",
       title: "Users",
-      lede: "Only the people on this list can sign in. Turning someone off keeps their history.",
+      lede:
+        SIGN_IN === "passcode"
+          ? "Everyone with the team passcode picks their name from this list, and their role sets what they can change. Turning someone off keeps their history."
+          : "Only the people on this list can sign in. Turning someone off keeps their history.",
       actions: [h("button", { type: "button", class: "button button-primary", onclick: () => addUser(roles) }, icon("plus"), "Add someone")],
     }),
     h(
@@ -41,8 +45,15 @@ export default function usersPage(main) {
         h(
           "div",
           {},
-          h("strong", {}, "Student school accounts: "),
-          "if a student sees “Access blocked” when signing in, the school's Google Workspace admin has to allow this app. docs/setup.md has the exact steps to send them.",
+          ...(SIGN_IN === "passcode"
+            ? [
+                h("strong", {}, "Roles are on trust: "),
+                "anyone with the passcode can pick any name. To lock people out, change TEAM_PASSCODE in Apps Script (docs/setup.md). The Log tab records every change.",
+              ]
+            : [
+                h("strong", {}, "Student school accounts: "),
+                "if a student sees “Access blocked” when signing in, the school's Google Workspace admin has to allow this app. docs/setup.md has the exact steps to send them.",
+              ]),
         ),
       ),
       h(
@@ -115,7 +126,11 @@ function addUser(roles) {
     content: h(
       "div",
       { class: "form-grid" },
-      field("Google account email", email, { required: true, wide: true, hint: "The address they sign in to Google with." }),
+      field(SIGN_IN === "passcode" ? "Email" : "Google account email", email, {
+        required: true,
+        wide: true,
+        hint: SIGN_IN === "passcode" ? "Their school or personal email. It's the row's ID; nobody signs in with it." : "The address they sign in to Google with.",
+      }),
       field("Name", name),
       field("Role", role),
     ),

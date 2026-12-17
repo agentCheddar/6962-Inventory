@@ -2584,6 +2584,38 @@ table.table {
   width: 100%;
 }
 
+.sign-in-form {
+  display: flex;
+  gap: 8px;
+}
+
+.sign-in-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sign-in-form .button {
+  justify-content: center;
+  width: auto;
+}
+
+.sign-in-step {
+  margin: 4px 0 0;
+  font-size: var(--step-1);
+}
+
+.sign-in-guest {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  text-align: left;
+}
+
+.sign-in-guest summary {
+  cursor: pointer;
+  color: var(--text-soft);
+}
+
 /* ======================================================================== */
 /* Toasts and loading                                                       */
 /* ======================================================================== */

@@ -14,10 +14,21 @@ export const CONFIG = {
    */
   backend: "local",
 
+  /**
+   * How people get in.
+   *   "passcode" – type the team passcode once on each device, then pick
+   *                your name. No Google sign-in, so school accounts work
+   *                without the school approving anything. The passcode is
+   *                set in Apps Script (TEAM_PASSCODE), never in this file.
+   *   "google"   – Sign in with Google (needs googleClientId below, and the
+   *                school's approval for student accounts).
+   */
+  signIn: "passcode",
+
   /** The Apps Script web app URL (Deploy > Manage deployments). Ends in /exec. */
   appsScriptUrl: "",
 
-  /** OAuth client ID for "Sign in with Google". Ends in .apps.googleusercontent.com. */
+  /** OAuth client ID for "Sign in with Google" (signIn: "google" only). Ends in .apps.googleusercontent.com. */
   googleClientId: "",
 
   /** The team website, for the link back from the app. */

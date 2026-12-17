@@ -6,6 +6,7 @@
  * it checks who is asking, then reads or writes the sheet.
  *
  * Every request is JSON: { action, token, ...details }. Actions:
+ *   people      the names on the Users tab, for the sign-in screen
  *   load        everything the app shows
  *   save        a list of changes to rows, applied together
  *   uploadPhoto a photo, saved to the Drive folder on the Settings tab
@@ -73,7 +74,7 @@ function doPost(e) {
     return json_({ ok: false, code: "error", error: "The request wasn't readable." });
   }
   try {
-    const user = authenticate_(request.token);
+    const user = authenticate_(request.token, request.action);
     const action = ACTIONS[request.action];
     if (!action) throw fail_("error", "Unknown action “" + request.action + "”.");
     return json_(Object.assign({ ok: true }, action(request, user)));
@@ -88,6 +89,7 @@ function doPost(e) {
 }
 
 const ACTIONS = {
+  people: people_,
   load: load_,
   save: save_,
   uploadPhoto: uploadPhoto_,
@@ -109,12 +111,68 @@ function fail_(code, message) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * The token is a Google sign-in ID token from the website. Google checks it
- * for us; we then make sure it was made for this app and look the person up
- * on the Users tab.
+ * There are two ways in. Which one is used depends on the token:
+ *
+ *   Team passcode  the token is {"passcode", "person"} (or "guest": a name).
+ *                  The passcode is the TEAM_PASSCODE script property. Nobody
+ *                  signs in to Google; the person picks their name from the
+ *                  Users tab, which sets their role. Names aren't checked, so
+ *                  roles are on trust.
+ *   Google         the token is a Google sign-in ID token. Google checks it,
+ *                  then the email is looked up on the Users tab. Needs the
+ *                  GOOGLE_CLIENT_ID script property.
  */
-function authenticate_(token) {
+function authenticate_(token, action) {
   if (!token) throw fail_("signin", "Sign in first.");
+  if (String(token).charAt(0) === "{") return passcodeUser_(token, action);
+  return googleUser_(token);
+}
+
+/** Wrong passcodes allowed in 15 minutes before everyone has to wait. */
+const PASSCODE_TRIES = 30;
+
+function passcodeUser_(token, action) {
+  const expected = String(PropertiesService.getScriptProperties().getProperty("TEAM_PASSCODE") || "").trim();
+  if (!expected) throw fail_("setup", "TEAM_PASSCODE isn't set in the Apps Script project settings. See docs/setup.md.");
+  let details;
+  try {
+    details = JSON.parse(token);
+  } catch (error) {
+    throw fail_("signin", "Sign in again.");
+  }
+
+  // Slow down anyone guessing: after too many wrong tries, wait 15 minutes.
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get("passcode-fails") || 0);
+  if (fails >= PASSCODE_TRIES) throw fail_("signin", "Too many wrong passcodes. Wait 15 minutes and try again.");
+  if (String(details.passcode || "").trim() !== expected) {
+    cache.put("passcode-fails", String(fails + 1), 900);
+    throw fail_("signin", "That passcode isn't right.");
+  }
+
+  // The sign-in screen only needs the passcode, to list the names.
+  if (action === "people") return { email: "", name: "", role: "" };
+
+  const guest = String(details.guest || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (guest) return { email: "", name: guest, role: "Member" };
+
+  const email = String(details.person || "").trim().toLowerCase();
+  const row = email && readTable_("Users").find((u) => String(u.Email).trim().toLowerCase() === email);
+  if (!row) throw fail_("signin", "Pick your name again.");
+  if (row.Active !== "Yes") throw fail_("not-allowed", (row.Name || email) + " has been turned off on the Users tab.");
+  return { email: email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
+}
+
+/** The names to pick from when signing in with the team passcode. */
+function people_() {
+  return {
+    people: readTable_("Users")
+      .filter((u) => u.Active === "Yes" && String(u.Email).trim())
+      .map((u) => ({ email: String(u.Email).trim().toLowerCase(), name: u.Name || u.Email, role: ROLES[u.Role] ? u.Role : "Member" })),
+  };
+}
+
+function googleUser_(token) {
   const clientId = PropertiesService.getScriptProperties().getProperty("GOOGLE_CLIENT_ID");
   if (!clientId) throw fail_("setup", "GOOGLE_CLIENT_ID isn't set in the Apps Script project settings. See docs/setup.md.");
 
@@ -315,7 +373,7 @@ function save_(request, user) {
         t.byKey[key.toLowerCase()] = index;
         t.added.push(index);
         records.push({ tab: tab, index: index });
-        log.push([now, user.email, "add", tab, key, "(new)", "", summary_(t.headers, row, tz)]);
+        log.push([now, user.email || user.name, "add", tab, key, "(new)", "", summary_(t.headers, row, tz)]);
       } else if (change.action === "update") {
         const index = t.byKey[String(change.id || "").trim().toLowerCase()];
         if (index === undefined || t.deleted.indexOf(index) >= 0) {
@@ -325,7 +383,7 @@ function save_(request, user) {
         checkRules_(tab, row, values, user);
         const changedColumns = {};
         assign_(t, row, values, changedColumns, tz, (column, before, after) =>
-          log.push([now, user.email, "update", tab, row[0], column, text_(before, tz), text_(after, tz)]),
+          log.push([now, user.email || user.name, "update", tab, row[0], column, text_(before, tz), text_(after, tz)]),
         );
         if (Object.keys(changedColumns).length) stamp_(t, row, user, now, false, changedColumns);
         t.changed[index] = Object.assign(t.changed[index] || {}, changedColumns);
@@ -335,7 +393,7 @@ function save_(request, user) {
         const index = t.byKey[String(change.id || "").trim().toLowerCase()];
         if (index !== undefined && t.deleted.indexOf(index) < 0) {
           t.deleted.push(index);
-          log.push([now, user.email, "delete", tab, t.rows[index][0], "(deleted)", summary_(t.headers, t.rows[index], tz), ""]);
+          log.push([now, user.email || user.name, "delete", tab, t.rows[index][0], "(deleted)", summary_(t.headers, t.rows[index], tz), ""]);
         }
         records.push({ tab: tab, deleted: change.id });
       } else {
@@ -561,7 +619,7 @@ function uploadPhoto_(request, user) {
   const extension = match[1] === "jpeg" ? "jpg" : match[1];
   const fileName = base + " " + Utilities.formatDate(new Date(), tz, "yyyy-MM-dd HHmmss") + "." + extension;
   const file = folder.createFile(Utilities.newBlob(bytes, "image/" + match[1], fileName));
-  file.setDescription("Added by " + user.email + " in the inventory app.");
+  file.setDescription("Added by " + (user.email || user.name) + " in the inventory app.");
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (error) {
@@ -619,5 +677,5 @@ function setUp() {
   ALL_TABS.concat(["Lists", "Settings", "Log"]).forEach((tab) => sheet_(tab));
   DriveApp.getRootFolder();
   UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });
-  console.log("All tabs found. Next: set GOOGLE_CLIENT_ID in Project Settings, then Deploy > New deployment.");
+  console.log("All tabs found. Next: set TEAM_PASSCODE (or GOOGLE_CLIENT_ID) in Project Settings > Script properties, then Deploy > New deployment.");
 }

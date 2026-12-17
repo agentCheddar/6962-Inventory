@@ -5,7 +5,7 @@
  * into the <main> element it's given, then add it to ROUTES below.
  */
 import { CONFIG } from "./config.js";
-import { BACKEND, call, setToken, getToken } from "./api.js";
+import { BACKEND, SIGN_IN, call, setToken, getToken, passcodeToken } from "./api.js";
 import { h, icon, initials, mount, toast } from "./ui.js";
 import { can, loadAll, onSaving, store } from "./store.js";
 import { startRouter, navigate } from "./router.js";
@@ -55,8 +55,7 @@ document.querySelector(".skip")?.addEventListener("click", (event) => {
 boot();
 
 async function boot() {
-  if (BACKEND === "sheet" && !getToken()) return showSignIn();
-  if (BACKEND === "local" && !getToken()) return showSignIn();
+  if (!getToken()) return showSignIn();
   mount(app, h("div", { class: "boot", "data-scheme": "dark" }, "Loading the inventory…"));
   try {
     await loadAll();
@@ -100,7 +99,13 @@ async function showSignIn(error = null) {
         { class: "sign-in-card" },
         h("img", { class: "logo", src: "assets/brand/logo-yellow.png", alt: "Antares 6962" }),
         h("h1", {}, "Inventory"),
-        h("p", {}, BACKEND === "local" ? "Local prototype. Pick a test person to see the app as they would." : "Sign in with your school or team Google account."),
+        h(
+          "p",
+          { class: "sign-in-lede" },
+          SIGN_IN === "passcode"
+            ? "Type the team passcode. You only need to do this once on each device."
+            : "Sign in with your school or team Google account.",
+        ),
         message,
         slot,
         h("p", { class: "small" }, h("a", { href: CONFIG.websiteUrl }, "Back to team6962.com")),
@@ -108,27 +113,7 @@ async function showSignIn(error = null) {
     ),
   );
 
-  if (BACKEND === "local") {
-    const { users } = await call("testUsers");
-    slot.replaceChildren(
-      ...users.map((u) =>
-        h(
-          "button",
-          {
-            type: "button",
-            class: "button button-ghost",
-            onclick: () => {
-              setToken(u.email);
-              boot();
-            },
-          },
-          h("span", {}, u.name),
-          h("span", { class: "chip chip-tint" }, u.role),
-        ),
-      ),
-    );
-    return;
-  }
+  if (SIGN_IN === "passcode") return passcodeSignIn(slot);
 
   if (!CONFIG.googleClientId) {
     slot.replaceChildren(h("p", { class: "small" }, "Sign-in isn't set up yet: add googleClientId to js/config.js. See docs/setup.md."));
@@ -153,6 +138,94 @@ async function showSignIn(error = null) {
   slot.replaceChildren(button);
   google.accounts.id.renderButton(button, { theme: "outline", size: "large", shape: "pill", text: "signin_with" });
   if (!error) google.accounts.id.prompt();
+}
+
+/**
+ * Step 1: the team passcode. Step 2: pick your name from the Users tab (that
+ * sets what you can change), or type it if you aren't on the list yet.
+ */
+async function passcodeSignIn(slot) {
+  const input = h("input", {
+    type: "password",
+    inputmode: "numeric",
+    autocomplete: "current-password",
+    placeholder: "Team passcode",
+    "aria-label": "Team passcode",
+  });
+  const status = h("p", { class: "small", role: "status" });
+  const form = h(
+    "form",
+    {
+      class: "sign-in-form",
+      onsubmit: async (event) => {
+        event.preventDefault();
+        const passcode = input.value.trim();
+        if (!passcode) return input.focus();
+        status.textContent = "Checking…";
+        try {
+          setToken(passcodeToken(passcode));
+          const { people } = await call("people");
+          pickName(slot, passcode, people);
+        } catch (error) {
+          setToken("");
+          status.textContent = error.message;
+          input.select();
+        }
+      },
+    },
+    input,
+    h("button", { type: "submit", class: "button button-primary" }, "Continue"),
+  );
+  slot.replaceChildren(
+    form,
+    status,
+    BACKEND === "local" ? h("p", { class: "small" }, "Local prototype: the passcode is “sample”.") : null,
+  );
+  input.focus();
+}
+
+function pickName(slot, passcode, people) {
+  const choose = (who) => {
+    setToken(passcodeToken(passcode, who));
+    boot();
+  };
+  const guestName = h("input", { type: "text", autocomplete: "name", placeholder: "Your name", "aria-label": "Your name" });
+  const guestForm = h(
+    "form",
+    {
+      class: "sign-in-form",
+      onsubmit: (event) => {
+        event.preventDefault();
+        if (guestName.value.trim()) choose({ guest: guestName.value.trim() });
+        else guestName.focus();
+      },
+    },
+    guestName,
+    h("button", { type: "submit", class: "button button-ghost" }, "Continue"),
+  );
+  const lede = slot.parentElement?.querySelector(".sign-in-lede");
+  if (lede) lede.textContent = "Pick your name. It goes on everything you change.";
+  mount(
+    slot,
+    h("h2", { class: "sign-in-step" }, "Who are you?"),
+    ...people
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((person) =>
+        h(
+          "button",
+          { type: "button", class: "button button-ghost", onclick: () => choose({ person: person.email }) },
+          h("span", {}, person.name),
+          h("span", { class: "chip chip-tint" }, person.role),
+        ),
+      ),
+    h(
+      "details",
+      { class: "sign-in-guest", open: !people.length },
+      h("summary", {}, people.length ? "I'm not on the list" : "Type your name"),
+      h("p", { class: "small" }, "You can find and add parts. Ask a mentor to add you to the Users tab for more."),
+      guestForm,
+    ),
+  );
 }
 
 function loadGoogleSignIn() {
@@ -207,7 +280,7 @@ function showApp() {
   const menu = h(
     "div",
     { class: "menu", hidden: true, role: "menu" },
-    h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, `${user.email} · ${user.role}`)),
+    h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, [user.email, user.role].filter(Boolean).join(" · "))),
     h("a", { href: "#/scan", role: "menuitem" }, icon("scan"), "Scan a label"),
     can("Users") ? h("a", { href: "#/users", role: "menuitem" }, icon("users"), "Users") : null,
     h("a", { href: CONFIG.websiteUrl, role: "menuitem" }, icon("globe"), "team6962.com"),
