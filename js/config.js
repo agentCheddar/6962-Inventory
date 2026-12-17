@@ -12,7 +12,7 @@ export const CONFIG = {
    * Adding ?backend=local or ?backend=sheet to the address overrides this for
    * one browser tab, which is handy for testing.
    */
-  backend: "local",
+  backend: "sheet",
 
   /**
    * How people get in.
@@ -26,7 +26,7 @@ export const CONFIG = {
   signIn: "passcode",
 
   /** The Apps Script web app URL (Deploy > Manage deployments). Ends in /exec. */
-  appsScriptUrl: "",
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbyybJWG2n31MsLJUlssrCFFLbew-j0TrynBpx09hcUkxKc0sdt41vT45wlV5pTm1jLF/exec",
 
   /** OAuth client ID for "Sign in with Google" (signIn: "google" only). Ends in .apps.googleusercontent.com. */
   googleClientId: "",
