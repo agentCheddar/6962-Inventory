@@ -19,6 +19,7 @@ export default function homePage(main) {
     },
     icon("search"),
     input,
+    h("a", { class: "search-action", href: "#/scan", "aria-label": "Scan a label", title: "Scan a label" }, icon("scan")),
   );
 
   const parts = allParts();
@@ -47,7 +48,6 @@ export default function homePage(main) {
           "div",
           { class: "quick" },
           h("a", { class: "quick-primary", href: "#/add" }, icon("plus"), "Add a part"),
-          h("a", { href: "#/scan" }, icon("scan"), "Scan a label"),
           h("a", { href: "#/locations" }, icon("map"), "Storeroom map"),
           h("a", { href: "#/fab" }, icon("wrench"), "Fab queue"),
           h("a", { href: "#/pack" }, icon("case"), "Pack for an event"),

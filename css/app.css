@@ -779,6 +779,33 @@ main {
   font-size: 1.15rem;
 }
 
+/* A button inside the right end of a search bar (Scan a label). */
+.search-action {
+  position: absolute;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.search-action:hover {
+  background: var(--brand-yellow);
+  filter: brightness(0.95);
+}
+
+.search-action svg {
+  width: 22px;
+  height: 22px;
+}
+
+.search:has(.search-action) input[type] {
+  padding-right: 60px;
+}
+
 [data-scheme="dark"] .search input[type] {
   border-color: transparent;
 }
@@ -903,9 +930,15 @@ button.chip[aria-pressed="true"] {
 
 .dash {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 20px;
   align-items: start;
+}
+
+/* Let cards shrink so a long part name is cut off with "…", not pushed out. */
+.dash > *,
+.stack > .card {
+  min-width: 0;
 }
 
 @media (max-width: 860px) {
@@ -976,6 +1009,7 @@ button.chip[aria-pressed="true"] {
 /* A compact list of links with a thumbnail. */
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* rows can shrink, so long names get "…" */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1329,6 +1363,49 @@ a.list-item:hover {
 .segmented button[data-level="Out"][aria-pressed="true"] {
   background: var(--danger);
   color: #fff;
+}
+
+.part-map {
+  scroll-margin-top: calc(var(--header-height) + 12px);
+}
+
+/* On phones each place gets the full width, with its controls underneath,
+   and the controls are a size that fits beside each other. */
+@media (max-width: 640px) {
+  .stock-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .stock-actions {
+    justify-content: space-between;
+  }
+
+  .stepper button {
+    width: 34px;
+    height: 34px;
+    font-size: 1.1rem;
+  }
+
+  .stepper input[type] {
+    width: 2.6em;
+    font-size: 1rem;
+  }
+
+  .segmented button {
+    padding: 5px 10px;
+    font-size: 0.82rem;
+  }
+
+  .icon-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .icon-button svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .home-mark {
@@ -1748,6 +1825,7 @@ dialog.modal::backdrop {
 .plan {
   position: relative;
   width: 100%;
+  margin-inline: auto;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background-color: var(--tint);
@@ -1789,12 +1867,29 @@ dialog.modal::backdrop {
 
 .plan-item strong {
   font-family: var(--font-display-stack);
-  font-size: 0.92rem;
+  font-size: clamp(0.7rem, 2.4vw, 0.92rem);
+  white-space: nowrap;
 }
 
 .plan-item span {
-  font-size: 0.74rem;
+  font-size: clamp(0.64rem, 2vw, 0.74rem);
+  white-space: nowrap;
   color: var(--text-soft);
+}
+
+/* Pit cases on the floor plan: navy, so they stand out from the racks. */
+.plan-item[data-kind="Case"] {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue);
+  color: #fff;
+}
+
+.plan-item[data-kind="Case"] span {
+  color: var(--brand-yellow);
+}
+
+.plan-item[data-kind="Case"]:hover {
+  background: var(--brand-light-blue);
 }
 
 .plan-item[data-selected] {
@@ -1812,8 +1907,13 @@ dialog.modal::backdrop {
   color: var(--brand-light-blue);
 }
 
-.plan-item[data-highlight] {
+.plan-item[data-highlight],
+.cell[data-highlight] {
   box-shadow: 0 0 0 4px var(--accent);
+}
+
+.plan-item[data-kind="Case"][data-highlight]::after {
+  color: var(--brand-yellow);
 }
 
 .plan[data-editing] .plan-item {
@@ -1899,12 +1999,77 @@ dialog.modal::backdrop {
   color: var(--accent-ink);
 }
 
+/* A shelf is one line of bins that scrolls sideways, so every shelf on a
+   rack is the same height, like the real thing. */
 .row-cells {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   align-items: stretch;
-  min-height: 64px;
+  /* Room for the hover lift and the yellow ring around a starred bin. */
+  padding: 5px;
+  margin: -5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 12px;
+  scrollbar-width: thin;
+}
+
+.row-cells > .cell {
+  flex: 1 0 110px;
+  height: 88px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row-cells > .cell strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* With a name under the label, the label gets one line. */
+.row-cells > .cell:has(> span:not(.cell-more)) strong,
+.row-cells > .cell:has(> em) > span {
+  -webkit-line-clamp: 1;
+}
+
+/* Fixed columns and rows, all visible at once (the SPOs in a pit case). */
+.cell-matrix {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cell-matrix > .cell {
+  max-width: none;
+  height: 58px;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.cell-matrix > .cell strong {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-matrix > .cell span,
+.cell-matrix > .cell em {
+  display: block;
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-matrix > .cell[data-highlight]::after {
+  right: 3px;
+  top: 0;
+  font-size: 0.75rem;
 }
 
 .row-empty {
@@ -1913,13 +2078,16 @@ dialog.modal::backdrop {
   color: var(--text-faint);
 }
 
+/* Cells share the row evenly, unless the row has bins of known sizes: then
+   each is drawn as wide as it really is (small 1, medium 1.5, large 2). */
 .cell {
+  --bin-unit: 112px;
   position: relative;
   display: grid;
   align-content: start;
   gap: 2px;
-  flex: var(--grow, 1) 1 110px;
-  min-width: 96px;
+  flex: 1 1 110px;
+  min-width: 0;
   max-width: 260px;
   min-height: 64px;
   padding: 8px 10px;
@@ -1930,6 +2098,17 @@ dialog.modal::backdrop {
   text-align: left;
   cursor: pointer;
   transition: background-color 140ms ease, transform 140ms ease;
+}
+
+[data-sized] > .cell {
+  flex: 0 0 calc(var(--size, 1) * var(--bin-unit) + (var(--size, 1) - 1) * 8px);
+  max-width: none;
+}
+
+.cell-whole,
+[data-sized] > .cell-whole {
+  flex: 1 1 100%;
+  max-width: none;
 }
 
 .cell:hover {
@@ -2001,9 +2180,13 @@ dialog.modal::backdrop {
   }
 
   .cell {
-    min-width: 0;
     flex-basis: calc(50% - 4px);
     max-width: none;
+  }
+
+  /* Three small bins fill a row; a large one takes two thirds. */
+  [data-sized] > .cell {
+    --bin-unit: calc((100% - 16px) / 3);
   }
 }
 

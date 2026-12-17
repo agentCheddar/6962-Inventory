@@ -25,7 +25,7 @@ import {
   typeFields,
   packItems,
 } from "../store.js";
-import { locationChooser, pickLocation } from "../picker.js";
+import { locationChooser, locationMap, pickLocation } from "../picker.js";
 import { newId } from "../api.js";
 import { navigate, refresh } from "../router.js";
 import { openFabRequest } from "./fab.js";
@@ -49,7 +49,18 @@ export default function partPage(main, { params: [id] }) {
       eyebrow: part.Type || "Part",
       title: part.Name || "Unnamed part",
       actions: [
-        stockFor(id).length ? h("a", { class: "button button-ghost", href: `#/locations/${stockFor(id)[0].LocationID}?part=${id}` }, icon("map"), "Show on map") : null,
+        stockFor(id).length
+          ? h(
+              "button",
+              {
+                type: "button",
+                class: "button button-ghost",
+                onclick: () => document.getElementById("part-map")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              },
+              icon("map"),
+              "Show on map",
+            )
+          : null,
         editable ? h("a", { class: "button button-primary", href: `#/part/${id}/edit` }, icon("edit"), "Edit") : null,
       ],
       children: h(
@@ -67,7 +78,7 @@ export default function partPage(main, { params: [id] }) {
         "div",
         { class: "part-layout" },
         h("div", { class: "stack" }, h("div", { class: "photo-frame" }, partPhoto(part)), actionsCard(part)),
-        h("div", { class: "stack" }, whereCard(part), detailsCard(part)),
+        h("div", { class: "stack" }, whereCard(part), mapCard(part), detailsCard(part)),
       ),
     ),
   );
@@ -122,6 +133,24 @@ function whereCard(part) {
           h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "It's somewhere else too" : "Put it somewhere"),
         )
       : null,
+  );
+}
+
+/**
+ * The map, on the part's own page: it opens on the storeroom floor plan
+ * with the racks and pit cases that hold this part starred. Tapping one
+ * shows its front view with the bin starred.
+ */
+function mapCard(part) {
+  const places = stockFor(part.PartID).map((s) => s.LocationID);
+  if (!places.length) return null;
+  const map = locationMap({ mode: "browse", highlight: places, compact: true });
+  return h(
+    "section",
+    { class: "card part-map", id: "part-map" },
+    h("div", { class: "card-head" }, h("h2", {}, "On the map"), h("a", { class: "small", href: `#/locations/${places[0]}?part=${part.PartID}` }, "Open the full map")),
+    h("p", { class: "small muted", style: { margin: "0 0 12px" } }, "Starred: where it is. Tap a starred rack or pit case to see the bin."),
+    map.el,
   );
 }
 

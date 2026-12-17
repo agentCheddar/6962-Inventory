@@ -83,6 +83,10 @@ Browser (this repo, any static host)        Google
 | Add a dropdown choice (a material, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
 | Let someone sign in | Add them on the **Users** tab, or on the app's Users page. |
 | Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add inside…" and "Edit". Drag racks with "Edit layout". |
+| Change the storeroom's shape | "Edit" on the storeroom: room width and length, in map squares. |
+| Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
+| Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
+| Make a bin draw wider or narrower | Labels starting SB, MB and LB are drawn small, medium and large. Any bin's **Layout W** on the Locations tab overrides that (1 small, 1.5 medium, 2 large). |
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
 | Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

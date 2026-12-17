@@ -6,8 +6,18 @@
  * How a location is drawn comes from the Locations tab:
  *   Child view  Floor plan → its children are boxes on a grid (racks in a room)
  *               Front view → its children are rows, theirs are cells (shelves, bins)
+ *               Grid       → its children in fixed columns and rows, all
+ *                            visible at once (Layout X = column, Layout Y = row),
+ *                            like the small parts organizers in a pit case
  *               List       → a plain list
- *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares
+ *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares.
+ *                            On a room itself, Layout W and H are the room's
+ *                            size in squares (width across, length down).
+ *   Layout W on a bin       → how wide it is drawn: 1 small, 1.5 medium, 2 large.
+ *                            Blank works out from the label: SB, MB or LB.
+ *
+ * Pit cases sit on the storeroom floor plan like racks (their Parent is the
+ * storeroom), so they show up where they're kept.
  *
  * Leads and mentors can drag racks around the floor plan and save the layout,
  * so nobody has to type coordinates into the sheet.
@@ -34,8 +44,20 @@ import {
 import { locationCrumbs } from "./components.js";
 import { newId } from "./api.js";
 
-const PLAN_MIN_COLS = 20;
-const PLAN_MIN_ROWS = 12;
+// A room with no size set is at least this many squares (portrait, 9:16).
+const PLAN_MIN_COLS = 9;
+const PLAN_MIN_ROWS = 16;
+
+/** How wide a bin is drawn, or null if nothing says. */
+export function binSize(loc) {
+  const set = Number(loc["Layout W"]);
+  if (set > 0) return set;
+  const label = String(loc.Label || "").trim().toUpperCase();
+  if (label.startsWith("LB")) return 2;
+  if (label.startsWith("MB")) return 1.5;
+  if (label.startsWith("SB")) return 1;
+  return null;
+}
 
 /**
  * Build a map. Options:
@@ -45,11 +67,19 @@ const PLAN_MIN_ROWS = 12;
  *   highlight  location IDs to mark with a star, such as where a part is
  *   onSelect   called with the chosen ID (pick mode)
  *   onChange   called with the selected ID whenever it changes (browse mode)
+ *   compact    true hides the "Find a bin" box and the edit buttons, for a
+ *              map shown on another page
+ *
+ * With highlight and no start, the map opens at the top (the storeroom
+ * floor plan) with the racks and pit cases that hold them starred.
  */
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location" } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location", compact = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
-  let current = selected ? (hasChildren(selected) ? selected : getLocation(selected).Parent || selected) : rootIds[0] || "";
+  const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
+  let current = selected
+    ? hasChildren(selected) ? selected : getLocation(selected).Parent || selected
+    : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "";
   let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
   const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
 
@@ -82,6 +112,17 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations yet"), "Add the storeroom on the Locations tab of the sheet."),
       mode === "pick" ? footer() : null,
     );
+    requestAnimationFrame(revealBins);
+  }
+
+  /** Shelves scroll sideways: bring a selected or starred bin into view. */
+  function revealBins() {
+    for (const row of el.querySelectorAll(".row-cells")) {
+      const bin = row.querySelector(".cell[data-selected]") || row.querySelector(".cell[data-highlight]");
+      if (!bin) continue;
+      const offset = bin.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      if (offset < 0 || offset + bin.offsetWidth > row.clientWidth) row.scrollLeft += offset - 12;
+    }
   }
 
   /* ---- Tabs and search ------------------------------------------------- */
@@ -97,7 +138,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         return h("button", { type: "button", class: "chip", "aria-pressed": String(inside), onclick: () => go(id) }, locationTitle(loc) + (loc.Nickname ? ` (${loc.Nickname})` : ""));
       }),
     );
-    return h("div", { class: "picker-top" }, tabs, searchBox());
+    return h("div", { class: "picker-top" }, tabs, compact ? null : searchBox());
   }
 
   function searchBox() {
@@ -153,7 +194,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function stage(loc) {
     const view = childView(loc);
     const kids = childrenOf(loc.LocationID);
-    const editable = can("Locations");
+    const editable = can("Locations") && !compact;
     const actions = [];
     if (editable && view === "Floor plan" && !editing) {
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
@@ -169,6 +210,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {
       body = frontView(loc, kids);
+    } else if (view === "Grid") {
+      body = h("div", { class: "front" }, gridCells(kids));
     } else {
       body = listView(kids);
     }
@@ -179,7 +222,13 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       h(
         "div",
         { class: "picker-head" },
-        h("div", {}, locationCrumbs(loc.LocationID, { onClick: (id) => go(id) }), h("h3", {}, locationTitle(loc), loc.Nickname ? h("span", { class: "muted" }, ` · ${loc.Nickname}`) : null)),
+        h(
+          "div",
+          {},
+          // At the top, the crumbs would just repeat the title.
+          loc.Parent ? locationCrumbs(loc.LocationID, { onClick: (id) => go(id) }) : null,
+          h("h3", {}, locationTitle(loc), loc.Nickname ? h("span", { class: "muted" }, ` · ${loc.Nickname}`) : null),
+        ),
         actions.length ? h("div", { class: "button-row" }, actions) : null,
       ),
       body,
@@ -198,12 +247,17 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function floorPlan(room, kids) {
     const placed = kids.filter((k) => layoutOf(k));
     const unplaced = kids.filter((k) => !layoutOf(k));
-    const cols = Math.max(PLAN_MIN_COLS, ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
-    const rows = Math.max(PLAN_MIN_ROWS, ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
+    const cols = Math.max(Number(room["Layout W"]) || PLAN_MIN_COLS, ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
+    const rows = Math.max(Number(room["Layout H"]) || PLAN_MIN_ROWS, ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
     const plan = h("div", {
       class: "plan",
       "data-editing": Boolean(editing),
-      style: { "aspect-ratio": `${cols} / ${rows}`, "background-size": `${100 / cols}% ${100 / rows}%` },
+      style: {
+        "aspect-ratio": `${cols} / ${rows}`,
+        "background-size": `${100 / cols}% ${100 / rows}%`,
+        // A tall room shouldn't be taller than the screen.
+        width: `min(100%, calc(72svh * ${(cols / rows).toFixed(4)}))`,
+      },
     });
 
     for (const kid of placed) plan.appendChild(planItem(kid, plan, cols, rows));
@@ -268,6 +322,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       {
         type: "button",
         class: "plan-item",
+        "data-kind": kid.Kind || "",
         "data-selected": selected === kid.LocationID,
         "data-highlight": marks.has(kid.LocationID),
         "aria-label": `${locationTitle(kid)}${kid.Nickname ? `, ${kid.Nickname}` : ""}`,
@@ -362,7 +417,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function frontView(loc, kids) {
     const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || ["Rack", "Cart", "Case", "Wall"].includes(loc.Kind);
-    if (!rowsMode) return h("div", { class: "front" }, h("div", { class: "cell-grid" }, kids.map(cell)));
+    if (!rowsMode) return h("div", { class: "front" }, h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)));
     return h(
       "div",
       { class: "front" },
@@ -377,7 +432,11 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             h("strong", {}, locationShort(row) || locationTitle(row)),
             h("span", {}, row.Label && row.Name !== row.Label ? row.Name : row.Kind || ""),
           ),
-          h("div", { class: "row-cells" }, cells.length ? cells.map(cell) : wholeRowCell(row)),
+          !cells.length
+            ? h("div", { class: "row-cells" }, wholeRowCell(row))
+            : childView(row) === "Grid"
+              ? gridCells(cells)
+              : h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)),
         );
       }),
     );
@@ -392,7 +451,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       {
         type: "button",
         class: "cell",
-        style: { "--grow": String(Number(loc["Layout W"]) || 1) },
+        style: { "--size": String(binSize(loc) || 1) },
         "data-selected": selected === loc.LocationID,
         "data-highlight": marks.has(loc.LocationID),
         "data-has-children": inside,
@@ -405,6 +464,28 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     );
   }
 
+  /**
+   * Everything in fixed columns and rows, so it's all visible at once. Each
+   * cell sits at its Layout X (column) and Layout Y (row); ones without a
+   * spot fill in after.
+   */
+  function gridCells(kids) {
+    const num = (v) => (Number(v) > 0 ? Number(v) : 0);
+    const cols = Math.max(1, ...kids.map((k) => num(k["Layout X"])));
+    return h(
+      "div",
+      { class: "cell-matrix", style: { "--cols": String(cols) } },
+      kids.map((kid) => {
+        const box = cell(kid);
+        if (num(kid["Layout X"]) && num(kid["Layout Y"])) {
+          box.style.gridColumn = String(num(kid["Layout X"]));
+          box.style.gridRow = String(num(kid["Layout Y"]));
+        }
+        return box;
+      }),
+    );
+  }
+
   /** An empty shelf or drawer is still a place to put things. */
   function wholeRowCell(row) {
     const count = stockAt(row.LocationID).length;
@@ -412,8 +493,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       "button",
       {
         type: "button",
-        class: "cell",
-        style: { "--grow": "100", "max-width": "none" },
+        class: "cell cell-whole",
         "data-selected": selected === row.LocationID,
         "data-highlight": marks.has(row.LocationID),
         onclick: () => setSelected(row.LocationID),
@@ -425,7 +505,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   }
 
   function listView(kids) {
-    return h("div", { class: "cell-grid" }, kids.map(cell));
+    return h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell));
   }
 
   /* ---- Picking --------------------------------------------------------- */

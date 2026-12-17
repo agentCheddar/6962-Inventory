@@ -351,6 +351,7 @@ export function childView(loc) {
     Drawer: "Front view",
     Shelf: "Front view",
     Wall: "Front view",
+    SPO: "Front view",
   };
   return byKind[loc.Kind] || "List";
 }

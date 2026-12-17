@@ -200,9 +200,19 @@ export function eventPage(main, { params: [name] }) {
   if (!shown.length) body.append(h("div", { class: "empty" }, h("strong", {}, "Everything is packed"), "Nice work."));
 }
 
+/**
+ * A location's path, starting at its pit case if it's in one. Pit cases are
+ * kept inside the storeroom, but a pack list thinks of them on their own.
+ */
+function pathFromCase(locationId) {
+  const path = locationPath(locationId);
+  const at = path.findIndex((l) => pitCaseIds().includes(l.LocationID));
+  return at > 0 ? path.slice(at) : path;
+}
+
 /** The location `depth` levels down from the top, e.g. "Monolith › Upper hutch". */
 function groupKey(locationId, depth) {
-  const path = locationPath(locationId);
+  const path = pathFromCase(locationId);
   return path[Math.min(depth, path.length) - 1]?.LocationID || "";
 }
 
@@ -212,7 +222,7 @@ function storeroomKey(partId) {
 }
 
 function groupTitle(id) {
-  const path = locationPath(id);
+  const path = pathFromCase(id);
   return path.map((l) => locationTitle(l) + (l.Nickname ? ` (${l.Nickname})` : "")).join(" › ");
 }
 

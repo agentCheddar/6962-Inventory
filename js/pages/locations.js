@@ -7,6 +7,7 @@ import { h, icon, field, select, openModal, toast, plural, confirmDialog } from 
 import { locationCrumbs, pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
 import {
   can,
+  childView,
   childrenOf,
   getLocation,
   hasChildren,
@@ -132,6 +133,12 @@ function editLocation(loc) {
     "Child view": select(["", ...list("Child view")], loc["Child view"] || ""),
     Notes: h("textarea", { rows: "2" }, loc.Notes || ""),
   };
+  // A room drawn as a floor plan keeps its size in squares in Layout W / H.
+  const isPlan = childView(loc) === "Floor plan";
+  if (isPlan) {
+    inputs["Layout W"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout W"] ?? "" });
+    inputs["Layout H"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout H"] ?? "" });
+  }
   const modal = openModal({
     title: `Edit ${locationTitle(loc)}`,
     content: h(
@@ -142,6 +149,8 @@ function editLocation(loc) {
       field("Nickname", inputs.Nickname),
       field("Kind", inputs.Kind),
       field("Draw what's inside as", inputs["Child view"], { hint: "Blank picks from the kind" }),
+      isPlan ? field("Room width (squares)", inputs["Layout W"], { hint: "Across the map. 9 wide by 16 long is a tall room." }) : null,
+      isPlan ? field("Room length (squares)", inputs["Layout H"], { hint: "Down the map" }) : null,
       field("Notes", inputs.Notes, { wide: true }),
       h(
         "button",
@@ -171,7 +180,7 @@ function editLocation(loc) {
         primary: true,
         run: async (m) => {
           if (!inputs.Name.value.trim()) return inputs.Name.focus();
-          const values = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]));
+          const values = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, k.startsWith("Layout") && el.value !== "" ? Number(el.value) : el.value]));
           try {
             await save([{ tab: "Locations", action: "update", id: loc.LocationID, values }]);
             m.close();
