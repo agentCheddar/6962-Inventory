@@ -6480,7 +6480,7 @@ export const SAMPLE = {
     "Kind": "Drawer",
     "Parent": "4f4c6193",
     "Photo": "",
-    "Child view": "",
+    "Child view": "Columns",
     "Layout X": "",
     "Layout Y": 2,
     "Layout W": "",

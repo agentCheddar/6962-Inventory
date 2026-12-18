@@ -11,7 +11,9 @@
  *                            like the small parts organizers in a pit case
  *               Columns    → like Front view on its side: its children are
  *                            columns, theirs are stacked in them (the shoebox
- *                            columns in a pit case)
+ *                            columns in a pit case). On a row inside a pit
+ *                            case it draws the same way within that row (the
+ *                            Husky's three sides of drawers).
  *               List       → a plain list
  *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares.
  *                            On a room itself, Layout W and H are the room's
@@ -492,7 +494,11 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             ? h("div", { class: "row-cells" }, wholeRowCell(row))
             : childView(row) === "Grid"
               ? gridCells(cells)
-              : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells),
+              : childView(row) === "Columns"
+                ? // A chest of drawers: its sides side by side, every drawer
+                  // stacked in them, so all of it shows on the pit case page.
+                  columnsView(cells)
+                : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells),
         );
       }),
     );
