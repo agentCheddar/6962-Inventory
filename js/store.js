@@ -106,7 +106,7 @@ export function applyRecords(records) {
     const key = KEYS[tab];
     const list = rows(tab);
     const id = deleted ?? record[key];
-    const at = list.findIndex((r) => String(r[key]).toLowerCase() === String(id).toLowerCase());
+    const at = findRow(tab, id);
     if (deleted !== undefined) {
       if (at >= 0) list.splice(at, 1);
     } else if (at >= 0) {
@@ -118,13 +118,35 @@ export function applyRecords(records) {
   reindex();
 }
 
+function findRow(tab, id) {
+  const key = KEYS[tab];
+  const wanted = String(id ?? "").trim().toLowerCase();
+  return rows(tab).findIndex((r) => String(r[key]).trim().toLowerCase() === wanted);
+}
+
 /* ------------------------------------------------------------------------ */
 /* Saving                                                                    */
 /* ------------------------------------------------------------------------ */
 
+/*
+ * Saving to the sheet takes a few seconds (Google's servers are slow), so the
+ * app doesn't wait for it. save() changes the app's copy straight away and
+ * returns; the change goes to the sheet in the background, one save at a
+ * time, in the order they were made. The "Saving" badge shows while any are
+ * on their way.
+ *
+ * If the sheet turns a save down, the app says why and reloads everything
+ * from the sheet, so the screen never keeps showing something that isn't
+ * true.
+ */
+
 let queue = Promise.resolve();
 const listeners = new Set();
 let pending = 0;
+let failed = false;
+
+/** Rows with a save still on its way: "Tab|id" → how many saves. */
+const inFlight = new Map();
 
 /** Called with true/false as saves start and finish. */
 export function onSaving(fn) {
@@ -135,39 +157,168 @@ export function onSaving(fn) {
 function setPending(delta) {
   pending += delta;
   for (const fn of listeners) fn(pending > 0);
+  if (pending === 0 && failed) reloadAfterFailure();
+}
+
+// Closing the tab while a change is still on its way would lose it.
+window.addEventListener("beforeunload", (event) => {
+  if (pending > 0) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+/** Numbers stay numbers, ticks become "Yes", the rest is trimmed text. */
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H"];
+const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
+
+function localValue(column, value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? "Yes" : "";
+  if (NUMBER_COLUMNS.includes(column)) {
+    if (value === "") return "";
+    const n = Number(value);
+    return Number.isFinite(n) ? n : String(value).trim();
+  }
+  return String(value).trim();
+}
+
+function copyValues(row, values) {
+  for (const [column, value] of Object.entries(values || {})) {
+    if (STAMPS.includes(column) || /\(auto\)\s*$/.test(column)) continue;
+    row[column] = localValue(column, value);
+  }
 }
 
 /**
- * Save a list of changes, one at a time in the order they were made:
+ * Check what the app can check itself, so a mistake shows straight away
+ * (the server checks again; this is only to answer quickly).
+ */
+function checkLocally(changes) {
+  const adding = new Set();
+  for (const change of changes) {
+    const { tab } = change;
+    if (!can(tab)) throw new Error(`A ${store.user?.role || "Member"} can't change ${tab}. Ask a lead or mentor.`);
+    if (change.action === "add") {
+      const id = String(change.values?.[KEYS[tab]] ?? change.id ?? "").trim();
+      if (!id) throw new Error(`Saving to ${tab} needs its ${KEYS[tab]}.`);
+      const lower = `${tab}|${id.toLowerCase()}`;
+      if (findRow(tab, id) >= 0 || adding.has(lower)) throw new Error(`${tab} already has “${id}”.`);
+      adding.add(lower);
+    } else if (change.action === "update") {
+      if (findRow(tab, change.id) < 0) throw new Error(`${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+    }
+  }
+}
+
+/** Make the changes to the app's copy. Returns the rows they touched. */
+function applyLocally(changes) {
+  const now = new Date().toISOString();
+  const who = store.user?.name || store.user?.email || "";
+  const records = [];
+  for (const change of changes) {
+    const { tab } = change;
+    const key = KEYS[tab];
+    const list = rows(tab);
+    if (change.action === "add") {
+      const id = String(change.values?.[key] ?? change.id).trim();
+      const row = { [key]: tab === "Users" ? id.toLowerCase() : id };
+      copyValues(row, change.values);
+      Object.assign(row, { "Created on": now, "Created by": who, "Updated on": now, "Updated by": who });
+      list.push(row);
+      records.push({ tab, record: row });
+    } else if (change.action === "update") {
+      const at = findRow(tab, change.id);
+      const row = { ...list[at] };
+      copyValues(row, change.values);
+      Object.assign(row, { "Updated on": now, "Updated by": who });
+      list[at] = row;
+      records.push({ tab, record: row });
+    } else if (change.action === "delete") {
+      const at = findRow(tab, change.id);
+      if (at >= 0) list.splice(at, 1);
+      records.push({ tab, deleted: change.id });
+    }
+  }
+  reindex();
+  return records;
+}
+
+function rowKeys(changes) {
+  return changes.map((c) => `${c.tab}|${String(c.action === "add" ? c.values?.[KEYS[c.tab]] ?? c.id : c.id).trim().toLowerCase()}`);
+}
+
+function track(keys, delta) {
+  for (const k of keys) {
+    const n = (inFlight.get(k) || 0) + delta;
+    if (n > 0) inFlight.set(k, n);
+    else inFlight.delete(k);
+  }
+}
+
+/**
+ * Save a list of changes, in the order they were made:
  *   { tab: "Stock", action: "update", id: "1a2b3c4d", values: { Quantity: 4 } }
  * Changes in one call succeed or fail together.
+ *
+ * The app's copy changes at once and this returns without waiting for the
+ * sheet. It still throws straight away for mistakes the app can spot itself
+ * (no permission, an ID that's already taken).
  */
-export function save(changes) {
+export async function save(changes) {
+  if (!changes.length) return [];
+  checkLocally(changes);
+  const records = applyLocally(changes);
+  const keys = rowKeys(changes);
+  track(keys, 1);
   setPending(1);
-  const result = queue.then(async () => {
-    const response = await call("save", { changes });
-    applyRecords(response.records);
-    return response.records;
-  });
-  queue = result.catch(() => {});
-  return result.finally(() => setPending(-1));
+  queue = queue.then(() => send(changes, keys)).finally(() => setPending(-1));
+  return records;
+}
+
+async function send(changes, keys) {
+  try {
+    let response;
+    try {
+      response = await call("save", { changes });
+    } catch (error) {
+      // Someone else was saving at that moment: wait a little, try once more.
+      if (error.code !== "busy") throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      response = await call("save", { changes });
+    }
+    track(keys, -1);
+    // Take the sheet's copy (it adds who and when), except for rows changed
+    // again since: their newer save is still on its way.
+    const fresh = response.records.filter(({ tab, record, deleted }) => !inFlight.has(`${tab}|${String(deleted ?? record[KEYS[tab]]).trim().toLowerCase()}`));
+    if (fresh.length) applyRecords(fresh);
+  } catch (error) {
+    track(keys, -1);
+    failed = true;
+    toast(`That change wasn't saved: ${error.message}`, { error: true, timeout: 9000 });
+  }
+}
+
+/** After a save was turned down: show what the sheet really has. */
+async function reloadAfterFailure() {
+  failed = false;
+  try {
+    await loadAll();
+    window.dispatchEvent(new Event("inventory:reloaded"));
+  } catch {
+    // The toast already explains the problem.
+  }
 }
 
 /**
- * Change the app's copy straight away, then save. If the save fails, reload
- * everything from the sheet so the screen never shows something that isn't
- * true, and say what went wrong.
+ * The same as save(): kept so pages that used to wait quietly still work.
+ * Problems the app spots itself show as a message instead of an error.
  */
 export async function saveQuietly(changes, { onFail } = {}) {
   try {
     return await save(changes);
   } catch (error) {
     toast(error.message, { error: true });
-    try {
-      await loadAll();
-    } catch {
-      // The toast above already explains the problem.
-    }
     if (onFail) onFail(error);
     return null;
   }

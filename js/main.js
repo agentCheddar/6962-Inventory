@@ -8,7 +8,7 @@ import { CONFIG } from "./config.js";
 import { BACKEND, SIGN_IN, call, setToken, getToken, passcodeToken } from "./api.js";
 import { h, icon, initials, mount, toast } from "./ui.js";
 import { can, loadAll, onSaving, store } from "./store.js";
-import { startRouter, navigate } from "./router.js";
+import { startRouter, navigate, refresh } from "./router.js";
 
 import homePage from "./pages/home.js";
 import partsPage from "./pages/parts.js";
@@ -267,6 +267,10 @@ function showFatal(error) {
 /* ------------------------------------------------------------------------ */
 /* The app shell                                                             */
 /* ------------------------------------------------------------------------ */
+
+// A save the sheet turned down: the store reloaded from the sheet, so draw
+// the page again with what's really there.
+window.addEventListener("inventory:reloaded", () => refresh());
 
 let mainEl;
 let navLinks = [];
