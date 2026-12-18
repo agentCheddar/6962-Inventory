@@ -82,12 +82,24 @@ export function binSize(loc) {
  * With highlight and no start, the map opens at the top (the storeroom
  * floor plan) with the racks and pit cases that hold them starred.
  */
+// Kinds drawn as a front view with every shelf showing (see frontView).
+const FRONT_KINDS = ["Rack", "Cart", "Case", "Wall"];
+
+/**
+ * The place to show for `id`: if it's a shelf of a cart, rack, case or
+ * wall, the whole thing (every shelf at once) instead of the one shelf.
+ */
+function wholeFront(id) {
+  const parent = getLocation(getLocation(id)?.Parent);
+  return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
+}
+
 export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location", compact = false, reorder = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
   let current = selected
-    ? hasChildren(selected) ? selected : getLocation(selected).Parent || selected
+    ? wholeFront(hasChildren(selected) ? selected : getLocation(selected).Parent || selected)
     : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "";
   let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
   const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
@@ -209,9 +221,12 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                   onclick: () => {
                     input.value = "";
                     results.hidden = true;
-                    if (hasChildren(loc.LocationID)) go(loc.LocationID);
+                    // A shelf, or a bin on one, opens the whole cart or
+                    // rack it's on, with it picked out.
+                    const view = hasChildren(loc.LocationID) ? loc.LocationID : loc.Parent || loc.LocationID;
+                    if (wholeFront(view) === view && view === loc.LocationID) go(loc.LocationID);
                     else {
-                      current = loc.Parent || loc.LocationID;
+                      current = wholeFront(view);
                       setSelected(loc.LocationID);
                     }
                   },
@@ -474,7 +489,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   /* ---- Front view ------------------------------------------------------ */
 
   function frontView(loc, kids) {
-    const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || ["Rack", "Cart", "Case", "Wall"].includes(loc.Kind);
+    const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || FRONT_KINDS.includes(loc.Kind);
     if (!rowsMode) return h("div", { class: "front" }, sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids, loc.LocationID));
     return h(
       "div",
