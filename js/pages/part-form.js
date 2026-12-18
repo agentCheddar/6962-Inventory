@@ -1,6 +1,7 @@
 /**
  * Add a part, or edit one. Built to be quick:
- *   1. Paste the vendor link: name, number, price and photo fill themselves in.
+ *   1. Paste the vendor link, or pick the store and type its part number:
+ *      name, number, price and photo fill themselves in.
  *   2. Check the photo. Every part needs one; the vendor's counts.
  *   3. Check the type and specs, guessed from the product name.
  *   4. Tap where it lives on the storeroom map and say how many.
@@ -20,7 +21,7 @@ import {
   save,
   typeFields,
 } from "../store.js";
-import { cleanLink, fillTemplate, guessFromTitle, linkKey, lookupVendor, vendorFromHost } from "../vendors.js";
+import { PART_NUMBER_STORES, cleanLink, fillTemplate, guessFromTitle, linkKey, lookupByNumber, lookupVendor, vendorFromHost } from "../vendors.js";
 import { photoToLink } from "../photos.js";
 import { locationChooser } from "../picker.js";
 import { newId } from "../api.js";
@@ -71,18 +72,51 @@ export default function partFormPage(main, { params: [id], query }) {
   // doesn't ask the vendor twice (some stores turn away repeat requests).
   let lastLookup = "";
 
+  // Store + part number, for when there's no link handy.
+  const storeSelect = select(["", ...PART_NUMBER_STORES.map((s) => s.vendor)], "");
+  storeSelect.setAttribute("aria-label", "Store");
+  storeSelect.options[0].textContent = "Store…";
+  const numberInput = h("input", { type: "text", autocomplete: "off", autocapitalize: "characters", placeholder: "Part number", "aria-label": "Store part number" });
+  const numberButton = h("button", { type: "button", class: "button button-primary" }, "Find");
+  storeSelect.addEventListener("change", () => {
+    const store = PART_NUMBER_STORES.find((s) => s.vendor === storeSelect.value);
+    numberInput.placeholder = store?.example ? `Part number, like ${store.example}` : "Part number";
+    if (store) numberInput.focus();
+  });
+
   async function runLookup() {
     const link = cleanLink(linkInput.value);
     if (!link) {
       lookupStatus.replaceChildren(h("p", { class: "error-text" }, "Paste a link that starts with https://"));
       return;
     }
-    if (link === lastLookup) return;
-    lastLookup = link;
-    lookupButton.disabled = true;
-    lookupStatus.replaceChildren(h("p", { class: "saving" }, h("span", { class: "spinner" }), `Reading the ${vendorFromHost(new URL(link).hostname)} page…`));
+    await showLookup(link, `Reading the ${vendorFromHost(new URL(link).hostname)} page…`, () => lookupVendor(link), () => {
+      // Keep what we can: the link and vendor are still useful.
+      values.Link = link;
+      values.Vendor ||= vendorFromHost(new URL(link).hostname);
+    });
+  }
+
+  async function runNumberLookup() {
+    const vendor = storeSelect.value;
+    const number = numberInput.value.trim();
+    if (!vendor) return storeSelect.focus();
+    if (!number) return numberInput.focus();
+    await showLookup(`${vendor}|${number}`, `Looking up ${number} at ${vendor}…`, () => lookupByNumber(vendor, number), () => {
+      // Keep the store and number even when the lookup fails.
+      values.Vendor = vendor;
+      values["Vendor part number"] = number;
+    });
+  }
+
+  /** Run a lookup and show what it found, or why it didn't work. */
+  async function showLookup(key, waiting, fetcher, onFail) {
+    if (key === lastLookup) return;
+    lastLookup = key;
+    lookupButton.disabled = numberButton.disabled = true;
+    lookupStatus.replaceChildren(h("p", { class: "saving" }, h("span", { class: "spinner" }), waiting));
     try {
-      const found = await lookupVendor(link);
+      const found = await fetcher();
       applyLookup(found);
       mount(
         lookupStatus,
@@ -97,6 +131,14 @@ export default function partFormPage(main, { params: [id], query }) {
             h("div", { class: "small muted" }, [found.vendor, found.vendorPartNumber, found.price !== "" ? `$${Number(found.price).toFixed(2)}` : ""].filter(Boolean).join(" · ")),
           ),
         ),
+        found.notExact
+          ? h(
+              "div",
+              { class: "notice" },
+              icon("alert"),
+              h("span", {}, "No product had exactly that number, so this is the store's closest match. Check it's the right part."),
+            )
+          : null,
         found.unpickedVersions > 1
           ? h(
               "div",
@@ -108,17 +150,17 @@ export default function partFormPage(main, { params: [id], query }) {
         h("p", { class: "hint", style: { margin: 0 } }, "Filled in below. The type and specs are guesses from the product name, so check them."),
       );
     } catch (error) {
-      lastLookup = ""; // let them try this link again
-      // Keep what we can: the link and vendor are still useful.
-      values.Link = link;
-      values.Vendor ||= vendorFromHost(new URL(link).hostname);
+      lastLookup = ""; // let them try again
+      onFail();
       syncDetails();
       lookupStatus.replaceChildren(h("div", { class: "notice notice-danger" }, icon("alert"), h("span", {}, error.message)));
     } finally {
-      lookupButton.disabled = false;
+      lookupButton.disabled = numberButton.disabled = false;
       checkDuplicates();
     }
   }
+  numberButton.addEventListener("click", runNumberLookup);
+  numberInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), runNumberLookup()));
   lookupButton.addEventListener("click", runLookup);
   linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), runLookup()));
   linkInput.addEventListener("paste", () => setTimeout(runLookup, 0));
@@ -309,9 +351,11 @@ export default function partFormPage(main, { params: [id], query }) {
     { class: "form", novalidate: true, onsubmit: (event) => (event.preventDefault(), submit()) },
     isNew
       ? section(
-          "Paste the vendor link",
-          h("p", { class: "hint", style: { margin: 0 } }, "WCP, AndyMark, REV, CTRE, ThriftyBot and most other robot stores work. No link? Skip this."),
+          "Find it at the store",
+          h("p", { class: "hint", style: { margin: 0 } }, "Paste the link (most robot stores work), or pick the store and type its part number. Neither? Skip this."),
           h("div", { class: "inline-input" }, linkInput, lookupButton),
+          h("div", { class: "or-line", "aria-hidden": "true" }, "or"),
+          h("div", { class: "inline-input number-lookup" }, storeSelect, numberInput, numberButton),
           lookupStatus,
           duplicateNotice,
         )
@@ -353,7 +397,7 @@ export default function partFormPage(main, { params: [id], query }) {
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), existing ? h("li", {}, h("a", { href: `#/part/${existing.PartID}` }, existing.Name)) : null),
       eyebrow: isNew ? "New part" : "Edit",
       title: isNew ? "Add a part" : existing.Name,
-      lede: isNew ? "Paste the link, check the photo, tap where it lives. That's it." : "",
+      lede: isNew ? "Paste the link or part number, check the photo, tap where it lives. That's it." : "",
     }),
     h("div", { class: "shell page", style: { "max-width": "880px" } }, form),
   );

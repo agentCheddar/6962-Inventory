@@ -66,7 +66,6 @@ export default function partPage(main, { params: [id] }) {
       children: h(
         "div",
         { class: "chip-row", style: { "margin-top": "12px" } },
-        h("span", { class: "chip chip-mono", title: "ID on the QR label" }, part.PartID),
         part["Team part number"] ? h("span", { class: "chip" }, `Team #${part["Team part number"]}`) : null,
         part.Archived === "Yes" ? h("span", { class: "chip chip-out" }, "Archived") : null,
       ),

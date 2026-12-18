@@ -111,6 +111,93 @@ export async function lookupVendor(rawLink) {
   return result;
 }
 
+/**
+ * Stores you can look a part up at by its part number, for "Pick the store
+ * and type the part number". How each one is searched:
+ *   "shopify" – the store's own search (/search/suggest.json), then the
+ *               product whose SKU matches the number.
+ *   "path"    – the product page's address is the number itself, like
+ *               revrobotics.com/rev-21-1650/.
+ * To add a store: add a row here, and its domain to VENDOR_SITES in
+ * apps-script/Code.gs and dev-server.py.
+ */
+export const PART_NUMBER_STORES = [
+  { vendor: "WCP", origin: "https://wcproducts.com", search: "shopify", example: "WCP-0123" },
+  { vendor: "AndyMark", origin: "https://www.andymark.com", search: "shopify", example: "am-1234" },
+  { vendor: "REV", origin: "https://www.revrobotics.com", search: "path", example: "REV-21-1650" },
+  { vendor: "CTRE", origin: "https://store.ctr-electronics.com", search: "shopify", example: "" },
+  { vendor: "ThriftyBot", origin: "https://www.thethriftybot.com", search: "shopify", example: "" },
+  { vendor: "SDS", origin: "https://www.swervedrivespecialties.com", search: "shopify", example: "" },
+];
+
+const sameNumber = (a, b) => String(a || "").replace(/\s+/g, "").toLowerCase() === String(b || "").replace(/\s+/g, "").toLowerCase();
+
+/**
+ * Look a product up by store and part number. Resolves like lookupVendor,
+ * plus `notExact: true` when no product's number matched exactly and the
+ * store's best match was used instead.
+ */
+export async function lookupByNumber(vendorName, rawNumber) {
+  const store = PART_NUMBER_STORES.find((s) => s.vendor === vendorName);
+  const number = String(rawNumber || "").trim();
+  if (!store) throw new Error("Pick a store from the list.");
+  if (!number) throw new Error("Type the store's part number.");
+
+  if (store.search === "path") {
+    try {
+      return await lookupVendor(`${store.origin}/${encodeURIComponent(number.toLowerCase())}/`);
+    } catch (error) {
+      if (/doesn't exist/.test(error.message)) throw new Error(`${store.vendor} has no part ${number}. Check the number, or paste the link instead.`);
+      throw error;
+    }
+  }
+
+  // Shopify: ask the store's search, then read the top few products.
+  const search = new URL(`${store.origin}/search/suggest.json`);
+  search.searchParams.set("q", number);
+  search.searchParams.set("resources[type]", "product");
+  search.searchParams.set("resources[limit]", "5");
+  const page = await call("fetchPage", { url: search.toString() });
+  if (page.status === 429 || page.status === 403) {
+    throw new Error(`${store.vendor} is turning away automatic lookups right now. Wait a minute, or paste the link instead.`);
+  }
+  let found = [];
+  try {
+    found = JSON.parse(page.text)?.resources?.results?.products || [];
+  } catch {
+    found = [];
+  }
+  const handles = found
+    .map((p) => p.handle || /\/products\/([^/?#]+)/.exec(p.url || "")?.[1])
+    .filter(Boolean)
+    .slice(0, 3);
+  if (page.status >= 400 || !handles.length) {
+    throw new Error(`Couldn't find ${number} at ${store.vendor}. Check the number, or paste the link instead.`);
+  }
+
+  let first = null;
+  for (const handle of handles) {
+    const json = await call("fetchPage", { url: `${store.origin}/products/${handle}.json` });
+    if (json.status !== 200) continue;
+    let product;
+    try {
+      product = JSON.parse(json.text).product;
+    } catch {
+      continue;
+    }
+    if (!product) continue;
+    first ||= product;
+    const variant = (product.variants || []).find((v) => sameNumber(v.sku, number));
+    if (variant) {
+      const url = new URL(`${store.origin}/products/${product.handle}`);
+      if ((product.variants || []).length > 1) url.searchParams.set("variant", String(variant.id));
+      return { ...fromShopify(product, url, store.vendor), unpickedVersions: 0 };
+    }
+  }
+  if (!first) throw new Error(`Couldn't read ${store.vendor}'s product page. Paste the link instead.`);
+  return { ...fromShopify(first, new URL(`${store.origin}/products/${first.handle}`), store.vendor), notExact: true };
+}
+
 function fromShopify(product, url, vendor) {
   const variants = product.variants || [];
   const wanted = url.searchParams.get("variant");

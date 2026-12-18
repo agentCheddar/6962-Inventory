@@ -12,6 +12,7 @@ import {
   getLocation,
   hasChildren,
   getPart,
+  isInside,
   list,
   locationTitle,
   save,
@@ -20,7 +21,7 @@ import {
   stockWithin,
   trackBy,
 } from "../store.js";
-import { locationMap } from "../picker.js";
+import { locationMap, pickLocation } from "../picker.js";
 import { refresh } from "../router.js";
 
 export default function locationsPage(main, { params: [id], query }) {
@@ -78,7 +79,6 @@ export default function locationsPage(main, { params: [id], query }) {
           { class: "chip-row" },
           loc.Kind ? h("span", { class: "chip chip-tint" }, loc.Kind) : null,
           loc.Nickname ? h("span", { class: "chip" }, `“${loc.Nickname}”`) : null,
-          h("span", { class: "chip chip-mono", title: "ID on the QR label" }, loc.LocationID),
         ),
         loc.Notes ? h("p", { class: "small muted", style: { margin: "10px 0 0" } }, loc.Notes) : null,
         h(
@@ -86,6 +86,7 @@ export default function locationsPage(main, { params: [id], query }) {
           { class: "button-row", style: { "margin-top": "14px" } },
           can("Parts") ? h("a", { class: "button button-primary button-small", href: `#/add?location=${loc.LocationID}` }, icon("plus"), "Add a part here") : null,
           can("Locations") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editLocation(loc) }, icon("edit"), "Edit") : null,
+          can("Locations") && loc.Parent ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => moveLocation(loc) }, icon("move"), "Move") : null,
         ),
       ),
       h(
@@ -121,6 +122,48 @@ export default function locationsPage(main, { params: [id], query }) {
   }
 
   drawPanel(map.selected);
+}
+
+/**
+ * Move a location (and everything in it) somewhere else, such as a bin to
+ * another shelf. Only its Parent and where it sits in the new place change;
+ * its ID, and so its QR label, stay the same.
+ */
+async function moveLocation(loc) {
+  const to = await pickLocation({ title: `Move ${locationTitle(loc)} to…`, start: loc.Parent, confirmLabel: "Move it here" });
+  if (!to || to === loc.Parent) return;
+  if (to === loc.LocationID || isInside(to, loc.LocationID)) {
+    toast("It can't go inside itself. Pick a place outside it.", { error: true });
+    return;
+  }
+  const target = getLocation(to);
+  const values = { Parent: to };
+  const number = (v) => (v === "" || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
+  const view = childView(target);
+  if (view === "Floor plan") {
+    // Keep its spot and size if it had one; otherwise the top corner, to drag later.
+    if ([loc["Layout X"], loc["Layout Y"], loc["Layout W"], loc["Layout H"]].some((v) => number(v) === null)) {
+      Object.assign(values, { "Layout X": 0, "Layout Y": 0, "Layout W": 4, "Layout H": 1.5 });
+    }
+  } else {
+    // Rows and shelves: put it at the end. A grid fills it into the next gap.
+    const others = childrenOf(to).filter((k) => k.LocationID !== loc.LocationID);
+    const xs = others.map((k) => number(k["Layout X"])).filter((v) => v !== null);
+    const ys = others.map((k) => number(k["Layout Y"])).filter((v) => v !== null);
+    if (view === "Grid") Object.assign(values, { "Layout X": "", "Layout Y": "" });
+    else if (xs.length || !ys.length) Object.assign(values, { "Layout X": (xs.length ? Math.max(...xs) : 0) + 1, "Layout Y": "" });
+    else Object.assign(values, { "Layout X": "", "Layout Y": Math.max(...ys) + 1 });
+    // A floor-plan footprint means nothing on a shelf.
+    if (childView(getLocation(loc.Parent)) === "Floor plan") Object.assign(values, { "Layout W": "", "Layout H": "" });
+  }
+  try {
+    await save([{ tab: "Locations", action: "update", id: loc.LocationID, values }]);
+    toast(`Moved to ${locationTitle(target)}.`);
+    location.hash = `#/locations/${loc.LocationID}`;
+    refresh();
+  } catch (error) {
+    toast(error.message, { error: true });
+  }
 }
 
 /** Leads and mentors can rename a location or change how it's drawn. */

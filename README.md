@@ -76,7 +76,7 @@ Browser (this repo, any static host)        Google
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, fab, pack, users, scan. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
-| `js/vendors.js` | Reading a vendor link: Shopify stores, then product data on the page. Guesses type and specs from the name. |
+| `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
 | `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
 | `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |
@@ -97,6 +97,8 @@ Browser (this repo, any static host)        Google
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
 | Make a bin draw wider or narrower | Labels starting SB, MB and LB are drawn small, medium and large. Any bin's **Layout W** on the Locations tab overrides that (1 small, 1.5 medium, 2 large). |
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
+| Add a store to "pick the store and type its part number" | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
+| Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |
 

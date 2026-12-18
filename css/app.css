@@ -1532,6 +1532,42 @@ select[aria-invalid="true"] {
 
 .inline-input > input {
   flex: 1;
+  min-width: 0;
+}
+
+.number-lookup {
+  flex-wrap: wrap;
+}
+
+.number-lookup > select {
+  flex: 0 1 9.5em;
+  min-width: 0;
+}
+
+.number-lookup > input {
+  min-width: 8em;
+}
+
+/* On a phone the store gets its own line, so the number has room. */
+@media (max-width: 520px) {
+  .number-lookup > select {
+    flex-basis: 100%;
+  }
+}
+
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.or-line::before,
+.or-line::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
 }
 
 .notice {

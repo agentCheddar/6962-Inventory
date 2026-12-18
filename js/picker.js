@@ -445,7 +445,10 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function cell(loc) {
     const inside = hasChildren(loc.LocationID);
     const count = (inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)).length;
-    const subtitle = loc.Label && loc.Name && loc.Name !== loc.Label ? loc.Name : loc.Nickname || "";
+    // The name on top, the printed label (or nickname) underneath.
+    const name = String(loc.Name || "").trim();
+    const title = name || locationShort(loc) || locationTitle(loc);
+    const subtitle = loc.Label && name && name !== loc.Label ? loc.Label : loc.Nickname || "";
     return h(
       "button",
       {
@@ -457,7 +460,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-has-children": inside,
         onclick: () => open(loc),
       },
-      h("strong", {}, locationShort(loc) || locationTitle(loc)),
+      h("strong", {}, title),
       subtitle ? h("span", {}, subtitle) : null,
       count ? h("em", {}, plural(count, "part")) : null,
       inside ? h("span", { class: "cell-more" }, `Open · ${plural(childrenOf(loc.LocationID).length, "spot")}`) : null,
