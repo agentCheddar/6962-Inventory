@@ -603,7 +603,11 @@ button {
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    /* The iPhone's home-indicator strip (safe-area-inset-bottom) is 0 while
+       Chrome's toolbar covers it and about 34px once the toolbar hides on
+       scroll. Adding all of it made the bar grow as it moved down, so the
+       icons barely moved. Keep just enough room for the indicator line. */
+    padding: 6px 6px max(6px, calc(env(safe-area-inset-bottom) - 22px));
     background: rgba(255, 255, 255, 0.97);
     border-top: 1px solid var(--line);
     backdrop-filter: blur(14px);
