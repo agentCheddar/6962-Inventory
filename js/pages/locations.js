@@ -50,9 +50,7 @@ export default function locationsPage(main, { params: [id], query }) {
 
   main.append(
     pageBand({
-      eyebrow: "Locations",
       title: part ? part.Name : "Storeroom and pit cases",
-      lede: part ? "Its places are starred. Tap through to the bin." : "Tap a rack to see its shelves and bins. Tap a bin to see what's in it.",
       actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back to the part")] : null,
     }),
     h("div", { class: "shell-wide page" }, h("div", { class: "locations-layout" }, h("div", {}, map.el), panel)),

@@ -134,17 +134,33 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   /* ---- Tabs and search ------------------------------------------------- */
 
   function top() {
-    const tabs = h(
-      "div",
-      { class: "picker-tabs", role: "group", "aria-label": "Areas" },
-      rootIds.map((id) => {
-        const loc = getLocation(id);
-        if (!loc) return null;
-        const inside = locationPath(current).some((l) => l.LocationID === id);
-        return h("button", { type: "button", class: "chip", "aria-pressed": String(inside), onclick: () => go(id) }, locationTitle(loc) + (loc.Nickname ? ` (${loc.Nickname})` : ""));
-      }),
-    );
-    return h("div", { class: "picker-top" }, tabs, compact ? null : searchBox());
+    // Back goes up one level (bin → shelf → rack → storeroom). A map limited
+    // to a few places (roots) doesn't go above them; the full map goes all
+    // the way up, pit cases to the storeroom they sit in.
+    const here = getLocation(current);
+    const atTop = roots ? rootIds.includes(current) : false;
+    const up = here && !atTop && getLocation(here.Parent) ? here.Parent : "";
+    const back = up
+      ? h("button", { type: "button", class: "button button-ghost button-small picker-back", onclick: () => go(up, { select: false }) }, icon("back"), "Back")
+      : null;
+    // A map limited to a few places that don't share a parent (the pit cases,
+    // when packing) needs buttons to switch between them. The full map starts
+    // at the storeroom, where everything else is, so it doesn't.
+    const tabs =
+      roots && rootIds.length > 1
+        ? h(
+            "div",
+            { class: "picker-tabs", role: "group", "aria-label": "Areas" },
+            rootIds.map((id) => {
+              const loc = getLocation(id);
+              if (!loc) return null;
+              const inside = locationPath(current).some((l) => l.LocationID === id);
+              return h("button", { type: "button", class: "chip", "aria-pressed": String(inside), onclick: () => go(id) }, locationTitle(loc) + (loc.Nickname ? ` (${loc.Nickname})` : ""));
+            }),
+          )
+        : null;
+    if (!back && !tabs && compact) return null;
+    return h("div", { class: "picker-top" }, back, tabs, compact ? null : searchBox());
   }
 
   function searchBox() {

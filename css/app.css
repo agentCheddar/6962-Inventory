@@ -2944,3 +2944,20 @@ table.table {
   flex: 0 0 auto;
   min-width: 120px;
 }
+
+/* ======================================================================== */
+/* No zooming into text boxes on phones                                     */
+/* ======================================================================== */
+
+/* iPhones zoom the whole page in when you tap a text box whose text is
+   smaller than 16px, and the page then slides sideways. 16px or more stops
+   that. !important because some boxes (the stepper, the part-number box)
+   set their own smaller size, and this has to win on a phone, even with a
+   smaller text size picked in Settings. */
+@media (pointer: coarse), (max-width: 860px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

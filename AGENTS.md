@@ -92,3 +92,6 @@ editor and deploy a new version (docs/setup.md, "Updating the server").
 ## Git
 
 Work on a branch and open a pull request. Never commit straight to `main`.
+
+**Every commit adds 1 to `VERSION` in `js/version.js`.** The number shows at
+the bottom of every page, so anyone can tell which copy they're looking at.

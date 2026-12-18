@@ -23,7 +23,6 @@ export default function partsPage(main, { query }) {
 
   main.append(
     pageBand({
-      eyebrow: "Inventory",
       title: "Parts",
       actions: [
         h("a", { class: "button button-ghost", href: "#/scan" }, icon("scan"), "Scan"),

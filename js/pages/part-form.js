@@ -395,9 +395,7 @@ export default function partFormPage(main, { params: [id], query }) {
   main.append(
     pageBand({
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), existing ? h("li", {}, h("a", { href: `#/part/${existing.PartID}` }, existing.Name)) : null),
-      eyebrow: isNew ? "New part" : "Edit",
       title: isNew ? "Add a part" : existing.Name,
-      lede: isNew ? "Paste the link or part number, check the photo, tap where it lives. That's it." : "",
     }),
     h("div", { class: "shell page", style: { "max-width": "880px" } }, form),
   );

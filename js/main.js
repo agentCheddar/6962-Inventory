@@ -21,6 +21,7 @@ import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import settingsPage from "./pages/settings.js";
 import { applyTextSizes } from "./text-size.js";
+import { VERSION } from "./version.js";
 
 // Text sizes picked on the Settings page, before anything is drawn.
 applyTextSizes();
@@ -396,7 +397,7 @@ function showApp() {
         "div",
         { class: "shell-wide" },
         h("span", {}, "Antares · FRC Team 6962 · Inventory"),
-        h("span", {}, h("a", { href: CONFIG.websiteUrl }, "team6962.com")),
+        h("span", {}, h("a", { href: CONFIG.websiteUrl }, "team6962.com"), h("span", { class: "app-version", title: "App version" }, ` · v${VERSION}`)),
       ),
     ),
     h("nav", { class: "bottom-nav", "aria-label": "Inventory" }, bottomLinks),

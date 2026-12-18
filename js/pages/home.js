@@ -38,7 +38,6 @@ export default function homePage(main) {
   main.append(
     pageBand({
       home: true,
-      eyebrow: "Antares inventory",
       title: firstName ? `What are you looking for, ${firstName}?` : "What are you looking for?",
       children: h(
         "div",
