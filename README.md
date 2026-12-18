@@ -22,11 +22,30 @@ You need Python 3 (already on a Mac).
 python3 dev-server.py
 ```
 
-Then open <http://localhost:8962>. This is the **local prototype**: it uses
-sample data kept only in your browser, and nothing touches the real sheet. The
-passcode is `sample`; then pick a test person (Member, Lead or Mentor) to see
-what each role can do. "Reset
-sample data" at the top puts everything back.
+Then open one of these:
+
+- <http://localhost:8962/?backend=sheet>: your copy of the code, working on
+  the **real sheet** (sign in with the team passcode). Saves are real. Reload
+  the page to see a code change; no need to push to GitHub first.
+- <http://localhost:8962/?backend=local>: the **local prototype**. It uses
+  sample data kept only in your browser, and nothing touches the real sheet.
+  The passcode is `sample`; then pick a test person (Member, Lead or Mentor)
+  to see what each role can do. "Reset sample data" at the top puts
+  everything back.
+
+The choice sticks to that browser tab until it's closed.
+
+### On your phone
+
+```bash
+python3 dev-server.py --phone
+```
+
+It prints an address like `http://192.168.1.23:8962/?backend=sheet`. Open it
+on a phone on the same Wi-Fi. If the Mac asks whether Python may accept
+incoming connections, choose Allow. Scanning with the camera only works on the
+live site (phones allow the camera on `https://` pages only), so type codes
+when testing this way.
 
 The sample data is the team's real storeroom racks and bins (from the old
 AppSheet sheet) and real WCP products. Stock counts, the floor-plan layout,

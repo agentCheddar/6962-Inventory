@@ -115,6 +115,12 @@ export default function scanPage(main) {
   let timer = null;
 
   async function start() {
+    if (!window.isSecureContext) {
+      // Phones only allow the camera on https:// pages, like the live site.
+      // The dev server opened over Wi-Fi is plain http://.
+      status.textContent = "The camera only works on the live site (https). Type the code below.";
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       status.textContent = "This browser can't use the camera here. Type the code below.";
       return;
