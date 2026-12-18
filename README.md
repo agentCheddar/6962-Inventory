@@ -81,6 +81,7 @@ Browser (this repo, any static host)        Google
 | `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
 | `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |
 | `apps-script/Code.gs` | The server, inside the Google Sheet. |
+| `js/vendor/` | Libraries copied in unchanged: jsQR, which scans QR labels on iPhones. |
 | `dev-server.py` | Runs the app locally and fetches vendor pages for it. |
 
 ## Common changes

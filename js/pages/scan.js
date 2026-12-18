@@ -2,9 +2,10 @@
  * Scan a QR label or a vendor barcode with the phone camera, or type the code.
  * The team's QR labels hold the 8-character ID of a part or a location.
  *
- * Scanning uses the browser's built-in BarcodeDetector (Chrome and Edge on
- * Android, and recent Chrome on desktop). Where it isn't available, such as
- * Safari on iPhone, the page offers the typed box instead.
+ * Scanning uses the browser's built-in BarcodeDetector where there is one
+ * (Chrome on Android), which reads QR labels and package barcodes. iPhones
+ * have none, in Safari or Chrome, so there the page reads QR labels itself
+ * with jsQR (js/vendor/jsQR.js). Package barcodes on an iPhone: type them.
  */
 import { h, icon, toast } from "../ui.js";
 import { pageBand } from "../components.js";
@@ -26,6 +27,58 @@ export function resolveCode(raw) {
   const loc = allLocations({ archived: true }).find((l) => [l.LocationID, l.Label].some((v) => v && String(v).toLowerCase() === value));
   if (loc) return { kind: "location", id: loc.LocationID };
   return null;
+}
+
+/** Load jsQR the first time it's needed. It sets window.jsQR. */
+let jsQRLoading = null;
+function loadJsQR() {
+  jsQRLoading ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = new URL("../vendor/jsQR.js", import.meta.url).href;
+    script.onload = () => (window.jsQR ? resolve(window.jsQR) : reject(new Error("jsQR didn't load")));
+    script.onerror = () => {
+      jsQRLoading = null;
+      reject(new Error("jsQR didn't load"));
+    };
+    document.head.append(script);
+  });
+  return jsQRLoading;
+}
+
+/**
+ * Something with detect(video) that resolves to [{ rawValue }], like the
+ * browser's BarcodeDetector.
+ */
+async function makeDetector() {
+  if ("BarcodeDetector" in window) {
+    try {
+      const wanted = ["qr_code", "code_128", "ean_13", "upc_a", "code_39"];
+      const supported = window.BarcodeDetector.getSupportedFormats ? await window.BarcodeDetector.getSupportedFormats() : wanted;
+      const formats = wanted.filter((f) => supported.includes(f));
+      if (formats.includes("qr_code")) return { reader: new window.BarcodeDetector({ formats }), barcodes: true };
+    } catch {
+      // Fall through to jsQR.
+    }
+  }
+  const jsQR = await loadJsQR();
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  return {
+    barcodes: false,
+    reader: {
+      async detect(video) {
+        if (!video.videoWidth) return [];
+        // A smaller copy of the frame is plenty for a label and much faster.
+        const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        const found = jsQR(image.data, image.width, image.height, { inversionAttempts: "attemptBoth" });
+        return found && found.data ? [{ rawValue: found.data }] : [];
+      },
+    },
+  };
 }
 
 function go(result) {
@@ -62,16 +115,19 @@ export default function scanPage(main) {
   let timer = null;
 
   async function start() {
-    if (!("BarcodeDetector" in window)) {
-      status.textContent = "This browser can't scan codes. Type the code instead, or use Chrome on Android.";
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent = "This browser can't use the camera here. Type the code below.";
       return;
     }
     let detector;
+    let barcodes = false;
     try {
-      detector = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "ean_13", "upc_a", "code_39"] });
+      ({ reader: detector, barcodes } = await makeDetector());
     } catch {
-      detector = new window.BarcodeDetector();
+      status.textContent = "The scanner didn't load. Check the connection and reload, or type the code below.";
+      return;
     }
+    if (stopped) return;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch {
@@ -81,7 +137,8 @@ export default function scanPage(main) {
     if (stopped) return stop();
     video.srcObject = stream;
     scanner.hidden = false;
-    status.textContent = "Looking for a code…";
+    video.play().catch(() => {});
+    status.textContent = barcodes ? "Looking for a code…" : "Looking for a QR label… (for a package barcode, type its number below)";
     const tick = async () => {
       if (stopped) return;
       try {
@@ -98,7 +155,7 @@ export default function scanPage(main) {
       } catch {
         // The video isn't ready yet; try again on the next tick.
       }
-      timer = setTimeout(tick, 250);
+      timer = setTimeout(tick, barcodes ? 250 : 150);
     };
     tick();
   }
