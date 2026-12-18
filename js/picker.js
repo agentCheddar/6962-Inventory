@@ -475,7 +475,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function frontView(loc, kids) {
     const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || ["Rack", "Cart", "Case", "Wall"].includes(loc.Kind);
-    if (!rowsMode) return h("div", { class: "front" }, sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids));
+    if (!rowsMode) return h("div", { class: "front" }, sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids, loc.LocationID));
     return h(
       "div",
       { class: "front" },
@@ -491,14 +491,14 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             h("span", {}, row.Label && row.Name !== row.Label ? row.Name : row.Kind || ""),
           ),
           !cells.length
-            ? h("div", { class: "row-cells" }, wholeRowCell(row))
+            ? sortable(h("div", { class: "row-cells" }, wholeRowCell(row)), [], row.LocationID)
             : childView(row) === "Grid"
               ? gridCells(cells)
               : childView(row) === "Columns"
                 ? // A chest of drawers: its sides side by side, every drawer
                   // stacked in them, so all of it shows on the pit case page.
                   columnsView(cells)
-                : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells),
+                : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells, row.LocationID),
         );
       }),
     );
@@ -523,7 +523,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             h("strong", {}, locationShort(column) || locationTitle(column)),
             h("span", {}, column.Label && column.Name !== column.Label ? column.Name : column.Kind || ""),
           ),
-          cells.length ? sortable(h("div", { class: "col-cells" }, cells.map(cell)), cells) : h("div", { class: "col-cells" }, wholeRowCell(column)),
+          sortable(h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)), cells, column.LocationID),
         );
       }),
     );
@@ -598,30 +598,44 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     return sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids);
   }
 
-  /* ---- Reordering bins ------------------------------------------------- */
+  /* ---- Reordering and moving bins ------------------------------------ */
 
   /**
-   * Lets a lead or mentor drag the bins in one shelf (or column, or list)
-   * into a new order: on a computer, press and drag; on a phone, hold a bin
-   * for a moment, then drag. The new order is saved in each bin's Order
-   * column. Only on the Locations page (reorder: true), so a quick swipe on
-   * the small map on a part page can't move anything.
+   * Lets a lead or mentor drag bins around the page: into a new order on
+   * their shelf, or onto another shelf, column or drawer of the same cart
+   * or case. On a computer, press and drag; on a phone, hold a bin for a
+   * moment, then drag. The order is saved in each bin's Order column, and a
+   * bin dropped on another shelf gets that shelf as its Parent. Only on the
+   * Locations page (reorder: true), so a quick swipe on the small map on a
+   * part page can't move anything.
    *
-   * box holds one button per bin, in the same order as kids.
+   * box holds one button per bin, in the same order as kids. parentId is the
+   * shelf the box shows (needed for an empty shelf, which has no kids).
    */
-  function sortable(box, kids) {
-    if (!reorder || mode !== "browse" || !can("Locations") || kids.length < 2) return box;
+  function sortable(box, kids, parentId = kids[0]?.Parent || "") {
+    if (!reorder || mode !== "browse" || !can("Locations")) return box;
     box.dataset.sortable = "";
+    box.dataset.parent = parentId;
     const buttons = [...box.children];
-    buttons.forEach((button, i) => (button.dataset.id = kids[i].LocationID));
+    kids.forEach((kid, i) => (buttons[i].dataset.id = kid.LocationID));
 
-    let press = null; // { button, x, y, id, timer, dragging }
+    let press = null; // { button, x, y, id, timer, dragging, from }
     let moved = false; // a drag just ended: ignore the click that follows
+
+    // Every shelf on this page a bin can be dropped on.
+    const shelves = () => [...(box.closest(".picker") || document).querySelectorAll("[data-sortable]")];
+
+    // True when `id` is `inside`, or holds it somewhere below. A bin can't
+    // be dropped into itself (a chest of drawers into one of its drawers).
+    const holds = (id, inside) => {
+      for (let at = inside, guard = 0; at && guard < 50; at = getLocation(at)?.Parent, guard++) if (at === id) return true;
+      return false;
+    };
 
     const begin = () => {
       press.dragging = true;
       press.button.dataset.dragging = "";
-      box.dataset.dragActive = "";
+      for (const shelf of shelves()) shelf.dataset.dragActive = "";
       if (navigator.vibrate) navigator.vibrate(15);
     };
 
@@ -633,17 +647,27 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       moved = true;
       setTimeout(() => (moved = false), 0);
       delete was.button.dataset.dragging;
-      delete box.dataset.dragActive;
-      const ids = [...box.children].map((b) => b.dataset.id);
-      const changes = ids
-        .map((id, i) => ({ id, order: i + 1 }))
-        .filter(({ id, order }) => Number(getLocation(id)?.Order) !== order || getLocation(id)?.Order === "")
-        .map(({ id, order }) => ({ tab: "Locations", action: "update", id, values: { Order: order } }));
-      if (!changes.length) return;
-      try {
-        await save(changes);
-      } catch (error) {
-        toast(error.message, { error: true });
+      for (const shelf of shelves()) delete shelf.dataset.dragActive;
+      const to = was.button.parentElement;
+      const changes = [];
+      // Renumber the shelf it left and the shelf it landed on.
+      for (const shelf of new Set([was.from, to])) {
+        [...shelf.children]
+          .filter((b) => b.dataset.id)
+          .forEach((b, i) => {
+            const loc = getLocation(b.dataset.id);
+            const values = {};
+            if (Number(loc?.Order) !== i + 1 || loc?.Order === "") values.Order = i + 1;
+            if (loc && loc.Parent !== shelf.dataset.parent) values.Parent = shelf.dataset.parent;
+            if (Object.keys(values).length) changes.push({ tab: "Locations", action: "update", id: b.dataset.id, values });
+          });
+      }
+      if (changes.length) {
+        try {
+          await save(changes);
+        } catch (error) {
+          toast(error.message, { error: true });
+        }
       }
       draw();
     };
@@ -651,7 +675,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     box.addEventListener("pointerdown", (event) => {
       const button = event.target.closest("[data-id]");
       if (!button || button.parentElement !== box || event.button > 0) return;
-      press = { button, x: event.clientX, y: event.clientY, pointerId: event.pointerId, dragging: false, timer: 0 };
+      press = { button, x: event.clientX, y: event.clientY, pointerId: event.pointerId, dragging: false, timer: 0, from: box };
       // A finger has to hold still first; a mouse can drag straight away.
       if (event.pointerType !== "mouse") press.timer = setTimeout(() => press && begin(), 450);
     });
@@ -668,30 +692,38 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       try {
         box.setPointerCapture(event.pointerId);
       } catch {}
-      // Drop the bin in front of, or after, the one under the pointer,
-      // depending on which part of that bin the pointer is over. Going by
-      // the pointer, not by which way it's moving, keeps a small bin from
-      // flipping back and forth past a big one: after the move, the pointer
-      // is still on the same side of the big bin. The split is at 40%, not
-      // the middle, so it leans towards dropping after (to the right, or
-      // below in the Columns view).
-      const over = [...box.children].find((b) => {
-        if (b === press.button) return false;
-        const r = b.getBoundingClientRect();
+      const inRect = (el) => {
+        const r = el.getBoundingClientRect();
         return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
-      });
-      if (over) {
-        const r = over.getBoundingClientRect();
-        const down = box.classList.contains("col-cells");
-        const after = down ? event.clientY > r.top + r.height * 0.4 : event.clientX > r.left + r.width * 0.4;
-        const target = after ? over.nextSibling : over;
-        if (target !== press.button && target !== press.button.nextSibling) box.insertBefore(press.button, target);
+      };
+      // Which shelf is the pointer over? (Its own, unless it has left it.)
+      const id = press.button.dataset.id;
+      const shelf = shelves().find((s) => inRect(s) && !holds(id, s.dataset.parent));
+      if (shelf) {
+        // Drop the bin in front of, or after, the one under the pointer,
+        // depending on which part of that bin the pointer is over. Going by
+        // the pointer, not by which way it's moving, keeps a small bin from
+        // flipping back and forth past a big one. The split is at 40%, not
+        // the middle, so it leans towards dropping after (to the right, or
+        // below in the Columns view).
+        const over = [...shelf.children].find((b) => b !== press.button && b.dataset.id && inRect(b));
+        if (over) {
+          const r = over.getBoundingClientRect();
+          const down = shelf.classList.contains("col-cells");
+          const after = down ? event.clientY > r.top + r.height * 0.4 : event.clientX > r.left + r.width * 0.4;
+          const target = after ? over.nextSibling : over;
+          if (target !== press.button && target !== press.button.nextSibling) shelf.insertBefore(press.button, target);
+        } else if (press.button.parentElement !== shelf) {
+          // Over an empty part of another shelf: put it at the end.
+          shelf.appendChild(press.button);
+        }
       }
       // Near the end of a shelf that scrolls sideways: scroll it along.
-      const r = box.getBoundingClientRect();
-      if (box.scrollWidth > box.clientWidth) {
-        if (event.clientX < r.left + 30) box.scrollLeft -= 12;
-        else if (event.clientX > r.right - 30) box.scrollLeft += 12;
+      const here = press.button.parentElement;
+      const r = here.getBoundingClientRect();
+      if (here.scrollWidth > here.clientWidth) {
+        if (event.clientX < r.left + 30) here.scrollLeft -= 12;
+        else if (event.clientX > r.right - 30) here.scrollLeft += 12;
       }
     });
 
