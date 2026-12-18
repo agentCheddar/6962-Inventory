@@ -63,7 +63,7 @@ export default function partFormPage(main, { params: [id], query }) {
 
   /* ---- 1. Vendor link -------------------------------------------------- */
 
-  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || "", "aria-label": "Vendor link" });
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || existing?.Link || "", "aria-label": "Vendor link" });
   const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Fill in");
   const lookupStatus = h("div", { class: "stack", style: { gap: "10px" } });
   const duplicateNotice = h("div");
@@ -77,6 +77,12 @@ export default function partFormPage(main, { params: [id], query }) {
   storeSelect.setAttribute("aria-label", "Store");
   storeSelect.options[0].textContent = "Store…";
   const numberInput = h("input", { type: "text", autocomplete: "off", autocapitalize: "characters", placeholder: "Part number", "aria-label": "Store part number" });
+  // When editing, start from the part's own store and number, so "Find"
+  // works straight away on parts that have a number but no link.
+  if (existing && PART_NUMBER_STORES.some((s) => s.vendor === existing.Vendor)) {
+    storeSelect.value = existing.Vendor;
+    numberInput.value = existing["Vendor part number"] || "";
+  }
   const numberButton = h("button", { type: "button", class: "button button-primary" }, "Find");
   storeSelect.addEventListener("change", () => {
     const store = PART_NUMBER_STORES.find((s) => s.vendor === storeSelect.value);
@@ -178,6 +184,9 @@ export default function partFormPage(main, { params: [id], query }) {
     for (const [column, value] of Object.entries(guesses)) {
       if (column !== "Type" && (values[column] === "" || values[column] === undefined)) values[column] = value;
     }
+    // A part with no name yet (some came over from the old app that way)
+    // takes the store's name.
+    if (!String(values.Name || "").trim()) nameTouched = false;
     if (found.photo) photo.setVendorPhoto(found.photo, { use: !photo.value || !photo.value.startsWith("data:") });
     typeSelect.value = values.Type || "";
     drawSpecs();
@@ -381,17 +390,24 @@ export default function partFormPage(main, { params: [id], query }) {
   const form = h(
     "form",
     { class: "form", novalidate: true, onsubmit: (event) => (event.preventDefault(), submit()) },
-    isNew
-      ? section(
+    // Adding: look the part up. Editing: the same lookup again, to fill in
+    // what's missing (parts moved over from the old app often lack a photo,
+    // price or specs). It only fills blank specs and never changes the name.
+    section(
           "Store",
-          h("p", { class: "hint", style: { margin: 0 } }, "Paste the link (most robot stores work), or pick the store and type its part number. Neither? Skip this."),
+          h(
+            "p",
+            { class: "hint", style: { margin: 0 } },
+            isNew
+              ? "Paste the link (most robot stores work), or pick the store and type its part number. Neither? Skip this."
+              : "Fill in again from the store: updates the photo, price, store number and barcode, and fills in blank specs. Names and specs you've set stay.",
+          ),
           h("div", { class: "inline-input" }, linkInput, lookupButton),
           h("div", { class: "or-line", "aria-hidden": "true" }, "or"),
           h("div", { class: "inline-input number-lookup" }, storeSelect, numberInput, numberButton),
           lookupStatus,
           duplicateNotice,
-        )
-      : null,
+        ),
     section("Photo", photo.element),
     section(
       "Part",
