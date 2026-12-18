@@ -19,6 +19,11 @@ import fabPage from "./pages/fab.js";
 import packPage, { eventPage, pitKitPage } from "./pages/pack.js";
 import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
+import settingsPage from "./pages/settings.js";
+import { applyTextSizes } from "./text-size.js";
+
+// Text sizes picked on the Settings page, before anything is drawn.
+applyTextSizes();
 
 /** Every page: its address pattern, the nav item it belongs to, and its title. */
 const ROUTES = [
@@ -34,6 +39,7 @@ const ROUTES = [
   { pattern: /^\/pack\/event\/(.+)$/, page: eventPage, nav: "pack", title: "Pack list" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
+  { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Settings" },
 ];
 
 const NAV = [
@@ -287,6 +293,7 @@ function showApp() {
     h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, [user.email, user.role].filter(Boolean).join(" · "))),
     h("a", { href: "#/scan", role: "menuitem" }, icon("scan"), "Scan a label"),
     can("Users") ? h("a", { href: "#/users", role: "menuitem" }, icon("users"), "Users") : null,
+    h("a", { href: "#/settings", role: "menuitem" }, icon("sliders"), "Settings"),
     h("a", { href: CONFIG.websiteUrl, role: "menuitem" }, icon("globe"), "team6962.com"),
     h("button", { type: "button", role: "menuitem", onclick: signOut }, icon("logout"), "Sign out"),
   );

@@ -62,11 +62,12 @@
     sans-serif;
   --font-mono-stack: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --step--1: clamp(0.82rem, 0.79rem + 0.15vw, 0.9rem);
+  /* Each step is multiplied by a size from the Settings page (js/text-size.js). */
+  --step--1: calc(clamp(0.82rem, 0.79rem + 0.15vw, 0.9rem) * var(--size-small, 1));
   --step-0: clamp(0.96rem, 0.94rem + 0.12vw, 1.02rem);
-  --step-1: clamp(1.12rem, 1.06rem + 0.3vw, 1.3rem);
-  --step-2: clamp(1.35rem, 1.22rem + 0.6vw, 1.7rem);
-  --step-3: clamp(1.7rem, 1.45rem + 1.2vw, 2.4rem);
+  --step-1: calc(clamp(1.12rem, 1.06rem + 0.3vw, 1.3rem) * var(--size-titles, 1));
+  --step-2: calc(clamp(1.35rem, 1.22rem + 0.6vw, 1.7rem) * var(--size-titles, 1));
+  --step-3: calc(clamp(1.7rem, 1.45rem + 1.2vw, 2.4rem) * var(--size-titles, 1));
 
   --radius: 14px;
   --radius-small: 9px;
@@ -106,6 +107,8 @@
 
 html {
   color-scheme: light;
+  /* "All text" on the Settings page: every size in rem follows this. */
+  font-size: calc(100% * var(--size-all, 1));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -604,6 +607,20 @@ button {
     background: rgba(255, 255, 255, 0.97);
     border-top: 1px solid var(--line);
     backdrop-filter: blur(14px);
+  }
+
+  /* On iPhones the browser's toolbar shrinks as you scroll, and the bar can
+     end up sitting a little above the bottom with the page showing under
+     it. This carries the bar's background on down past the bottom edge, so
+     there's never a gap. */
+  .bottom-nav::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 120px;
+    background: #fff;
   }
 
   .bottom-nav a {
@@ -1906,12 +1923,12 @@ dialog.modal::backdrop {
 
 .plan-item strong {
   font-family: var(--font-display-stack);
-  font-size: clamp(0.7rem, 2.4vw, 0.92rem);
+  font-size: calc(clamp(0.7rem, 2.4vw, 0.92rem) * var(--size-map, 1));
   white-space: nowrap;
 }
 
 .plan-item span {
-  font-size: clamp(0.64rem, 2vw, 0.74rem);
+  font-size: calc(clamp(0.64rem, 2vw, 0.74rem) * var(--size-map, 1));
   white-space: nowrap;
   color: var(--text-soft);
 }
@@ -1932,6 +1949,7 @@ dialog.modal::backdrop {
 }
 
 .plan-item[data-selected] {
+  z-index: 1;
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -1942,12 +1960,14 @@ dialog.modal::backdrop {
   position: absolute;
   right: 5px;
   top: 2px;
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--size-map, 1));
   color: var(--brand-light-blue);
 }
 
 .plan-item[data-highlight],
 .cell[data-highlight] {
+  /* Drawn above its neighbours, so the yellow ring isn't covered. */
+  z-index: 2;
   box-shadow: 0 0 0 4px var(--accent);
 }
 
@@ -2037,12 +2057,12 @@ dialog.modal::backdrop {
 
 .row-label strong {
   font-family: var(--font-display-stack);
-  font-size: 0.92rem;
+  font-size: calc(0.92rem * var(--size-map, 1));
   color: var(--brand-light-blue);
 }
 
 .row-label span {
-  font-size: 0.74rem;
+  font-size: calc(0.74rem * var(--size-map, 1));
   color: var(--text-soft);
 }
 
@@ -2155,12 +2175,12 @@ dialog.modal::backdrop {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 0.72rem;
+  font-size: calc(0.72rem * var(--size-map, 1));
   hyphens: auto;
 }
 
 .col-cells > .cell span {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--size-map, 1));
 }
 
 /* Fixed columns and rows, all visible at once (the SPOs in a pit case). */
@@ -2180,7 +2200,7 @@ dialog.modal::backdrop {
 
 .cell-matrix > .cell strong {
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem * var(--size-map, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2189,7 +2209,7 @@ dialog.modal::backdrop {
 .cell-matrix > .cell em {
   display: block;
   overflow: hidden;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--size-map, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2197,7 +2217,7 @@ dialog.modal::backdrop {
 .cell-matrix > .cell[data-highlight]::after {
   right: 3px;
   top: 0;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--size-map, 1));
 }
 
 .row-empty {
@@ -2246,14 +2266,14 @@ dialog.modal::backdrop {
 
 .cell strong {
   font-family: var(--font-display-stack);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--size-map, 1));
   color: var(--brand-light-blue);
 }
 
 .cell span {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem * var(--size-map, 1));
   line-height: 1.25;
   color: var(--text-soft);
   -webkit-box-orient: vertical;
@@ -2261,12 +2281,13 @@ dialog.modal::backdrop {
 }
 
 .cell em {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--size-map, 1));
   font-style: normal;
   color: var(--text-faint);
 }
 
 .cell[data-selected] {
+  z-index: 1;
   border-color: var(--brand-blue);
   background: var(--accent);
 }
@@ -2283,7 +2304,7 @@ dialog.modal::backdrop {
 }
 
 .cell-more {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--size-map, 1));
   color: var(--accent-mark);
   font-weight: 600;
 }
@@ -2866,4 +2887,56 @@ table.table {
   :root {
     --gutter: 16px;
   }
+}
+
+/* ======================================================================== */
+/* Settings                                                                 */
+/* ======================================================================== */
+
+.settings-row {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.settings-row-head > div {
+  display: grid;
+  gap: 2px;
+}
+
+.settings-value {
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--brand-light-blue);
+}
+
+.settings-sample {
+  padding: 12px;
+  border-radius: var(--radius-small);
+  background: var(--tint);
+}
+
+.settings-map-sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.settings-map-sample .cell {
+  flex: 0 0 auto;
+  min-width: 120px;
 }
