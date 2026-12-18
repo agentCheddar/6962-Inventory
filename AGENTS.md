@@ -37,6 +37,7 @@ The prototype (`js/local-backend.js`) answers exactly like the server
 
 - `ROLES`, `DELETABLE`, `CODE_ID_TABS`, `NUMBER_COLUMNS`, `STAMPS`
 - `checkRules` / `checkRules_` (the Users-tab rules)
+- `stillUsed` / `stillUsed_` (when a part or location can be deleted)
 - `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 
 `js/store.js` also has `NUMBER_COLUMNS` and `STAMPS`: it shows a change on

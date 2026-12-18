@@ -33,6 +33,7 @@ export default function locationsPage(main, { params: [id], query }) {
 
   const map = locationMap({
     mode: "browse",
+    reorder: true,
     start: id || highlight[0] || "",
     highlight,
     onChange: (selected) => {
@@ -212,6 +213,44 @@ function editLocation(loc) {
         },
         icon("archive"),
         "Archive",
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "button button-danger button-small",
+          style: { "justify-self": "start" },
+          onclick: async () => {
+            // Only an empty place can go: deleting one with things inside
+            // would leave them pointing at nothing. The server checks too.
+            const inside = childrenOf(loc.LocationID).length;
+            if (inside) {
+              toast(`Empty it first: ${plural(inside, "location")} inside. Delete or move ${inside === 1 ? "it" : "them"}, then try again.`, { error: true });
+              return;
+            }
+            if (stockWithin(loc.LocationID).length) {
+              toast("Move the parts out first.", { error: true });
+              return;
+            }
+            const ok = await confirmDialog(
+              `Delete ${locationTitle(loc)}?`,
+              "This removes the location from the sheet for good, and its QR label stops working. This can't be undone. To only hide it, use Archive instead.",
+              "Delete for good",
+              { danger: true },
+            );
+            if (!ok) return;
+            try {
+              await save([{ tab: "Locations", action: "delete", id: loc.LocationID }]);
+              modal.close();
+              toast(`Deleted ${locationTitle(loc)}.`);
+              location.hash = `#/locations/${loc.Parent || ""}`;
+            } catch (error) {
+              toast(error.message, { error: true });
+            }
+          },
+        },
+        icon("trash"),
+        "Delete",
       ),
     ),
     actions: [

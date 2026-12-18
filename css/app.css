@@ -52,7 +52,7 @@
   --shell: 1200px;
   --shell-wide: 1440px;
   --gutter: 24px;
-  --header-height: 64px;
+  --header-height: 52px;
 
   /* Titles are Josefin Sans and copy is Franklin Gothic in the brand guide.
      The web uses Libre Franklin, Franklin Gothic's open equivalent, exactly
@@ -330,6 +330,11 @@ button {
   color: var(--danger);
 }
 
+/* A quiet Delete next to Archive: red words, no border. */
+.button-quiet.button-delete {
+  color: var(--danger);
+}
+
 .button-danger:hover {
   background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
@@ -593,6 +598,33 @@ button {
 
   .app-header-inner {
     justify-content: space-between;
+  }
+
+  /* A slimmer top bar on phones, where height is short. */
+  :root {
+    --header-height: 44px;
+  }
+
+  .brand img {
+    height: 18px;
+  }
+
+  .brand-text {
+    font-size: 0.95rem;
+  }
+
+  .brand-app {
+    font-size: 0.88rem;
+  }
+
+  .user-button {
+    padding: 2px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
   }
 
   .bottom-nav {
@@ -2989,4 +3021,28 @@ table.table {
 .cell,
 .row-label {
   touch-action: manipulation;
+}
+
+/* ======================================================================== */
+/* Dragging bins into a new order (Locations page, js/picker.js)            */
+/* ======================================================================== */
+
+/* No text selection or copy menu when a finger holds a bin. */
+[data-sortable] > .cell {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The bin being dragged lifts off the shelf; the rest dim a little. */
+[data-drag-active] > .cell {
+  opacity: 0.75;
+}
+
+[data-sortable] > .cell[data-dragging] {
+  z-index: 3;
+  opacity: 1;
+  cursor: grabbing;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px var(--brand-light-blue), var(--shadow-card);
 }

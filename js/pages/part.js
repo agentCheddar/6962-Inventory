@@ -349,6 +349,38 @@ function actionsCard(part) {
         icon("archive"),
         archived ? "Unarchive" : "Archive",
       ),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "button button-quiet button-small button-delete",
+          onclick: async () => {
+            // Deleting the part takes its location entries (Stock rows) with
+            // it. Fab requests and pack lists that name it keep their rows and
+            // show it as a missing part.
+            const places = stockFor(part.PartID);
+            const ok = await confirmDialog(
+              `Delete ${part.Name || "this part"}?`,
+              `This removes the part${places.length ? ` and its ${places.length === 1 ? "1 location" : `${places.length} locations`}` : ""} from the sheet for good, and its QR label stops working. This can't be undone. To only hide it, use Archive instead.`,
+              "Delete for good",
+              { danger: true },
+            );
+            if (!ok) return;
+            try {
+              await save([
+                ...places.map((row) => ({ tab: "Stock", action: "delete", id: row.StockID })),
+                { tab: "Parts", action: "delete", id: part.PartID },
+              ]);
+              toast(`Deleted ${part.Name || "the part"}.`);
+              navigate("/parts");
+            } catch (error) {
+              toast(error.message, { error: true });
+            }
+          },
+        },
+        icon("trash"),
+        "Delete",
+      ),
     );
   }
   if (!buttons.length) return null;

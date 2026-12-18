@@ -32,12 +32,12 @@ const ROLES = {
 };
 
 /** Tabs where a row can be deleted. Everything else is archived instead. */
-const DELETABLE = ["Stock", "Pack List", "Pit Kit"];
+const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations"];
 
 /** Tabs whose IDs are 8-character codes (the rest use a name or email). */
 const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List"];
 
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order"];
 const DATE_COLUMNS = ["Created on", "Updated on", "Requested on", "Done on", "Start date", "End date"];
 
 /** Columns only the server writes. */
@@ -390,6 +390,8 @@ function save_(request, user) {
         records.push({ tab: tab, index: index });
       } else if (change.action === "delete") {
         if (DELETABLE.indexOf(tab) < 0) throw fail_("forbidden", "Rows on " + tab + " are archived, not deleted.");
+        const stillUsed = stillUsed_(open, tab, change.id);
+        if (stillUsed) throw fail_("in-use", stillUsed);
         const index = t.byKey[String(change.id || "").trim().toLowerCase()];
         if (index !== undefined && t.deleted.indexOf(index) < 0) {
           t.deleted.push(index);
@@ -455,6 +457,28 @@ function assign_(t, row, values, changedColumns, tz, onChange) {
     if (changedColumns) changedColumns[i] = true;
     if (onChange) onChange(column, before, next);
   });
+}
+
+/**
+ * Why a part or location can't be deleted yet, or "" if it can. A part still
+ * in a location, or a location with parts or other locations inside, would
+ * leave rows pointing at nothing. Rows deleted earlier in the same save
+ * don't count (the app deletes a part's Stock rows along with it), and
+ * archived rows don't either.
+ */
+function stillUsed_(open, tab, id) {
+  const key = String(id || "").trim().toLowerCase();
+  const uses = (other, column) => {
+    const t = open(other);
+    const c = t.headers.indexOf(column);
+    const a = t.headers.indexOf("Archived");
+    if (c < 0) return false;
+    return t.rows.some((row, i) => t.deleted.indexOf(i) < 0 && String(row[c]).trim().toLowerCase() === key && (a < 0 || row[a] !== "Yes"));
+  };
+  if (tab === "Parts" && uses("Stock", "PartID")) return "Take this part out of its locations first.";
+  if (tab === "Locations" && uses("Locations", "Parent")) return "Empty this location first: there are other locations inside it.";
+  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts out of this location first.";
+  return "";
 }
 
 function stamp_(t, row, user, now, isNew, changedColumns) {

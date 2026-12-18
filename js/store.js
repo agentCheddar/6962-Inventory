@@ -169,7 +169,7 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 /** Numbers stay numbers, ticks become "Yes", the rest is trimmed text. */
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order"];
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
 function localValue(column, value) {
@@ -543,6 +543,10 @@ export function isInside(id, ancestorId) {
 }
 
 export function compareLocations(a, b) {
+  // Order: the place someone dragged it to on its shelf (Locations page).
+  const ao = Number(a.Order);
+  const bo = Number(b.Order);
+  if (a.Order !== "" && b.Order !== "" && a.Order !== undefined && b.Order !== undefined && ao !== bo && !Number.isNaN(ao) && !Number.isNaN(bo)) return ao - bo;
   const ay = Number(a["Layout Y"]);
   const by = Number(b["Layout Y"]);
   const hasY = a["Layout Y"] !== "" && b["Layout Y"] !== "" && !Number.isNaN(ay) && !Number.isNaN(by);

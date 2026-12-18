@@ -80,7 +80,7 @@ export function binSize(loc) {
  * With highlight and no start, the map opens at the top (the storeroom
  * floor plan) with the racks and pit cases that hold them starred.
  */
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location", compact = false } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location", compact = false, reorder = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
@@ -473,7 +473,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function frontView(loc, kids) {
     const rowsMode = kids.some((k) => hasChildren(k.LocationID)) || ["Rack", "Cart", "Case", "Wall"].includes(loc.Kind);
-    if (!rowsMode) return h("div", { class: "front" }, h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)));
+    if (!rowsMode) return h("div", { class: "front" }, sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids));
     return h(
       "div",
       { class: "front" },
@@ -492,7 +492,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             ? h("div", { class: "row-cells" }, wholeRowCell(row))
             : childView(row) === "Grid"
               ? gridCells(cells)
-              : h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)),
+              : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells),
         );
       }),
     );
@@ -517,7 +517,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             h("strong", {}, locationShort(column) || locationTitle(column)),
             h("span", {}, column.Label && column.Name !== column.Label ? column.Name : column.Kind || ""),
           ),
-          h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)),
+          cells.length ? sortable(h("div", { class: "col-cells" }, cells.map(cell)), cells) : h("div", { class: "col-cells" }, wholeRowCell(column)),
         );
       }),
     );
@@ -589,7 +589,109 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   }
 
   function listView(kids) {
-    return h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell));
+    return sortable(h("div", { class: "cell-grid", "data-sized": kids.some((k) => binSize(k)) }, kids.map(cell)), kids);
+  }
+
+  /* ---- Reordering bins ------------------------------------------------- */
+
+  /**
+   * Lets a lead or mentor drag the bins in one shelf (or column, or list)
+   * into a new order: on a computer, press and drag; on a phone, hold a bin
+   * for a moment, then drag. The new order is saved in each bin's Order
+   * column. Only on the Locations page (reorder: true), so a quick swipe on
+   * the small map on a part page can't move anything.
+   *
+   * box holds one button per bin, in the same order as kids.
+   */
+  function sortable(box, kids) {
+    if (!reorder || mode !== "browse" || !can("Locations") || kids.length < 2) return box;
+    box.dataset.sortable = "";
+    const buttons = [...box.children];
+    buttons.forEach((button, i) => (button.dataset.id = kids[i].LocationID));
+
+    let press = null; // { button, x, y, id, timer, dragging }
+    let moved = false; // a drag just ended: ignore the click that follows
+
+    const begin = () => {
+      press.dragging = true;
+      press.button.dataset.dragging = "";
+      box.dataset.dragActive = "";
+      if (navigator.vibrate) navigator.vibrate(15);
+    };
+
+    const finish = async () => {
+      const was = press;
+      press = null;
+      clearTimeout(was?.timer);
+      if (!was?.dragging) return;
+      moved = true;
+      setTimeout(() => (moved = false), 0);
+      delete was.button.dataset.dragging;
+      delete box.dataset.dragActive;
+      const ids = [...box.children].map((b) => b.dataset.id);
+      const changes = ids
+        .map((id, i) => ({ id, order: i + 1 }))
+        .filter(({ id, order }) => Number(getLocation(id)?.Order) !== order || getLocation(id)?.Order === "")
+        .map(({ id, order }) => ({ tab: "Locations", action: "update", id, values: { Order: order } }));
+      if (!changes.length) return;
+      try {
+        await save(changes);
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+      draw();
+    };
+
+    box.addEventListener("pointerdown", (event) => {
+      const button = event.target.closest("[data-id]");
+      if (!button || button.parentElement !== box || event.button > 0) return;
+      press = { button, x: event.clientX, y: event.clientY, pointerId: event.pointerId, dragging: false, timer: 0 };
+      // A finger has to hold still first; a mouse can drag straight away.
+      if (event.pointerType !== "mouse") press.timer = setTimeout(() => press && begin(), 450);
+    });
+
+    box.addEventListener("pointermove", (event) => {
+      if (!press || event.pointerId !== press.pointerId) return;
+      if (!press.dragging) {
+        const far = Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6;
+        if (!far) return;
+        // A finger that moves before the hold is up is scrolling the page.
+        if (event.pointerType !== "mouse") return finishWithoutDrag();
+        begin();
+      }
+      try {
+        box.setPointerCapture(event.pointerId);
+      } catch {}
+      // Drop the bin in front of, or after, the one under the pointer.
+      const over = [...box.children].find((b) => {
+        if (b === press.button) return false;
+        const r = b.getBoundingClientRect();
+        return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+      });
+      if (over) {
+        const all = [...box.children];
+        box.insertBefore(press.button, all.indexOf(press.button) < all.indexOf(over) ? over.nextSibling : over);
+      }
+      // Near the end of a shelf that scrolls sideways: scroll it along.
+      const r = box.getBoundingClientRect();
+      if (box.scrollWidth > box.clientWidth) {
+        if (event.clientX < r.left + 30) box.scrollLeft -= 12;
+        else if (event.clientX > r.right - 30) box.scrollLeft += 12;
+      }
+    });
+
+    const finishWithoutDrag = () => {
+      clearTimeout(press?.timer);
+      press = null;
+    };
+    box.addEventListener("pointerup", finish);
+    box.addEventListener("pointercancel", () => (press?.dragging ? finish() : finishWithoutDrag()));
+    // While dragging with a finger, the page mustn't scroll.
+    box.addEventListener("touchmove", (event) => press?.dragging && event.cancelable && event.preventDefault(), { passive: false });
+    // A held finger would otherwise open the phone's copy/share menu.
+    box.addEventListener("contextmenu", (event) => press && event.preventDefault());
+    box.addEventListener("click", (event) => moved && (event.stopPropagation(), event.preventDefault()), true);
+    return box;
   }
 
   /* ---- Picking --------------------------------------------------------- */

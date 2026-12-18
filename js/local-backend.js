@@ -24,12 +24,12 @@ const ROLES = {
 };
 
 /** Tabs where a row can be deleted. Everything else is archived instead. */
-const DELETABLE = ["Stock", "Pack List", "Pit Kit"];
+const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations"];
 
 /** Tabs whose IDs are 8-character codes (the rest use a name or email). */
 const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List"];
 
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order"];
 
 /** Columns only the server writes. */
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
@@ -138,7 +138,9 @@ const ACTIONS = {
     const tables = {};
     for (const tab of ALL_TABS) {
       if (tab === "Users" && !canEdit(user, "Users")) continue;
-      tables[tab] = db.tables[tab];
+      // A copy, like the real server's answer: the app changes its own rows
+      // before a save is answered, and that mustn't touch the saved data.
+      tables[tab] = structuredClone(db.tables[tab]);
     }
     return {
       user: { ...user, canEdit: ROLES[user.role] || [] },
@@ -185,6 +187,8 @@ const ACTIONS = {
         records.push({ tab, record: row });
       } else if (change.action === "delete") {
         if (!DELETABLE.includes(tab)) throw fail("forbidden", `Rows on ${tab} are archived, not deleted.`);
+        const inUse = stillUsed(next, tab, change.id);
+        if (inUse) throw fail("in-use", inUse);
         const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
         if (index >= 0) rows.splice(index, 1);
         records.push({ tab, deleted: change.id });
@@ -194,7 +198,7 @@ const ACTIONS = {
     }
 
     writeDb(next);
-    return { records };
+    return structuredClone({ records });
   },
 
   uploadPhoto(request) {
@@ -255,6 +259,15 @@ function uniqueId(rows, keyColumn) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("");
   } while (taken.has(id));
   return id;
+}
+
+/** Why a part or location can't be deleted yet, or "" (stillUsed_ in Code.gs). */
+function stillUsed(db, tab, id) {
+  const uses = (other, column) => db.tables[other].some((row) => sameKey(row[column], id) && row.Archived !== "Yes");
+  if (tab === "Parts" && uses("Stock", "PartID")) return "Take this part out of its locations first.";
+  if (tab === "Locations" && uses("Locations", "Parent")) return "Empty this location first: there are other locations inside it.";
+  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts out of this location first.";
+  return "";
 }
 
 function assign(row, values, headers, keyColumn) {

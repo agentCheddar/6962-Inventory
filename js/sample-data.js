@@ -62,7 +62,8 @@ export const SAMPLE = {
    "Vertical label",
    "Notes",
    "Archived",
-   "Created on"
+   "Created on",
+   "Order"
   ],
   "Stock": [
    "StockID",
