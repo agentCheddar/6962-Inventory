@@ -1892,6 +1892,11 @@ dialog.modal::backdrop {
   background-image: linear-gradient(var(--line) 1px, transparent 1px),
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: var(--cell) var(--cell);
+}
+
+/* While dragging racks around in Edit layout, a drag moves the rack, not
+   the page. Otherwise a finger on the map scrolls the page as usual. */
+.plan[data-editing] {
   touch-action: none;
 }
 
@@ -1920,9 +1925,26 @@ dialog.modal::backdrop {
   transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
-.plan-item:hover {
-  background: var(--accent-wash);
-  box-shadow: var(--shadow-card);
+/* Hover effects only with a mouse. A phone counts a touch (even the start
+   of a scroll) as hover, and the hover shadow replaced the yellow glow on a
+   starred rack. */
+@media (hover: hover) {
+  .plan-item:hover {
+    background: var(--accent-wash);
+  }
+
+  .plan-item:not([data-highlight]):hover {
+    box-shadow: var(--shadow-card);
+  }
+
+  .plan-item[data-kind="Case"]:hover {
+    background: var(--brand-light-blue);
+  }
+
+  .cell:hover {
+    background: var(--accent-wash);
+    transform: translateY(-1px);
+  }
 }
 
 .plan-item strong {
@@ -1948,10 +1970,6 @@ dialog.modal::backdrop {
   color: var(--brand-yellow);
 }
 
-.plan-item[data-kind="Case"]:hover {
-  background: var(--brand-light-blue);
-}
-
 .plan-item[data-selected] {
   z-index: 1;
   background: var(--accent);
@@ -1973,6 +1991,13 @@ dialog.modal::backdrop {
   /* Drawn above its neighbours, so the yellow ring isn't covered. */
   z-index: 2;
   box-shadow: 0 0 0 4px var(--accent);
+}
+
+/* Picked and starred: the picked fill is yellow too, so a white gap keeps
+   the yellow ring visible around it. */
+.plan-item[data-highlight][data-selected],
+.cell[data-highlight][data-selected] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--accent);
 }
 
 .plan-item[data-kind="Case"][data-highlight]::after {
@@ -2263,10 +2288,6 @@ dialog.modal::backdrop {
   max-width: none;
 }
 
-.cell:hover {
-  background: var(--accent-wash);
-  transform: translateY(-1px);
-}
 
 .cell strong {
   font-family: var(--font-display-stack);

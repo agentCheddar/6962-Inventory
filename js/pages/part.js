@@ -48,6 +48,7 @@ export default function partPage(main, { params: [id] }) {
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), type?.Group ? h("li", {}, h("a", { href: `#/parts?group=${encodeURIComponent(type.Group)}` }, type.Group)) : null),
       eyebrow: part.Type || "Part",
       title: part.Name || "Unnamed part",
+      lede: part.Nickname ? `Also called ${part.Nickname}` : "",
       actions: [
         stockFor(id).length
           ? h(

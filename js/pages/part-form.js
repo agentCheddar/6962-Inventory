@@ -231,6 +231,10 @@ export default function partFormPage(main, { params: [id], query }) {
   const specsWrap = h("div", { class: "form-grid" });
   const nameInput = h("input", { type: "text", value: values.Name || "", required: true, autocomplete: "off" });
   const nameHint = h("span", { class: "hint" });
+  // Other names people use for it ("big pulley, 60t"). Search finds a part
+  // by these too.
+  const nicknameInput = h("input", { type: "text", value: values.Nickname || "", autocomplete: "off" });
+  nicknameInput.addEventListener("input", () => (values.Nickname = nicknameInput.value));
   nameInput.addEventListener("input", () => {
     values.Name = nameInput.value;
     nameTouched = nameInput.value.trim() !== "";
@@ -366,6 +370,7 @@ export default function partFormPage(main, { params: [id], query }) {
       field("Type", typeSelect, { hint: "The type decides which specs to ask for." }),
       specsWrap,
       h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint),
+      field("Nickname", nicknameInput, { hint: "Other names people call it, separated by commas. Search finds these too." }),
     ),
     isNew
       ? section(
@@ -410,6 +415,7 @@ export default function partFormPage(main, { params: [id], query }) {
   async function submit() {
     error.textContent = "";
     values.Name = nameInput.value.trim();
+    values.Nickname = nicknameInput.value.trim();
     const problems = [];
     if (!values.Name) problems.push("a name");
     if (!photo.value) problems.push("a photo");
@@ -430,7 +436,7 @@ export default function partFormPage(main, { params: [id], query }) {
     try {
       const photoLink = await photoToLink(photo.value, values.Name);
       const partValues = {};
-      for (const column of ["Name", "Type", ...SPEC_FIELDS, ...DETAIL_FIELDS.map(([c]) => c), "Track by", "Notes"]) {
+      for (const column of ["Name", "Nickname", "Type", ...SPEC_FIELDS, ...DETAIL_FIELDS.map(([c]) => c), "Track by", "Notes"]) {
         if (values[column] !== undefined) partValues[column] = values[column];
       }
       partValues.Photo = photoLink;

@@ -410,6 +410,7 @@ export function partHaystack(part) {
   return [
     part.PartID,
     part.Name,
+    part.Nickname,
     part.Type,
     partType(part)?.Group,
     part.Vendor,

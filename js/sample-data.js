@@ -43,7 +43,8 @@ export const SAMPLE = {
    "Archived",
    "Created by",
    "Created on",
-   "Updated on"
+   "Updated on",
+   "Nickname"
   ],
   "Locations": [
    "LocationID",
