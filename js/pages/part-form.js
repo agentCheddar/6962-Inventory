@@ -212,7 +212,16 @@ export default function partFormPage(main, { params: [id], query }) {
 
   /* ---- 2. Photo -------------------------------------------------------- */
 
-  const photo = photoField({ value: existing?.Photo || "" });
+  // When editing, a button can fetch the photo from the part's store link.
+  const photo = photoField({
+    value: existing?.Photo || "",
+    findStorePhoto: isNew
+      ? null
+      : async () => {
+          if (!values.Link) throw new Error("This part has no store link. Add a vendor page link under More details first.");
+          return (await lookupVendor(values.Link)).photo;
+        },
+  });
 
   /* ---- 3. Type, specs and name ---------------------------------------- */
 

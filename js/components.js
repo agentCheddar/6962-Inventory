@@ -255,8 +255,12 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
 /**
  * The photo picker. `value` is the current photo: a link or a data: URL.
  * Every part needs a photo, so forms check `.value` before saving.
+ *
+ * `findStorePhoto`, if given, adds a "Use the store photo" button. It is an
+ * async function that reads the part's store page and returns the photo's
+ * address (the part form passes one when editing a part).
  */
-export function photoField({ value = "", vendorPhoto = "", onChange = null } = {}) {
+export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null } = {}) {
   let current = value;
   let vendor = vendorPhoto;
   const preview = h("div", { class: "photo-preview" });
@@ -264,11 +268,31 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null } = {
   const status = h("span", { class: "hint" });
   const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use the vendor photo");
 
+  // Reads the store page again and uses the photo it shows.
+  const useStore = findStorePhoto
+    ? h("button", { type: "button", class: "button button-ghost button-small" }, icon("globe"), "Use the store photo")
+    : null;
+  useStore?.addEventListener("click", async () => {
+    useStore.disabled = true;
+    status.textContent = "Reading the store page…";
+    try {
+      const found = safeImage(await findStorePhoto());
+      if (!found) throw new Error("Couldn't find a photo on the store page.");
+      vendor = found;
+      set(found);
+    } catch (error) {
+      toast(error.message, { error: true });
+      draw();
+    } finally {
+      useStore.disabled = false;
+    }
+  });
+
   function draw() {
     const src = safeImage(current);
     preview.toggleAttribute("data-has-photo", Boolean(src));
     preview.replaceChildren(src ? h("img", { src, alt: "The part's photo", referrerpolicy: "no-referrer" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
-    useVendor.hidden = !vendor || vendor === current;
+    useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
     status.textContent = !src ? "Every part needs a photo. A vendor photo is fine." : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
   }
 
@@ -303,6 +327,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null } = {
         { class: "button-row" },
         h("label", { class: "button button-primary button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && fileInput.click() }, icon("camera"), "Take or choose a photo", fileInput),
         useVendor,
+        useStore,
       ),
       status,
     ),
