@@ -249,6 +249,7 @@ export default function partFormPage(main, { params: [id], query }) {
     nameTouched = nameInput.value.trim() !== "";
     nameHint.textContent = nameTouched ? "" : nameHint.textContent;
     if (!nameTouched) autoName();
+    else syncRename();
   });
 
   function drawSpecs() {
@@ -281,7 +282,24 @@ export default function partFormPage(main, { params: [id], query }) {
     autoName();
   }
 
+  // "Rename from specs": once someone has typed a name (or the part already
+  // had one), changing a spec no longer renames it by itself. This button
+  // fills the name in again from the type's name template and the specs.
+  const renameButton = h("button", { type: "button", class: "button button-ghost button-small" }, "Rename from specs");
+  renameButton.hidden = true;
+  renameButton.addEventListener("click", () => {
+    nameTouched = false;
+    autoName();
+  });
+
+  /** Show the button only when the specs would give a different name. */
+  function syncRename() {
+    const fromTemplate = fillTemplate(getType(values.Type)?.["Name template"], values);
+    renameButton.hidden = !fromTemplate || fromTemplate === nameInput.value;
+  }
+
   function autoName() {
+    syncRename();
     if (nameTouched) return;
     const template = getType(values.Type)?.["Name template"];
     const fromTemplate = fillTemplate(template, values);
@@ -289,6 +307,7 @@ export default function partFormPage(main, { params: [id], query }) {
     nameInput.value = name;
     values.Name = name;
     nameHint.textContent = fromTemplate ? `Named from the ${values.Type} template. Change it if you like.` : vendorName ? "The vendor's name for it. Change it if you like." : "";
+    syncRename();
   }
 
   /* ---- 4. Where it lives ---------------------------------------------- */
@@ -378,7 +397,7 @@ export default function partFormPage(main, { params: [id], query }) {
       "Part",
       field("Type", typeSelect, { hint: "The type decides which specs to ask for." }),
       specsWrap,
-      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint),
+      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint, h("div", {}, renameButton)),
       field("Nickname", nicknameInput, { hint: "Other names people call it, separated by commas. Search finds these too." }),
     ),
     isNew
@@ -415,6 +434,7 @@ export default function partFormPage(main, { params: [id], query }) {
   );
 
   drawSpecs();
+  syncRename();
   syncTrackBy();
   if (isNew && linkInput.value) runLookup();
   else if (isNew) linkInput.focus({ preventScroll: true });
