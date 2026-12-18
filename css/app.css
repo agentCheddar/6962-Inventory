@@ -2961,3 +2961,11 @@ table.table {
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* A quick double tap on a map spot opens its page (js/picker.js). Without
+   this, a phone would take the double tap as "zoom in". */
+.plan-item,
+.cell,
+.row-label {
+  touch-action: manipulation;
+}

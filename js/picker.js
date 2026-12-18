@@ -49,6 +49,7 @@ import {
 } from "./store.js";
 import { locationCrumbs } from "./components.js";
 import { newId } from "./api.js";
+import { navigate } from "./router.js";
 
 // A room with no size set is at least this many squares (portrait, 9:16).
 const PLAN_MIN_COLS = 9;
@@ -90,6 +91,25 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
 
   const el = h("div", { class: "picker" });
+
+  // Two quick taps (a double tap, or a double click) open the spot's own
+  // page on the Locations tab. Only on maps you browse, not in the pop-ups
+  // that pick a place, so a quick second tap there can't take you away from
+  // the form you're filling in. The first tap already does its usual thing
+  // (opening a rack redraws the map), so the second tap may land on a
+  // different spot: it opens the one the first tap hit.
+  let lastTap = { id: "", at: 0 };
+  function tap(id, single) {
+    const now = Date.now();
+    if (mode === "browse" && lastTap.id && now - lastTap.at < 400) {
+      id = lastTap.id;
+      lastTap = { id: "", at: 0 };
+      navigate(`/locations/${id}`);
+      return;
+    }
+    lastTap = { id, at: now };
+    single();
+  }
 
   function go(id, { select: choose = true } = {}) {
     current = id;
@@ -352,7 +372,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-vertical": box.vertical,
         "aria-label": `${locationTitle(kid)}${kid.Nickname ? `, ${kid.Nickname}` : ""}`,
         onclick: () => {
-          if (!editing) open(kid);
+          if (!editing) tap(kid.LocationID, () => open(kid));
         },
       },
       h("strong", {}, locationShort(kid)),
@@ -464,7 +484,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           { class: "front-row" },
           h(
             "button",
-            { type: "button", class: "row-label", "data-selected": selected === row.LocationID, onclick: () => setSelected(row.LocationID) },
+            { type: "button", class: "row-label", "data-selected": selected === row.LocationID, onclick: () => tap(row.LocationID, () => setSelected(row.LocationID)) },
             h("strong", {}, locationShort(row) || locationTitle(row)),
             h("span", {}, row.Label && row.Name !== row.Label ? row.Name : row.Kind || ""),
           ),
@@ -493,7 +513,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           { class: "front-col" },
           h(
             "button",
-            { type: "button", class: "row-label", "data-selected": selected === column.LocationID, onclick: () => setSelected(column.LocationID) },
+            { type: "button", class: "row-label", "data-selected": selected === column.LocationID, onclick: () => tap(column.LocationID, () => setSelected(column.LocationID)) },
             h("strong", {}, locationShort(column) || locationTitle(column)),
             h("span", {}, column.Label && column.Name !== column.Label ? column.Name : column.Kind || ""),
           ),
@@ -519,7 +539,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-selected": selected === loc.LocationID,
         "data-highlight": marks.has(loc.LocationID),
         "data-has-children": inside,
-        onclick: () => open(loc),
+        onclick: () => tap(loc.LocationID, () => open(loc)),
       },
       h("strong", {}, title),
       subtitle ? h("span", {}, subtitle) : null,
@@ -560,7 +580,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         class: "cell cell-whole",
         "data-selected": selected === row.LocationID,
         "data-highlight": marks.has(row.LocationID),
-        onclick: () => setSelected(row.LocationID),
+        onclick: () => tap(row.LocationID, () => setSelected(row.LocationID)),
       },
       h("strong", {}, `Whole ${String(row.Kind || "shelf").toLowerCase()}`),
       h("span", {}, "No bins here"),

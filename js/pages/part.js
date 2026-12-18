@@ -94,7 +94,7 @@ function whereCard(part) {
   return h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Location"), stockBadge(part)),
+    h("div", { class: "card-head" }, h("h2", {}, "Location"), stockBadge(part, { totalLabel: true })),
     rows.length
       ? h(
           "div",
@@ -148,7 +148,7 @@ function mapCard(part) {
     "section",
     { class: "card part-map", id: "part-map" },
     h("div", { class: "card-head" }, h("h2", {}, "Map"), h("a", { class: "small", href: `#/locations/${places[0]}?part=${part.PartID}` }, "Open the full map")),
-    h("p", { class: "small muted", style: { margin: "0 0 12px" } }, "Starred: where it is. Tap a starred rack or pit case to see the bin."),
+    h("p", { class: "small muted", style: { margin: "0 0 12px" } }, "Starred: where it is. Tap a starred rack or pit case to see the bin; double-tap a spot to open its page."),
     map.el,
   );
 }

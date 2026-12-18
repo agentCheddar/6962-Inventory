@@ -74,7 +74,9 @@ export function safeLink(value) {
 }
 
 /** How much there is, as a number or a level chip. */
-export function stockBadge(part) {
+/** The part's count (or level) with Low/Out. totalLabel adds "Total count"
+ *  in front, for the part page, where it sits beside the list of places. */
+export function stockBadge(part, { totalLabel = false } = {}) {
   const summary = stockSummary(part);
   if (summary.kind === "level") {
     if (!summary.level) return h("span", { class: "chip" }, "Not stocked");
@@ -83,6 +85,7 @@ export function stockBadge(part) {
   return h(
     "span",
     { class: "chip-row", style: { "align-items": "center" } },
+    totalLabel ? h("span", { class: "small muted" }, "Total count") : null,
     h("span", { class: "qty" }, String(summary.total)),
     isLow(part) ? h("span", { class: summary.total === 0 ? "chip chip-out" : "chip chip-fill" }, summary.total === 0 ? "Out" : "Low") : null,
   );
