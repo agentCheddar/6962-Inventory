@@ -662,15 +662,24 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       try {
         box.setPointerCapture(event.pointerId);
       } catch {}
-      // Drop the bin in front of, or after, the one under the pointer.
+      // Drop the bin in front of, or after, the one under the pointer,
+      // depending on which part of that bin the pointer is over. Going by
+      // the pointer, not by which way it's moving, keeps a small bin from
+      // flipping back and forth past a big one: after the move, the pointer
+      // is still on the same side of the big bin. The split is at 40%, not
+      // the middle, so it leans towards dropping after (to the right, or
+      // below in the Columns view).
       const over = [...box.children].find((b) => {
         if (b === press.button) return false;
         const r = b.getBoundingClientRect();
         return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
       });
       if (over) {
-        const all = [...box.children];
-        box.insertBefore(press.button, all.indexOf(press.button) < all.indexOf(over) ? over.nextSibling : over);
+        const r = over.getBoundingClientRect();
+        const down = box.classList.contains("col-cells");
+        const after = down ? event.clientY > r.top + r.height * 0.4 : event.clientX > r.left + r.width * 0.4;
+        const target = after ? over.nextSibling : over;
+        if (target !== press.button && target !== press.button.nextSibling) box.insertBefore(press.button, target);
       }
       // Near the end of a shelf that scrolls sideways: scroll it along.
       const r = box.getBoundingClientRect();
