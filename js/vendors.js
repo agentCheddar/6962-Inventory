@@ -122,13 +122,22 @@ export async function lookupVendor(rawLink) {
  * apps-script/Code.gs and dev-server.py.
  */
 export const PART_NUMBER_STORES = [
-  { vendor: "WCP", origin: "https://wcproducts.com", search: "shopify", example: "WCP-0123" },
+  // WCP names each product page after its part number (/products/wcp-0706),
+  // so "0706" or "WCP-0706" goes straight to that page. A version like
+  // WCP-0800-B tries its own page, then the WCP-0800 page.
+  { vendor: "WCP", origin: "https://wcproducts.com", search: "shopify", example: "WCP-0123", tidy: tidyWcp, handles: (n) => (/^WCP-\d{4}/.test(n) ? [...new Set([n, n.slice(0, 8)])] : []).map((h) => h.toLowerCase()) },
   { vendor: "AndyMark", origin: "https://www.andymark.com", search: "shopify", example: "am-1234" },
   { vendor: "REV", origin: "https://www.revrobotics.com", search: "path", example: "REV-21-1650" },
   { vendor: "CTRE", origin: "https://store.ctr-electronics.com", search: "shopify", example: "" },
   { vendor: "ThriftyBot", origin: "https://www.thethriftybot.com", search: "shopify", example: "" },
   { vendor: "SDS", origin: "https://www.swervedrivespecialties.com", search: "shopify", example: "" },
 ];
+
+/** "706", "0706", "wcp0706" or "WCP-0706" → "WCP-0706". */
+function tidyWcp(number) {
+  const m = /^(?:wcp)?[\s-]*(\d{1,4})((?:-\w+)*)$/i.exec(number.trim());
+  return m ? `WCP-${m[1].padStart(4, "0")}${m[2].toUpperCase()}` : number.trim();
+}
 
 const sameNumber = (a, b) => String(a || "").replace(/\s+/g, "").toLowerCase() === String(b || "").replace(/\s+/g, "").toLowerCase();
 
@@ -139,9 +148,10 @@ const sameNumber = (a, b) => String(a || "").replace(/\s+/g, "").toLowerCase() =
  */
 export async function lookupByNumber(vendorName, rawNumber) {
   const store = PART_NUMBER_STORES.find((s) => s.vendor === vendorName);
-  const number = String(rawNumber || "").trim();
   if (!store) throw new Error("Pick a store from the list.");
-  if (!number) throw new Error("Type the store's part number.");
+  const typed = String(rawNumber || "").trim();
+  if (!typed) throw new Error("Type the store's part number.");
+  const number = store.tidy ? store.tidy(typed) : typed;
 
   if (store.search === "path") {
     try {
@@ -149,6 +159,24 @@ export async function lookupByNumber(vendorName, rawNumber) {
     } catch (error) {
       if (/doesn't exist/.test(error.message)) throw new Error(`${store.vendor} has no part ${number}. Check the number, or paste the link instead.`);
       throw error;
+    }
+  }
+
+  // Stores that name the page after the part number: try that page first.
+  for (const handle of store.handles ? store.handles(number) : []) {
+    const json = await call("fetchPage", { url: `${store.origin}/products/${encodeURIComponent(handle)}.json` });
+    let product = null;
+    try {
+      product = json.status === 200 ? JSON.parse(json.text).product : null;
+    } catch {
+      product = null;
+    }
+    if (product) {
+      const variants = product.variants || [];
+      const variant = variants.find((v) => sameNumber(v.sku, number));
+      const url = new URL(`${store.origin}/products/${product.handle}`);
+      if (variant && variants.length > 1) url.searchParams.set("variant", String(variant.id));
+      return { ...fromShopify(product, url, store.vendor), vendorPartNumber: variant?.sku || number, ...(variant || variants.length === 1 ? { unpickedVersions: 0 } : {}) };
     }
   }
 

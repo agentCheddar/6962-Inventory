@@ -84,7 +84,7 @@ export default function partPage(main, { params: [id] }) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Where it is                                                               */
+/* Location                                                                 */
 /* ------------------------------------------------------------------------ */
 
 function whereCard(part) {
@@ -94,7 +94,7 @@ function whereCard(part) {
   return h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Where it is"), stockBadge(part)),
+    h("div", { class: "card-head" }, h("h2", {}, "Location"), stockBadge(part)),
     rows.length
       ? h(
           "div",
@@ -129,7 +129,7 @@ function whereCard(part) {
       ? h(
           "div",
           { class: "button-row", style: { "margin-top": "14px" } },
-          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "It's somewhere else too" : "Put it somewhere"),
+          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add location" : "Put it somewhere"),
         )
       : null,
   );
@@ -147,7 +147,7 @@ function mapCard(part) {
   return h(
     "section",
     { class: "card part-map", id: "part-map" },
-    h("div", { class: "card-head" }, h("h2", {}, "On the map"), h("a", { class: "small", href: `#/locations/${places[0]}?part=${part.PartID}` }, "Open the full map")),
+    h("div", { class: "card-head" }, h("h2", {}, "Map"), h("a", { class: "small", href: `#/locations/${places[0]}?part=${part.PartID}` }, "Open the full map")),
     h("p", { class: "small muted", style: { margin: "0 0 12px" } }, "Starred: where it is. Tap a starred rack or pit case to see the bin."),
     map.el,
   );
@@ -156,13 +156,13 @@ function mapCard(part) {
 /** Record that some of this part is in another place. */
 async function addStock(part) {
   const start = stockFor(part.PartID)[0]?.LocationID || part["Home location"] || "";
-  const locationId = await pickLocation({ title: `Where else is ${part.Name}?`, start });
+  const locationId = await pickLocation({ title: "Add location", start });
   if (!locationId) return;
   if (stockFor(part.PartID).some((s) => s.LocationID === locationId)) {
     toast("That place is already listed. Change its amount instead.");
     return;
   }
-  const amount = await askAmount(part, "How many are there?");
+  const amount = await askAmount(part, "Quantity");
   if (amount === null) return;
   try {
     const changes = [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: locationId, ...amount } }];
@@ -204,7 +204,7 @@ function askAmount(part, title, initial = null) {
 function moveStock(part, row) {
   const isLevel = trackBy(part) === "Level";
   const total = Number(row.Quantity) || 0;
-  const destination = locationChooser({ title: `Move ${part.Name} to…`, emptyText: "Where to?" });
+  const destination = locationChooser({ title: "Move to", emptyText: "Choose" });
   const qty = h("input", { type: "number", min: "1", max: String(total), value: String(total), inputmode: "numeric" });
   const makeHome = h("input", { type: "checkbox", checked: row.LocationID === part["Home location"] });
 
@@ -358,10 +358,10 @@ function addToPackList(part) {
   const open = events().filter((e) => e.Status !== "Done");
   const eventSelect = h("select", {}, open.map((e) => h("option", { value: e.Event }, e.Event)));
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Where does it go in the pit cases?", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
   openModal({
     title: "Add to a pack list",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack it into"), into.el)),
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {

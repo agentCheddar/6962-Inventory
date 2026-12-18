@@ -9,10 +9,16 @@
  *               Grid       → its children in fixed columns and rows, all
  *                            visible at once (Layout X = column, Layout Y = row),
  *                            like the small parts organizers in a pit case
+ *               Columns    → like Front view on its side: its children are
+ *                            columns, theirs are stacked in them (the shoebox
+ *                            columns in a pit case)
  *               List       → a plain list
  *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares.
  *                            On a room itself, Layout W and H are the room's
  *                            size in squares (width across, length down).
+ *   Vertical label "Yes"   → the rack's name runs top to bottom on the floor
+ *                            plan (the ⟳ corner in Edit layout), for a long,
+ *                            narrow rack.
  *   Layout W on a bin       → how wide it is drawn: 1 small, 1.5 medium, 2 large.
  *                            Blank works out from the label: SB, MB or LB.
  *
@@ -210,6 +216,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {
       body = frontView(loc, kids);
+    } else if (view === "Columns") {
+      body = columnsView(kids);
     } else if (view === "Grid") {
       body = h("div", { class: "front" }, gridCells(kids));
     } else {
@@ -240,7 +248,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function layoutOf(loc) {
     if (editing?.has(loc.LocationID)) return editing.get(loc.LocationID);
     const n = (v) => (v === "" || v === undefined || v === null ? NaN : Number(v));
-    const box = { x: n(loc["Layout X"]), y: n(loc["Layout Y"]), w: n(loc["Layout W"]), h: n(loc["Layout H"]) };
+    const box = { x: n(loc["Layout X"]), y: n(loc["Layout Y"]), w: n(loc["Layout W"]), h: n(loc["Layout H"]), vertical: loc["Vertical label"] === "Yes" };
     return [box.x, box.y].some(Number.isNaN) ? null : { ...box, w: box.w || 4, h: box.h || 1.5 };
   }
 
@@ -280,7 +288,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                   class: "chip",
                   onclick: () => {
                     if (editing) {
-                      editing.set(kid.LocationID, { x: 0, y: 0, w: 4, h: 1.5 });
+                      editing.set(kid.LocationID, { x: 0, y: 0, w: 4, h: 1.5, vertical: kid["Vertical label"] === "Yes" });
                       draw();
                     } else open(kid);
                   },
@@ -301,7 +309,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "div",
             { class: "grow" },
-            "Drag a rack to move it. Drag its corner to resize it. Each square is a grid unit; pick any size that matches the room.",
+            "Drag a rack to move it. Drag its corner to resize it. Tap ⟳ to turn its name sideways, for a long, narrow rack. Each square is a grid unit; pick any size that matches the room.",
             h(
               "div",
               { class: "button-row", style: { "margin-top": "10px" } },
@@ -325,6 +333,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-kind": kid.Kind || "",
         "data-selected": selected === kid.LocationID,
         "data-highlight": marks.has(kid.LocationID),
+        "data-vertical": box.vertical,
         "aria-label": `${locationTitle(kid)}${kid.Nickname ? `, ${kid.Nickname}` : ""}`,
         onclick: () => {
           if (!editing) open(kid);
@@ -344,8 +353,18 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     if (editing) {
       const handle = h("span", { class: "resize-handle", "aria-hidden": "true" });
       item.appendChild(handle);
+      // Turns the name sideways (or back). A span, not a button: the rack
+      // itself is already a button, and buttons can't hold buttons.
+      const rotate = h("span", { class: "rotate-handle", title: "Turn the name sideways", "aria-hidden": "true" }, "⟳");
+      item.appendChild(rotate);
       item.addEventListener("pointerdown", (event) => {
         event.preventDefault();
+        if (event.target === rotate) {
+          const now = editing.get(kid.LocationID);
+          editing.set(kid.LocationID, { ...now, vertical: !now.vertical });
+          draw();
+          return;
+        }
         item.setPointerCapture(event.pointerId);
         const unit = plan.getBoundingClientRect().width / cols;
         const start = { px: event.clientX, py: event.clientY, ...layoutOf(kid) };
@@ -362,7 +381,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             next.x = Math.max(0, snap(start.x + dx));
             next.y = Math.max(0, snap(start.y + dy));
           }
-          editing.set(kid.LocationID, { x: next.x, y: next.y, w: next.w, h: next.h });
+          editing.set(kid.LocationID, { x: next.x, y: next.y, w: next.w, h: next.h, vertical: start.vertical });
           place(editing.get(kid.LocationID));
         };
         const up = () => {
@@ -394,9 +413,10 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     for (const [id, box] of editing) {
       const loc = getLocation(id);
       const before = [loc["Layout X"], loc["Layout Y"], loc["Layout W"], loc["Layout H"]].map(Number);
-      if (before.join() !== [box.x, box.y, box.w, box.h].join()) {
-        changes.push({ tab: "Locations", action: "update", id, values: { "Layout X": box.x, "Layout Y": box.y, "Layout W": box.w, "Layout H": box.h } });
-      }
+      const values = {};
+      if (before.join() !== [box.x, box.y, box.w, box.h].join()) Object.assign(values, { "Layout X": box.x, "Layout Y": box.y, "Layout W": box.w, "Layout H": box.h });
+      if (box.vertical !== (loc["Vertical label"] === "Yes")) values["Vertical label"] = box.vertical ? "Yes" : "";
+      if (Object.keys(values).length) changes.push({ tab: "Locations", action: "update", id, values });
     }
     if (!changes.length) {
       editing = null;
@@ -437,6 +457,31 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             : childView(row) === "Grid"
               ? gridCells(cells)
               : h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)),
+        );
+      }),
+    );
+  }
+
+  /**
+   * Like the front view turned on its side: each shelf is a column, and what
+   * sits in it is stacked top to bottom (the shoebox columns in a pit case).
+   */
+  function columnsView(kids) {
+    return h(
+      "div",
+      { class: "front front-columns" },
+      kids.map((column) => {
+        const cells = childrenOf(column.LocationID);
+        return h(
+          "div",
+          { class: "front-col" },
+          h(
+            "button",
+            { type: "button", class: "row-label", "data-selected": selected === column.LocationID, onclick: () => setSelected(column.LocationID) },
+            h("strong", {}, locationShort(column) || locationTitle(column)),
+            h("span", {}, column.Label && column.Name !== column.Label ? column.Name : column.Kind || ""),
+          ),
+          h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)),
         );
       }),
     );
@@ -586,7 +631,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
  * Ask where something goes. Resolves the chosen location ID, or null if the
  * person closed the map.
  */
-export function pickLocation({ title = "Where does it go?", start = "", roots = null, highlight = [], confirmLabel } = {}) {
+export function pickLocation({ title = "Choose location", start = "", roots = null, highlight = [], confirmLabel } = {}) {
   let modal;
   const map = locationMap({
     mode: "pick",

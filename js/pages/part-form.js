@@ -281,7 +281,7 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- 4. Where it lives ---------------------------------------------- */
 
   const startLocation = query.get("location") || "";
-  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Where does this part live?" });
+  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Home location" });
   const notStored = h("input", { type: "checkbox" });
   const trackSelect = select(
     [
@@ -306,12 +306,12 @@ export default function partFormPage(main, { params: [id], query }) {
     if (amount && amount.mode === mode) return;
     if (mode === "Level") {
       amount = { mode, value: "Plenty" };
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How much is there?"), levelPicker("Plenty", (v) => (amount.value = v))));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Amount"), levelPicker("Plenty", (v) => (amount.value = v))));
     } else {
       amount = { mode, value: 1 };
-      const control = stepper(1, (v) => (amount.value = v), { label: "How many are there?" });
+      const control = stepper(1, (v) => (amount.value = v), { label: "Quantity" });
       amount.read = () => Number(control.querySelector("input").value) || 0;
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many are there?"), control));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), control));
     }
   }
 
@@ -351,7 +351,7 @@ export default function partFormPage(main, { params: [id], query }) {
     { class: "form", novalidate: true, onsubmit: (event) => (event.preventDefault(), submit()) },
     isNew
       ? section(
-          "Find it at the store",
+          "Store",
           h("p", { class: "hint", style: { margin: 0 } }, "Paste the link (most robot stores work), or pick the store and type its part number. Neither? Skip this."),
           h("div", { class: "inline-input" }, linkInput, lookupButton),
           h("div", { class: "or-line", "aria-hidden": "true" }, "or"),
@@ -362,14 +362,14 @@ export default function partFormPage(main, { params: [id], query }) {
       : null,
     section("Photo", photo.element),
     section(
-      "What is it?",
+      "Part",
       field("Type", typeSelect, { hint: "The type decides which specs to ask for." }),
       specsWrap,
       h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint),
     ),
     isNew
       ? section(
-          "Where does it live?",
+          "Location",
           place.el,
           amountSlot,
           h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "It isn't anywhere yet (on order, or still being made)"),

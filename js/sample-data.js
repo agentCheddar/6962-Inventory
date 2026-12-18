@@ -58,6 +58,7 @@ export const SAMPLE = {
    "Layout Y",
    "Layout W",
    "Layout H",
+   "Vertical label",
    "Notes",
    "Archived",
    "Created on"
@@ -6545,7 +6546,7 @@ export const SAMPLE = {
     "Kind": "Case",
     "Parent": "2b3d5f20",
     "Photo": "",
-    "Child view": "",
+    "Child view": "Columns",
     "Layout X": 4,
     "Layout Y": 19.5,
     "Layout W": 5.5,
@@ -8281,7 +8282,8 @@ export const SAMPLE = {
    "Floor plan",
    "Front view",
    "List",
-   "Grid"
+   "Grid",
+   "Columns"
   ],
   "Track by": [
    "Count",

@@ -192,7 +192,7 @@ export function eventPage(main, { params: [name] }) {
       h(
         "section",
         { class: "pack-group" },
-        h("h3", {}, key ? groupTitle(key) : groupBy === "case" ? "Not assigned to a pit case yet" : "Not in the storeroom", h("span", { class: "small muted" }, plural(groupItems.length, "item"))),
+        h("h3", {}, key ? groupTitle(key) : groupBy === "case" ? "Unassigned" : "No location", h("span", { class: "small muted" }, plural(groupItems.length, "item"))),
         groupItems.map((item) => packRow(item, { editable, afterEvent })),
       ),
     );
@@ -277,7 +277,7 @@ function packRow(item, { editable, afterEvent }) {
 function addItem(event) {
   let chosen = null;
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Where does it go in the pit cases?", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
   const slot = h("div");
   const draw = () => {
     slot.replaceChildren(
@@ -289,7 +289,7 @@ function addItem(event) {
   draw();
   openModal({
     title: `Add to ${event.Event}`,
-    content: h("div", { class: "stack" }, slot, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack it into"), into.el)),
+    content: h("div", { class: "stack" }, slot, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
@@ -325,11 +325,11 @@ async function addKit(event, kit) {
 function editItem(item) {
   const part = partOrMissing(item.PartID);
   const qty = h("input", { type: "number", min: "1", value: String(item.Quantity || 1), inputmode: "numeric" });
-  const into = locationChooser({ value: item["Pack into"], title: "Where does it go in the pit cases?", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ value: item["Pack into"], title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
   const notes = h("textarea", { rows: "2" }, item.Notes || "");
   openModal({
     title: part.Name,
-    content: h("div", { class: "stack" }, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack it into"), into.el), field("Notes", notes)),
+    content: h("div", { class: "stack" }, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el), field("Notes", notes)),
     actions: [
       {
         label: "Remove from list",
@@ -425,7 +425,7 @@ export function pitKitPage(main) {
 function addKitItem() {
   let chosen = null;
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Where does it go in the pit cases?", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
   const slot = h("div");
   const draw = () =>
     slot.replaceChildren(
@@ -436,7 +436,7 @@ function addKitItem() {
   draw();
   openModal({
     title: "Add to the pit kit",
-    content: h("div", { class: "stack" }, slot, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack it into"), into.el)),
+    content: h("div", { class: "stack" }, slot, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {

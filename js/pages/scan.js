@@ -107,7 +107,7 @@ export default function scanPage(main) {
 
   main.append(
     pageBand({ eyebrow: "Labels", title: "Scan a label", lede: "Point the camera at a QR label or a barcode on the package." }),
-    h("div", { class: "shell page stack", style: { "max-width": "640px" } }, scanner, status, h("div", { class: "card stack" }, h("h2", {}, "Or type the code"), typed)),
+    h("div", { class: "shell page stack", style: { "max-width": "640px" } }, scanner, status, h("div", { class: "card stack" }, h("h2", {}, "Type code"), typed)),
   );
 
   let stream = null;

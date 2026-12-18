@@ -51,7 +51,7 @@ export default function locationsPage(main, { params: [id], query }) {
   main.append(
     pageBand({
       eyebrow: "Locations",
-      title: part ? `Where is ${part.Name}?` : "Storeroom and pit cases",
+      title: part ? part.Name : "Storeroom and pit cases",
       lede: part ? "Its places are starred. Tap through to the bin." : "Tap a rack to see its shelves and bins. Tap a bin to see what's in it.",
       actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back to the part")] : null,
     }),
@@ -130,7 +130,7 @@ export default function locationsPage(main, { params: [id], query }) {
  * its ID, and so its QR label, stay the same.
  */
 async function moveLocation(loc) {
-  const to = await pickLocation({ title: `Move ${locationTitle(loc)} to…`, start: loc.Parent, confirmLabel: "Move it here" });
+  const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move it here" });
   if (!to || to === loc.Parent) return;
   if (to === loc.LocationID || isInside(to, loc.LocationID)) {
     toast("It can't go inside itself. Pick a place outside it.", { error: true });
@@ -191,7 +191,7 @@ function editLocation(loc) {
       field("Label", inputs.Label, { hint: "Printed on it, like SB-30" }),
       field("Nickname", inputs.Nickname),
       field("Kind", inputs.Kind),
-      field("Draw what's inside as", inputs["Child view"], { hint: "Blank picks from the kind" }),
+      field("Inside view", inputs["Child view"], { hint: "Blank picks from the kind" }),
       isPlan ? field("Room width (squares)", inputs["Layout W"], { hint: "Across the map. 9 wide by 16 long is a tall room." }) : null,
       isPlan ? field("Room length (squares)", inputs["Layout H"], { hint: "Down the map" }) : null,
       field("Notes", inputs.Notes, { wide: true }),

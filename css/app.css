@@ -1841,6 +1841,9 @@ dialog.modal::backdrop {
 
 .picker-stage {
   position: relative;
+  /* Lets a wide view (the shoebox columns) scroll inside the map instead of
+     stretching it. */
+  min-width: 0;
 }
 
 .picker-head {
@@ -1972,6 +1975,28 @@ dialog.modal::backdrop {
   cursor: nwse-resize;
 }
 
+/* A long, narrow rack: its name runs top to bottom. */
+.plan-item[data-vertical] {
+  writing-mode: vertical-rl;
+}
+
+.plan .plan-item .rotate-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-bottom-right-radius: 6px;
+  background: var(--brand-light-blue);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1;
+  writing-mode: horizontal-tb;
+  cursor: pointer;
+}
+
 /* Front view of a rack, cart or case: its shelves as rows, and what sits on
    each shelf as cells. */
 .front {
@@ -2069,6 +2094,73 @@ dialog.modal::backdrop {
 .row-cells > .cell:has(> span:not(.cell-more)) strong,
 .row-cells > .cell:has(> em) > span {
   -webkit-line-clamp: 1;
+}
+
+/* "Columns" view: each shelf is a column with its boxes stacked in it. All
+   the columns fit across a wide screen; on a phone they scroll sideways. */
+.front-columns {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(60px, 1fr);
+  gap: 4px;
+  padding-inline: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.front-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 2px 4px;
+  border-inline-end: 3px solid var(--brand-light-blue);
+}
+
+.front-col:last-child {
+  border-inline-end: 0;
+}
+
+.front-col > .row-label {
+  padding-inline: 2px;
+  text-align: center;
+  justify-content: center;
+}
+
+.col-cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-content: start;
+}
+
+.col-cells > .cell {
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  padding: 6px 2px;
+  overflow: hidden;
+}
+
+/* On a phone the columns stay readable and scroll sideways. */
+@media (max-width: 640px) {
+  .front-columns {
+    grid-auto-columns: minmax(84px, 1fr);
+  }
+}
+
+.col-cells > .cell strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.72rem;
+  hyphens: auto;
+}
+
+.col-cells > .cell span {
+  font-size: 0.7rem;
 }
 
 /* Fixed columns and rows, all visible at once (the SPOs in a pit case). */

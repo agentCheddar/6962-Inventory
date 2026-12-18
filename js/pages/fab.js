@@ -129,11 +129,11 @@ function putAway(row) {
   const part = getPart(row.PartID);
   if (!part || !can("Stock")) return;
   const start = part["Home location"] || stockFor(part.PartID)[0]?.LocationID || "";
-  const place = locationChooser({ value: start, title: "Where did the finished parts go?" });
+  const place = locationChooser({ value: start, title: "Location" });
   const qty = h("input", { type: "number", min: "0", value: String(row.Quantity || 1), inputmode: "numeric" });
   openModal({
-    title: "Put the finished parts away",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), h("div", { class: "field" }, h("span", { class: "label" }, "Where are they?"), place.el), field("How many?", qty)),
+    title: "Put away",
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), h("div", { class: "field" }, h("span", { class: "label" }, "Location"), place.el), field("Quantity", qty)),
     actions: [
       { label: "Skip", run: (m) => m.close() },
       {
@@ -180,7 +180,7 @@ function requestFields(row = {}, part = null) {
   const grid = h(
     "div",
     { class: "form-grid" },
-    field("How many?", inputs.Quantity),
+    field("Quantity", inputs.Quantity),
     field("Process", inputs.Process),
     h("div", { class: "field" }, h("label", { for: "fab-material" }, "Material"), Object.assign(inputs.Material.input, { id: "fab-material" }), inputs.Material.querySelector("datalist")),
     field("Priority", inputs.Priority),
