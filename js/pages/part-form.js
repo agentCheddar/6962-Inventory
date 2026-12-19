@@ -55,19 +55,25 @@ export default function partFormPage(main, { params: [id], query }) {
 
   /* ---- State ----------------------------------------------------------- */
 
-  const values = existing ? { ...existing } : { Type: query.get("type") || "", "Track by": "" };
+  // A part someone started adding, then left to look something up, is kept
+  // as a draft in this browser and comes back when they open Add a part
+  // again. A link in the address (from a scan or "Add another") starts fresh.
+  const draft = isNew && !query.get("link") ? readDraft() : null;
+  let finished = false; // saved or cancelled: don't keep a draft
+
+  const values = existing ? { ...existing } : draft ? { ...draft.values } : { Type: query.get("type") || "", "Track by": "" };
   // Has someone given the part a name of their own? Until they do, the name
   // follows the type's name template as the specs change. An existing part
   // whose name is still exactly what the template makes counts as untouched,
   // so changing its specs renames it too.
-  let nameTouched = existing ? existing.Name !== fillTemplate(getType(existing.Type)?.["Name template"], existing) : false;
+  let nameTouched = existing ? existing.Name !== fillTemplate(getType(existing.Type)?.["Name template"], existing) : Boolean(draft?.nameTouched);
   let vendorName = "";
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
 
   /* ---- 1. Vendor link -------------------------------------------------- */
 
-  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || existing?.Link || "", "aria-label": "Vendor link" });
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || existing?.Link || draft?.link || "", "aria-label": "Vendor link" });
   const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Fill in");
   const lookupStatus = h("div", { class: "stack", style: { gap: "10px" } });
   const duplicateNotice = h("div");
@@ -227,7 +233,7 @@ export default function partFormPage(main, { params: [id], query }) {
 
   // When editing, a button can fetch the photo from the part's store link.
   const photo = photoField({
-    value: existing?.Photo || "",
+    value: existing?.Photo || draft?.photo || "",
     required: false,
     findStorePhoto: isNew
       ? null
@@ -333,9 +339,9 @@ export default function partFormPage(main, { params: [id], query }) {
 
   /* ---- 4. Where it lives ---------------------------------------------- */
 
-  const startLocation = query.get("location") || "";
+  const startLocation = query.get("location") || draft?.place || "";
   const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Home location" });
-  const notStored = h("input", { type: "checkbox" });
+  const notStored = h("input", { type: "checkbox", checked: Boolean(draft?.notStored) });
   const trackSelect = select(
     [
       { value: "", label: "Type's default" },
@@ -446,7 +452,7 @@ export default function partFormPage(main, { params: [id], query }) {
       "div",
       { class: "form-actions" },
       h("div", { class: "grow" }, error),
-      h("a", { class: "button button-ghost", href: existing ? `#/part/${existing.PartID}` : "#/parts" }, "Cancel"),
+      h("a", { class: "button button-ghost", href: existing ? `#/part/${existing.PartID}` : "#/parts", onclick: () => forgetDraft() }, "Cancel"),
       saveButton,
     ),
   );
@@ -458,7 +464,19 @@ export default function partFormPage(main, { params: [id], query }) {
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), existing ? h("li", {}, h("a", { href: `#/part/${existing.PartID}` }, existing.Name)) : null),
       title: isNew ? "Add a part" : existing.Name,
     }),
-    h("div", { class: "shell page", style: { "max-width": "880px" } }, form),
+    h(
+      "div",
+      { class: "shell page", style: { "max-width": "880px" } },
+      draft
+        ? h(
+            "div",
+            { class: "notice", role: "status", style: { display: "flex", gap: "12px", "align-items": "center", "flex-wrap": "wrap", "margin-bottom": "18px" } },
+            h("span", { class: "grow" }, "Picked up the part you were adding."),
+            h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (forgetDraft(), navigate("/add")) }, "Start over"),
+          )
+        : null,
+      form,
+    ),
   );
 
   drawSpecs();
@@ -466,6 +484,32 @@ export default function partFormPage(main, { params: [id], query }) {
   syncTrackBy();
   if (isNew && linkInput.value) runLookup();
   else if (isNew) linkInput.focus({ preventScroll: true });
+
+  /* ---- Draft ----------------------------------------------------------- */
+
+  function keepDraft() {
+    if (!isNew || finished) return;
+    values.Name = nameInput.value;
+    const started = Object.entries(values).some(([k, v]) => k !== "Track by" && v !== "" && v != null) || linkInput.value || photo.value || place.value;
+    if (!started) return localStorage.removeItem(DRAFT_KEY);
+    const data = { values, nameTouched, link: linkInput.value, photo: photo.value, place: place.value, notStored: notStored.checked };
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch {
+      // A photo just taken can be too big to keep; keep the rest.
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...data, photo: "" }));
+      } catch {}
+    }
+  }
+
+  function forgetDraft() {
+    finished = true;
+    localStorage.removeItem(DRAFT_KEY);
+  }
+
+  // Keep it when leaving for another page, and when the tab is closed.
+  window.addEventListener("pagehide", keepDraft);
 
   /* ---- Saving ---------------------------------------------------------- */
 
@@ -506,6 +550,7 @@ export default function partFormPage(main, { params: [id], query }) {
           changes.push({ tab: "Stock", action: "add", values: { StockID: newId(), PartID: partId, LocationID: place.value, ...stock } });
         }
         await save(changes);
+        forgetDraft();
         toast(`Added ${values.Name}.`, { action: { label: "Add another", run: () => navigate("/add") } });
         navigate(`/part/${partId}`);
       } else {
@@ -518,5 +563,25 @@ export default function partFormPage(main, { params: [id], query }) {
       saveButton.disabled = false;
       saveButton.textContent = isNew ? "Add the part" : "Save changes";
     }
+  }
+
+  // The router calls this when the page is left.
+  return () => {
+    keepDraft();
+    window.removeEventListener("pagehide", keepDraft);
+  };
+}
+
+/* ---- Draft storage ------------------------------------------------------ */
+
+const DRAFT_KEY = "inventory-add-part-draft";
+
+/** The part someone was in the middle of adding, or null. */
+function readDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    return draft && typeof draft.values === "object" ? draft : null;
+  } catch {
+    return null;
   }
 }
