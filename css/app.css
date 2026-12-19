@@ -2184,8 +2184,8 @@ dialog.modal::backdrop {
 }
 
 /* With a name under the label, the label gets one line. */
-.row-cells > .cell:has(> span:not(.cell-more)) strong,
-.row-cells > .cell:has(> em) > span {
+.row-cells > .cell:has(> span:not(.cell-more, .cell-parts)) strong,
+.row-cells > .cell:has(> .cell-parts) > span:not(.cell-more, .cell-parts) {
   -webkit-line-clamp: 1;
 }
 
@@ -2353,6 +2353,44 @@ dialog.modal::backdrop {
   font-size: calc(0.7rem * var(--size-map, 1));
   font-style: normal;
   color: var(--text-faint);
+}
+
+/* Little photos of the parts in a bin, most-stocked first. One line only:
+   whatever doesn't fit is hidden, so the bin keeps its size. */
+.cell .cell-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  height: 24px;
+  overflow: hidden;
+  -webkit-line-clamp: none;
+}
+
+.cell .cell-thumb {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: #fff;
+  object-fit: contain;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+.cell .cell-thumb.thumb-empty svg {
+  width: 14px;
+  height: 14px;
+}
+
+.col-cells > .cell .cell-parts,
+.cell-matrix > .cell .cell-parts {
+  height: 18px;
+}
+
+.col-cells > .cell .cell-thumb,
+.cell-matrix > .cell .cell-thumb {
+  width: 18px;
+  height: 18px;
 }
 
 .cell[data-selected] {

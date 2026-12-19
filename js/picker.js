@@ -34,6 +34,8 @@ import { h, icon, mount, openModal, field, select, toast, plural, collator } fro
 import {
   can,
   childView,
+  getPart,
+  trackBy,
   childrenOf,
   getLocation,
   hasChildren,
@@ -49,7 +51,7 @@ import {
   stockWithin,
   storeroomId,
 } from "./store.js";
-import { locationCrumbs } from "./components.js";
+import { locationCrumbs, partPhoto } from "./components.js";
 import { newId } from "./api.js";
 import { navigate } from "./router.js";
 
@@ -564,8 +566,37 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       },
       h("strong", {}, title),
       subtitle ? h("span", {}, subtitle) : null,
-      count ? h("em", {}, plural(count, "part")) : null,
+      count ? partStrip(inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)) : null,
       inside ? h("span", { class: "cell-more" }, `Open · ${plural(childrenOf(loc.LocationID).length, "spot")}`) : null,
+    );
+  }
+
+  /**
+   * Little photos of what's in a bin, in place of "3 parts": the parts there
+   * are most of first. The strip never makes the bin bigger; as many as fit
+   * in one line show, and the rest are cut off. A screen reader hears the
+   * count instead.
+   */
+  function partStrip(stock) {
+    const rank = (s) => {
+      const part = getPart(s.PartID);
+      if (part && trackBy(part) === "Level") return { Plenty: 50, Low: 5, Out: 0 }[s.Level] ?? 0;
+      return Number(s.Quantity) || 0;
+    };
+    const parts = [];
+    for (const s of [...stock].sort((a, b) => rank(b) - rank(a))) {
+      const part = getPart(s.PartID);
+      if (part && !parts.includes(part)) parts.push(part);
+      if (parts.length >= 16) break;
+    }
+    return h(
+      "span",
+      { class: "cell-parts", role: "img", "aria-label": plural(stock.length, "part") },
+      parts.map((part) => {
+        const thumb = partPhoto(part, "cell-thumb");
+        thumb.title = part.Name;
+        return thumb;
+      }),
     );
   }
 
