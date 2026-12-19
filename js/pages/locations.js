@@ -86,6 +86,7 @@ export default function locationsPage(main, { params: [id], query }) {
           can("Parts") ? h("a", { class: "button button-primary button-small", href: `#/add?location=${loc.LocationID}` }, icon("plus"), "Add a part here") : null,
           can("Locations") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editLocation(loc) }, icon("edit"), "Edit") : null,
           can("Locations") && loc.Parent ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => moveLocation(loc) }, icon("move"), "Move") : null,
+          can("Locations") && loc.Parent && childrenOf(loc.Parent).length > 1 ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => swapLocation(loc) }, icon("swap"), "Swap places") : null,
         ),
       ),
       h(
@@ -162,6 +163,49 @@ async function moveLocation(loc) {
     refresh();
   } catch (error) {
     toast(error.message, { error: true });
+  }
+}
+
+/**
+ * Swap two spots that sit side by side, such as two SPOs in a pit case
+ * grid or two bins on a shelf: each takes the other's place (its Layout X,
+ * Layout Y and Order). Nothing else about them changes, so what's inside
+ * each, and its QR label, go with it.
+ */
+function swapLocation(loc) {
+  const others = childrenOf(loc.Parent).filter((k) => k.LocationID !== loc.LocationID);
+  const modal = openModal({
+    title: `Swap ${locationTitle(loc)} with…`,
+    content: h(
+      "ul",
+      { class: "list" },
+      others.map((other) =>
+        h(
+          "li",
+          {},
+          h(
+            "button",
+            { type: "button", class: "list-item", style: { width: "100%", border: "0", background: "none", "text-align": "left", cursor: "pointer" }, onclick: () => swap(other) },
+            h("span", { class: "grow" }, h("span", { class: "title" }, other.Label || locationTitle(other)), other.Label && other.Name !== other.Label ? h("span", { class: "small muted" }, other.Name) : null),
+          ),
+        ),
+      ),
+    ),
+  });
+
+  async function swap(other) {
+    const place = (l) => ({ "Layout X": l["Layout X"] ?? "", "Layout Y": l["Layout Y"] ?? "", Order: l.Order ?? "" });
+    try {
+      await save([
+        { tab: "Locations", action: "update", id: loc.LocationID, values: place(other) },
+        { tab: "Locations", action: "update", id: other.LocationID, values: place(loc) },
+      ]);
+      modal.close();
+      toast(`Swapped ${locationTitle(loc)} and ${locationTitle(other)}.`);
+      refresh();
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
   }
 }
 
