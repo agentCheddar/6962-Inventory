@@ -1185,7 +1185,7 @@ a.list-item:hover {
 .part-card-check {
   position: absolute;
   top: 8px;
-  left: 8px;
+  right: 8px;
   z-index: 1;
   display: grid;
   place-items: center;
@@ -1231,6 +1231,13 @@ a.list-item:hover {
 
 .select-bar[hidden] {
   display: none;
+}
+
+/* On phones, keep it above the bottom tab bar. */
+@media (max-width: 860px) {
+  .select-bar {
+    bottom: 80px;
+  }
 }
 
 .part-card:hover {
