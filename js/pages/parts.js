@@ -1,7 +1,7 @@
 /** All parts: search, filter by group, and a grid of photo cards. */
 import { h, icon, plural, collator, debounce } from "../ui.js";
 import { pageBand, partCard } from "../components.js";
-import { allParts, allTypes, isLow, matches, partHaystack, partType } from "../store.js";
+import { allLocations, allParts, allTypes, isLow, locationPathText, locationTitle, matches, partHaystack, partType } from "../store.js";
 
 const PAGE_SIZE = 120;
 
@@ -20,6 +20,9 @@ export default function partsPage(main, { query }) {
   const count = h("p", { class: "small muted", style: { margin: 0 } });
   const grid = h("div", { class: "part-grid" });
   const more = h("div", { style: { "margin-top": "20px", "text-align": "center" } });
+  // Places whose name, label or nickname match the search. They come after
+  // all the parts, so a search for "SB-30" still shows the parts in it first.
+  const places = h("section", { style: { "margin-top": "28px" } });
 
   main.append(
     pageBand({
@@ -35,6 +38,7 @@ export default function partsPage(main, { query }) {
       h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input), chips, count),
       grid,
       more,
+      places,
     ),
   );
 
@@ -89,6 +93,7 @@ export default function partsPage(main, { query }) {
         ),
       );
     }
+    drawPlaces();
     more.replaceChildren(
       found.length > state.limit
         ? h("button", { type: "button", class: "button button-ghost", onclick: () => ((state.limit += PAGE_SIZE), draw()) }, `Show more (${found.length - state.limit} left)`)
@@ -103,6 +108,39 @@ export default function partsPage(main, { query }) {
     if (state.archived) params.set("archived", "1");
     const hash = `#/parts${params.toString() ? `?${params}` : ""}`;
     if (location.hash !== hash) history.replaceState(null, "", hash);
+  }
+
+  /** Locations matching the search, listed under the parts. */
+  function drawPlaces() {
+    const q = state.q.trim();
+    const found = q
+      ? allLocations().filter((l) => matches([l.LocationID, l.Name, l.Label, l.Nickname, l.Kind].filter(Boolean).join(" ").toLowerCase(), q))
+      : [];
+    if (!found.length) {
+      places.replaceChildren();
+      return;
+    }
+    found.sort((a, b) => collator.compare(locationTitle(a), locationTitle(b)));
+    places.replaceChildren(
+      h("h2", { class: "h3" }, `${plural(found.length, "location")} matching “${q}”`),
+      h(
+        "ul",
+        { class: "list card", style: { padding: "4px 0" } },
+        found.slice(0, 30).map((loc) =>
+          h(
+            "li",
+            {},
+            h(
+              "a",
+              { class: "list-item", href: `#/locations/${loc.LocationID}` },
+              icon("map"),
+              h("span", { class: "grow" }, h("span", { class: "title" }, locationTitle(loc)), h("span", { class: "small muted" }, locationPathText(loc.LocationID))),
+              loc.Kind ? h("span", { class: "chip" }, loc.Kind) : null,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   draw();
