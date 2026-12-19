@@ -619,9 +619,17 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       },
       h("strong", {}, title),
       subtitle ? h("span", {}, subtitle) : null,
-      count ? partStrip(inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)) : null,
+      // The little part photos, except in the pit cases: their SPOs and
+      // shoeboxes are too small for them.
+      count && !inPitCase(loc) ? partStrip(inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)) : null,
       inside ? h("span", { class: "cell-more" }, `Open · ${plural(childrenOf(loc.LocationID).length, "spot")}`) : null,
     );
+  }
+
+  /** Is this spot inside one of the pit cases? */
+  function inPitCase(loc) {
+    const cases = pitCaseIds();
+    return locationPath(loc.LocationID).some((l) => cases.includes(l.LocationID));
   }
 
   /**
