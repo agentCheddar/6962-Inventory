@@ -1177,6 +1177,62 @@ a.list-item:hover {
   transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
 }
 
+/* Picking parts on the Parts page: a tick in the corner, and a ring. */
+.part-card-pickable {
+  position: relative;
+}
+
+.part-card-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--brand-blue);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent-ink);
+}
+
+.part-card-check svg {
+  width: 18px;
+  height: 18px;
+}
+
+.part-card-pickable[data-selected] {
+  outline: 3px solid var(--brand-blue);
+  outline-offset: -1px;
+}
+
+.part-card-pickable[data-selected] .part-card-check {
+  background: var(--accent);
+}
+
+/* The bar along the bottom of the screen while parts are being picked. */
+.select-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(880px, calc(100% - 24px));
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  background: #fff;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  border: 1px solid var(--line-strong);
+}
+
+.select-bar[hidden] {
+  display: none;
+}
+
 .part-card:hover {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-card);
