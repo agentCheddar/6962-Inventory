@@ -301,7 +301,7 @@ function detailsCard(part) {
       row("Unit price", part["Unit price"] !== "" ? formatMoney(part["Unit price"]) : ""),
       row("Barcode", part.Barcode),
       row("Tracked by", trackBy(part) === "Level" ? "Level (Plenty, Low, Out)" : "Count"),
-      row("Reorder at", part["Reorder at"] !== "" ? String(part["Reorder at"]) : ""),
+      row("Reorder at", String(part["Reorder at"] ?? "")),
       row("Home location", home ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),
       row("Vendor page", link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, new URL(link).hostname.replace(/^www\./, ""), " ", icon("external")) : ""),
       row("Onshape", onshape ? h("a", { href: onshape, target: "_blank", rel: "noopener noreferrer" }, "Open the CAD ", icon("external")) : ""),

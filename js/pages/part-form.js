@@ -2,7 +2,7 @@
  * Add a part, or edit one. Built to be quick:
  *   1. Paste the vendor link, or pick the store and type its part number:
  *      name, number, price and photo fill themselves in.
- *   2. Check the photo. Every part needs one; the vendor's counts.
+ *   2. Check the photo (optional): take one, use the vendor's, or paste a link.
  *   3. Check the type and specs, guessed from the product name.
  *   4. Tap where it lives on the storeroom map and say how many.
  */
@@ -224,6 +224,7 @@ export default function partFormPage(main, { params: [id], query }) {
   // When editing, a button can fetch the photo from the part's store link.
   const photo = photoField({
     value: existing?.Photo || "",
+    required: false,
     findStorePhoto: isNew
       ? null
       : async () => {
@@ -463,7 +464,6 @@ export default function partFormPage(main, { params: [id], query }) {
     values.Nickname = nicknameInput.value.trim();
     const problems = [];
     if (!values.Name) problems.push("a name");
-    if (!photo.value) problems.push("a photo");
     if (isNew && !place.value && !notStored.checked) problems.push("where it lives (or tick “It isn't anywhere yet”)");
     nameInput.toggleAttribute("aria-invalid", !values.Name);
     if (problems.length) {

@@ -254,13 +254,17 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
 
 /**
  * The photo picker. `value` is the current photo: a link or a data: URL.
- * Every part needs a photo, so forms check `.value` before saving.
+ * A form that needs a photo (a fab request) checks `.value` before saving;
+ * pass `required: false` where a photo is optional (parts).
+ *
+ * Besides taking or choosing a photo, there's a box to paste a link to one
+ * (any https:// image address).
  *
  * `findStorePhoto`, if given, adds a "Use the store photo" button. It is an
  * async function that reads the part's store page and returns the photo's
  * address (the part form passes one when editing a part).
  */
-export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null } = {}) {
+export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null, required = true } = {}) {
   let current = value;
   let vendor = vendorPhoto;
   const preview = h("div", { class: "photo-preview" });
@@ -288,12 +292,32 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     }
   });
 
+  // Paste a link to a photo instead.
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "Or paste a photo link (https://…)", "aria-label": "Photo link", autocomplete: "off" });
+  const useLink = () => {
+    const link = linkInput.value.trim();
+    if (!link) return;
+    if (!safeImage(link)) {
+      status.textContent = "A photo link has to start with https://";
+      return;
+    }
+    linkInput.value = "";
+    set(link);
+  };
+  linkInput.addEventListener("change", useLink);
+  linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), useLink()));
+  linkInput.addEventListener("paste", () => setTimeout(useLink, 0));
+
+  // Take the photo off (only where a photo is optional).
+  const remove = required ? null : h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set("") }, "No photo");
+
   function draw() {
     const src = safeImage(current);
     preview.toggleAttribute("data-has-photo", Boolean(src));
     preview.replaceChildren(src ? h("img", { src, alt: "The part's photo", referrerpolicy: "no-referrer" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
     useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
-    status.textContent = !src ? "Every part needs a photo. A vendor photo is fine." : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
+    if (remove) remove.hidden = !src;
+    status.textContent = !src ? (required ? "A photo is needed. A vendor photo is fine." : "No photo yet. That's fine; you can add one later.") : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
   }
 
   function set(next) {
@@ -328,7 +352,9 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
         h("label", { class: "button button-primary button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && fileInput.click() }, icon("camera"), "Take or choose a photo", fileInput),
         useVendor,
         useStore,
+        remove,
       ),
+      linkInput,
       status,
     ),
   );

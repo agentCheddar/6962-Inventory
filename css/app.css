@@ -1286,6 +1286,18 @@ a.list-item:hover {
   background: #fff;
 }
 
+/* A part with no photo: the same square, with a small picture icon. */
+.photo-frame .thumb-empty {
+  aspect-ratio: 1;
+  max-height: 240px;
+  width: 100%;
+}
+
+.photo-frame .thumb-empty svg {
+  width: 40px;
+  height: 40px;
+}
+
 .photo-frame img {
   display: block;
   width: 100%;
