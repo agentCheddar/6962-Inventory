@@ -39,6 +39,7 @@ import {
   childrenOf,
   getLocation,
   hasChildren,
+  isInside,
   list,
   locationPath,
   locationPathText,
@@ -104,6 +105,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     ? wholeFront(hasChildren(selected) ? selected : getLocation(selected).Parent || selected)
     : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "";
   let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
+  // "Swap places": null when off, otherwise the first spot tapped ("" until then).
+  let swapping = null;
   const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
 
   const el = h("div", { class: "picker" });
@@ -138,6 +141,39 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     selected = id;
     if (onChange) onChange(id);
     if (redraw) draw();
+  }
+
+  /**
+   * Swap places: the first tap marks a spot, the second swaps the two. Each
+   * takes the other's place (shelf, Layout X, Layout Y and Order); what's
+   * inside and its QR label go with it. Tapping the marked spot again
+   * unmarks it. It stays on, to swap more, until "Stop swapping".
+   */
+  async function swapTap(loc) {
+    if (!swapping || swapping === loc.LocationID) {
+      swapping = swapping === loc.LocationID ? "" : loc.LocationID;
+      draw();
+      return;
+    }
+    const a = getLocation(swapping);
+    const b = loc;
+    if (a.LocationID === b.Parent || isInside(b.LocationID, a.LocationID) || isInside(a.LocationID, b.LocationID)) {
+      toast("Pick two spots side by side, not one inside the other.", { error: true });
+      return;
+    }
+    const place = (l) => ({ Parent: l.Parent, "Layout X": l["Layout X"] ?? "", "Layout Y": l["Layout Y"] ?? "", Order: l.Order ?? "" });
+    const [aPlace, bPlace] = [place(a), place(b)];
+    swapping = "";
+    try {
+      await save([
+        { tab: "Locations", action: "update", id: a.LocationID, values: bPlace },
+        { tab: "Locations", action: "update", id: b.LocationID, values: aPlace },
+      ]);
+      toast(`Swapped ${locationTitle(a)} and ${locationTitle(b)}.`);
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
+    draw();
   }
 
   /** Open a location: into it if it holds things, otherwise select it. */
@@ -260,8 +296,17 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     if (editable && view === "Floor plan" && !editing) {
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
     }
-    if (editable && !editing) {
+    if (editable && !editing && swapping === null) {
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), `Add inside ${locationShort(loc) || "here"}`));
+    }
+    // Swapping is for spots in rows and grids (SPOs, bins). Not for the
+    // floor plan, where racks have different sizes: drag those instead.
+    if (editable && !editing && view !== "Floor plan" && kids.length) {
+      actions.push(
+        swapping === null
+          ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((swapping = ""), draw()) }, icon("swap"), "Swap places")
+          : h("button", { type: "button", class: "button button-primary button-small", onclick: () => ((swapping = null), draw()) }, icon("x"), "Stop swapping"),
+      );
     }
 
     let body;
@@ -294,6 +339,14 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         ),
         actions.length ? h("div", { class: "button-row" }, actions) : null,
       ),
+      swapping !== null
+        ? h(
+            "p",
+            { class: "notice", role: "status", style: { margin: "0 0 10px" } },
+            icon("swap"),
+            swapping ? `Now tap the spot to swap ${locationTitle(getLocation(swapping))} with.` : "Tap the first of two spots to swap.",
+          )
+        : null,
       body,
     );
   }
@@ -559,10 +612,10 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         type: "button",
         class: "cell",
         style: { "--size": String(binSize(loc) || 1) },
-        "data-selected": selected === loc.LocationID,
+        "data-selected": swapping !== null ? swapping === loc.LocationID : selected === loc.LocationID,
         "data-highlight": marks.has(loc.LocationID),
         "data-has-children": inside,
-        onclick: () => tap(loc.LocationID, () => open(loc)),
+        onclick: () => (swapping !== null ? swapTap(loc) : tap(loc.LocationID, () => open(loc))),
       },
       h("strong", {}, title),
       subtitle ? h("span", {}, subtitle) : null,
@@ -632,7 +685,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         class: "cell cell-whole",
         "data-selected": selected === row.LocationID,
         "data-highlight": marks.has(row.LocationID),
-        onclick: () => tap(row.LocationID, () => setSelected(row.LocationID)),
+        onclick: () => swapping === null && tap(row.LocationID, () => setSelected(row.LocationID)),
       },
       h("strong", {}, `Whole ${String(row.Kind || "shelf").toLowerCase()}`),
       h("span", {}, "No bins here"),
