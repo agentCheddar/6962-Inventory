@@ -56,7 +56,11 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- State ----------------------------------------------------------- */
 
   const values = existing ? { ...existing } : { Type: query.get("type") || "", "Track by": "" };
-  let nameTouched = Boolean(existing);
+  // Has someone given the part a name of their own? Until they do, the name
+  // follows the type's name template as the specs change. An existing part
+  // whose name is still exactly what the template makes counts as untouched,
+  // so changing its specs renames it too.
+  let nameTouched = existing ? existing.Name !== fillTemplate(getType(existing.Type)?.["Name template"], existing) : false;
   let vendorName = "";
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
@@ -256,7 +260,8 @@ export default function partFormPage(main, { params: [id], query }) {
   nicknameInput.addEventListener("input", () => (values.Nickname = nicknameInput.value));
   nameInput.addEventListener("input", () => {
     values.Name = nameInput.value;
-    nameTouched = nameInput.value.trim() !== "";
+    // Typing the same name the template makes isn't a name of your own.
+    nameTouched = nameInput.value.trim() !== "" && nameInput.value !== templateName();
     nameHint.textContent = nameTouched ? "" : nameHint.textContent;
     if (!nameTouched) autoName();
     else syncRename();
@@ -292,9 +297,10 @@ export default function partFormPage(main, { params: [id], query }) {
     autoName();
   }
 
-  // "Rename from specs": once someone has typed a name (or the part already
-  // had one), changing a spec no longer renames it by itself. This button
-  // fills the name in again from the type's name template and the specs.
+  // "Rename from specs": once someone has typed a name of their own (or the
+  // part came with one), changing a spec no longer renames it by itself.
+  // This button fills the name in again from the template, and from then on
+  // it follows the specs again.
   const renameButton = h("button", { type: "button", class: "button button-ghost button-small" }, "Rename from specs");
   renameButton.hidden = true;
   renameButton.addEventListener("click", () => {
@@ -302,10 +308,15 @@ export default function partFormPage(main, { params: [id], query }) {
     autoName();
   });
 
-  /** Show the button only when the specs would give a different name. */
+  /** The name the type's template makes from the specs ("" if none). */
+  function templateName() {
+    return fillTemplate(getType(values.Type)?.["Name template"], values);
+  }
+
+  /** Show the button only for a name of someone's own that the specs would change. */
   function syncRename() {
-    const fromTemplate = fillTemplate(getType(values.Type)?.["Name template"], values);
-    renameButton.hidden = !fromTemplate || fromTemplate === nameInput.value;
+    const fromTemplate = templateName();
+    renameButton.hidden = !nameTouched || !fromTemplate || fromTemplate === nameInput.value;
   }
 
   function autoName() {
