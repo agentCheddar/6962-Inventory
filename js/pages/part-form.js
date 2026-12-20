@@ -554,7 +554,12 @@ export default function partFormPage(main, { params: [id], query }) {
         toast(`Added ${values.Name}.`, { action: { label: "Add another", run: () => navigate("/add") } });
         navigate(`/part/${partId}`);
       } else {
-        await save([{ tab: "Parts", action: "update", id: existing.PartID, values: partValues }]);
+        // Send only what was changed here. The form may have been drawn from
+        // an older copy, and someone else may have changed other fields since.
+        const changed = Object.fromEntries(
+          Object.entries(partValues).filter(([column, value]) => String(value ?? "") !== String(existing[column] ?? "")),
+        );
+        if (Object.keys(changed).length) await save([{ tab: "Parts", action: "update", id: existing.PartID, values: changed }]);
         toast("Saved.");
         navigate(`/part/${existing.PartID}`);
       }

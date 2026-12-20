@@ -80,23 +80,32 @@ export function loadSavedCopy() {
   }
   if (!data?.user || !data?.tables) return false;
   use(data);
+  shownCopy = copyText(data);
   return true;
 }
 
 /**
  * Fetch the sheet's copy and swap it in. Resolves to true if anything
- * changed. If a change was saved while this was on its way, the answer may
- * be missing it, so it's left out: the save keeps the app's copy right.
+ * changed. If a change was saved while it was on its way, the answer may be
+ * missing that change, so it waits for the saves to reach the sheet and
+ * asks again (up to three times in all).
  */
 export async function refreshInBackground() {
-  const savesBefore = savesStarted;
-  const data = await call("load");
-  if (savesStarted !== savesBefore || pending > 0) return false;
-  const before = localStorage.getItem(COPY_KEY);
-  keepCopy(data);
-  if (before === localStorage.getItem(COPY_KEY) && before !== null) return false;
-  use(data);
-  return true;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const savesBefore = savesStarted;
+    const data = await call("load");
+    if (savesStarted !== savesBefore || pending > 0) {
+      await queue; // let the saves finish, then ask the sheet again
+      continue;
+    }
+    keepCopy(data);
+    // Compare with what the screen was first drawn from, not the app's copy
+    // now: a save's answer may already have slipped newer rows into that.
+    const same = copyText(data) === shownCopy;
+    use(data);
+    return !same;
+  }
+  return false;
 }
 
 function use(data) {
@@ -107,10 +116,16 @@ function use(data) {
   reindex();
 }
 
+/** The saved copy drawn when the app opened, to tell if the sheet's differs. */
+let shownCopy = null;
+
+function copyText({ user, tables, lists, settings }) {
+  return JSON.stringify({ user, tables, lists, settings });
+}
+
 function keepCopy(data) {
   try {
-    const { user, tables, lists, settings } = data;
-    localStorage.setItem(COPY_KEY, JSON.stringify({ user, tables, lists, settings }));
+    localStorage.setItem(COPY_KEY, copyText(data));
   } catch {
     // The device is out of room: next time just waits for the sheet.
   }
@@ -342,6 +357,8 @@ async function send(changes, keys) {
     // again since: their newer save is still on its way.
     const fresh = response.records.filter(({ tab, record, deleted }) => !inFlight.has(`${tab}|${String(deleted ?? record[KEYS[tab]]).trim().toLowerCase()}`));
     if (fresh.length) applyRecords(fresh);
+    // So a reload shows this change straight away, not last visit's copy.
+    keepCopy(store);
   } catch (error) {
     track(keys, -1);
     failed = true;

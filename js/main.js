@@ -67,9 +67,7 @@ async function boot() {
     showApp();
     refreshInBackground()
       .then((changed) => {
-        // Don't redraw under someone typing: they'll see it on the next page.
-        const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable]");
-        if (changed && !typing && !document.querySelector("dialog[open]")) refresh();
+        if (changed) redrawWhenFree();
       })
       .catch((error) => {
         if (error.code === "signin" || error.code === "not-allowed") {
@@ -91,6 +89,39 @@ async function boot() {
     return showFatal(error);
   }
   showApp();
+}
+
+/**
+ * Draw the page again with the fresh copy. Not under someone busy, though:
+ *   - a box or a window is open: wait until they leave it, then draw;
+ *   - they've typed anything on this page (a half-filled form): don't
+ *     redraw it at all, or their typing would be lost. The next page they
+ *     open uses the fresh copy anyway.
+ */
+let typedOnPage = false;
+document.addEventListener("input", () => (typedOnPage = true));
+window.addEventListener("hashchange", () => (typedOnPage = false));
+
+function redrawWhenFree() {
+  const inBox = () =>
+    document.activeElement?.matches?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]");
+  const stop = () => {
+    document.removeEventListener("focusout", retry);
+    document.removeEventListener("close", retry, true);
+    window.removeEventListener("hashchange", stop);
+  };
+  const retry = () =>
+    setTimeout(() => {
+      if (typedOnPage) return stop();
+      if (inBox()) return;
+      stop();
+      refresh();
+    }, 300);
+  if (typedOnPage) return;
+  if (!inBox()) return refresh();
+  document.addEventListener("focusout", retry);
+  document.addEventListener("close", retry, true); // a <dialog> closing
+  window.addEventListener("hashchange", stop); // a new page draws fresh anyway
 }
 
 /* ------------------------------------------------------------------------ */
