@@ -37,7 +37,15 @@ export function getToken() {
   return tokenStore.getItem(TOKEN_KEY) || "";
 }
 
+/**
+ * Where the last loaded inventory is kept on this device, so the app can
+ * show it at once next time (see loadAll in store.js). It belongs to whoever
+ * was signed in, so it's thrown away whenever the sign-in changes.
+ */
+export const COPY_KEY = `inventory-copy-${BACKEND}`;
+
 export function setToken(token) {
+  if ((token || "") !== getToken()) localStorage.removeItem(COPY_KEY);
   if (token) tokenStore.setItem(TOKEN_KEY, token);
   else tokenStore.removeItem(TOKEN_KEY);
 }

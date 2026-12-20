@@ -7,7 +7,7 @@
 import { CONFIG } from "./config.js";
 import { BACKEND, SIGN_IN, call, setToken, getToken, passcodeToken } from "./api.js";
 import { h, icon, initials, mount, toast } from "./ui.js";
-import { can, loadAll, onSaving, store } from "./store.js";
+import { can, loadAll, loadSavedCopy, onSaving, refreshInBackground, store } from "./store.js";
 import { startRouter, navigate, refresh } from "./router.js";
 
 import homePage from "./pages/home.js";
@@ -59,10 +59,27 @@ document.querySelector(".skip")?.addEventListener("click", (event) => {
   document.getElementById("main")?.focus();
 });
 
-boot();
 
 async function boot() {
   if (!getToken()) return showSignIn();
+  // Open at once with last time's copy, then swap in the sheet's.
+  if (loadSavedCopy()) {
+    showApp();
+    refreshInBackground()
+      .then((changed) => {
+        // Don't redraw under someone typing: they'll see it on the next page.
+        const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable]");
+        if (changed && !typing && !document.querySelector("dialog[open]")) refresh();
+      })
+      .catch((error) => {
+        if (error.code === "signin" || error.code === "not-allowed") {
+          setToken("");
+          return showSignIn(error);
+        }
+        toast(`Showing the copy saved on this device. ${error.message}`, { error: true, timeout: 9000 });
+      });
+    return;
+  }
   mount(app, h("div", { class: "boot", "data-scheme": "dark" }, "Loading the inventory…"));
   try {
     await loadAll();
@@ -419,3 +436,7 @@ function showApp() {
     }
   });
 }
+
+// Start last, once everything above is defined: with a saved copy the app
+// draws straight away, before any waiting.
+boot();

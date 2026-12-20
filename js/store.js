@@ -5,7 +5,7 @@
  * Column names here match the headers on the sheet exactly. If a header is
  * renamed on the sheet, search this folder for the old name.
  */
-import { call } from "./api.js";
+import { call, COPY_KEY } from "./api.js";
 import { collator, toast } from "./ui.js";
 
 export const store = {
@@ -61,12 +61,59 @@ const index = {
 
 export async function loadAll() {
   const data = await call("load");
+  use(data);
+  keepCopy(data);
+  return data;
+}
+
+/**
+ * Show the copy saved on this device last time, if there is one, so the app
+ * opens at once instead of waiting a few seconds for the sheet. Returns
+ * true if it did. Call refreshInBackground() straight after.
+ */
+export function loadSavedCopy() {
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem(COPY_KEY) || "null");
+  } catch {
+    data = null;
+  }
+  if (!data?.user || !data?.tables) return false;
+  use(data);
+  return true;
+}
+
+/**
+ * Fetch the sheet's copy and swap it in. Resolves to true if anything
+ * changed. If a change was saved while this was on its way, the answer may
+ * be missing it, so it's left out: the save keeps the app's copy right.
+ */
+export async function refreshInBackground() {
+  const savesBefore = savesStarted;
+  const data = await call("load");
+  if (savesStarted !== savesBefore || pending > 0) return false;
+  const before = localStorage.getItem(COPY_KEY);
+  keepCopy(data);
+  if (before === localStorage.getItem(COPY_KEY) && before !== null) return false;
+  use(data);
+  return true;
+}
+
+function use(data) {
   store.user = data.user;
   store.tables = data.tables;
   store.lists = data.lists || {};
   store.settings = data.settings || {};
   reindex();
-  return data;
+}
+
+function keepCopy(data) {
+  try {
+    const { user, tables, lists, settings } = data;
+    localStorage.setItem(COPY_KEY, JSON.stringify({ user, tables, lists, settings }));
+  } catch {
+    // The device is out of room: next time just waits for the sheet.
+  }
 }
 
 function rows(tab) {
@@ -143,6 +190,8 @@ function findRow(tab, id) {
 let queue = Promise.resolve();
 const listeners = new Set();
 let pending = 0;
+/** How many saves have started, so a background refresh can tell it missed one. */
+let savesStarted = 0;
 let failed = false;
 
 /** Rows with a save still on its way: "Tab|id" → how many saves. */
@@ -268,6 +317,7 @@ function track(keys, delta) {
 export async function save(changes) {
   if (!changes.length) return [];
   checkLocally(changes);
+  savesStarted += 1;
   const records = applyLocally(changes);
   const keys = rowKeys(changes);
   track(keys, 1);
