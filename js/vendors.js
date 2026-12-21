@@ -157,9 +157,13 @@ export async function lookupByNumber(vendorName, rawNumber) {
     try {
       return await lookupVendor(`${store.origin}/${encodeURIComponent(number.toLowerCase())}/`);
     } catch (error) {
-      if (/doesn't exist/.test(error.message)) throw new Error(`${store.vendor} has no part ${number}. Check the number, or paste the link instead.`);
-      throw error;
+      if (!/doesn't exist/.test(error.message)) throw error;
     }
+    // No page of its own: many REV parts are one choice on a shared page
+    // ("20DP Gears - 1/2in Hex" sells every tooth count). Search the store.
+    const found = await findOnSharedPage(store, number);
+    if (found) return found;
+    throw new Error(`${store.vendor} has no part ${number}. Check the number, or paste the link instead.`);
   }
 
   // Stores that name the page after the part number: try that page first.
@@ -224,6 +228,57 @@ export async function lookupByNumber(vendorName, rawNumber) {
   }
   if (!first) throw new Error(`Couldn't read ${store.vendor}'s product page. Paste the link instead.`);
   return { ...fromShopify(first, new URL(`${store.origin}/products/${first.handle}`), store.vendor), notExact: true };
+}
+
+/**
+ * For REV: find the shared product page that sells this part number as one
+ * of its choices. The store's search, with the number in quotes, lists the
+ * few pages that mention it; the right one has a choice labelled
+ * "16T - 1/2in Rounded Hex - 20DP Gear (REV-21-2196)". Resolves to null if
+ * no page has it.
+ */
+async function findOnSharedPage(store, number) {
+  const search = new URL(`${store.origin}/search.php`);
+  search.searchParams.set("search_query", `"${number}"`);
+  search.searchParams.set("section", "product");
+  const page = await call("fetchPage", { url: search.toString() });
+  if (page.status === 429 || page.status === 403) {
+    throw new Error(`${store.vendor} is turning away automatic lookups right now. Wait a minute, or paste the link instead.`);
+  }
+  if (page.status >= 400) return null;
+
+  // The product cards' title links, in the store's order, at most three.
+  const results = new DOMParser().parseFromString(page.text, "text/html");
+  const links = [...results.querySelectorAll(".card-title a[href]")]
+    .map((a) => absolute(a.getAttribute("href"), store.origin))
+    .filter((href) => href.startsWith(store.origin))
+    .map((href) => {
+      const url = new URL(href);
+      url.search = ""; // drop the search's tracking bits
+      return url.toString();
+    });
+  const wanted = number.toLowerCase();
+  for (const link of [...new Set(links)].slice(0, 3)) {
+    const product = await call("fetchPage", { url: link });
+    if (product.status !== 200) continue;
+    const doc = new DOMParser().parseFromString(product.text, "text/html");
+    const choice = [...doc.querySelectorAll("label")].find((label) =>
+      label.textContent.toLowerCase().includes(`(${wanted})`),
+    );
+    if (!choice) continue;
+    const result = fromHtml(product.text, new URL(link), store.vendor);
+    // The choice's own words name the part better than the shared page's title.
+    const choiceName = choice.textContent.replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();
+    return {
+      ...result,
+      name: choiceName || result.name,
+      vendorPartNumber: number.toUpperCase(),
+      price: "", // the page's price is for its first choice, not this one
+      unpickedVersions: 0,
+      sharedPage: true,
+    };
+  }
+  return null;
 }
 
 function fromShopify(product, url, vendor) {
