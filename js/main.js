@@ -33,19 +33,19 @@ const ROUTES = [
   { pattern: /^\/part\/([^/]+)$/, page: partPage, nav: "parts", title: "Part" },
   { pattern: /^\/part\/([^/]+)\/edit$/, page: partFormPage, nav: "parts", title: "Edit part" },
   { pattern: /^\/add$/, page: partFormPage, nav: "add", title: "Add a part" },
-  { pattern: /^\/locations(?:\/([^/]+))?$/, page: locationsPage, nav: "locations", title: "Locations" },
+  { pattern: /^\/locations(?:\/([^/]+))?$/, page: locationsPage, nav: "locations", title: "Map" },
   { pattern: /^\/fab$/, page: fabPage, nav: "fab", title: "Fab queue" },
   { pattern: /^\/pack$/, page: packPage, nav: "pack", title: "Pack lists" },
   { pattern: /^\/pack\/kit$/, page: pitKitPage, nav: "pack", title: "Pit kit" },
   { pattern: /^\/pack\/event\/(.+)$/, page: eventPage, nav: "pack", title: "Pack list" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
-  { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Settings" },
+  { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Text size" },
 ];
 
 const NAV = [
   { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
-  { id: "locations", href: "#/locations", label: "Locations", icon: "map" },
+  { id: "locations", href: "#/locations", label: "Map", icon: "map" },
   { id: "fab", href: "#/fab", label: "Fab queue", icon: "wrench" },
   { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
 ];
@@ -139,7 +139,7 @@ async function showSignIn(error = null) {
           "div",
           {},
           error.message,
-          error.code === "not-allowed" ? " Ask a mentor to add you on the Users tab of the inventory sheet, then sign in again." : "",
+          error.code === "not-allowed" ? " Ask a mentor to add you." : "",
         ),
       )
     : null;
@@ -158,12 +158,11 @@ async function showSignIn(error = null) {
           "p",
           { class: "sign-in-lede" },
           SIGN_IN === "passcode"
-            ? "Type the team passcode. You only need to do this once on each device."
-            : "Sign in with your school or team Google account.",
+            ? "Type the team passcode."
+            : "Sign in with your school Google account.",
         ),
         message,
         slot,
-        h("p", { class: "small" }, h("a", { href: CONFIG.websiteUrl }, "Back to team6962.com")),
       ),
     ),
   );
@@ -259,7 +258,7 @@ function pickName(slot, passcode, people) {
     h("button", { type: "submit", class: "button button-ghost" }, "Continue"),
   );
   const lede = slot.parentElement?.querySelector(".sign-in-lede");
-  if (lede) lede.textContent = "Pick your name. It goes on everything you change.";
+  if (lede) lede.textContent = "";
   mount(
     slot,
     h("h2", { class: "sign-in-step" }, "Who are you?"),
@@ -269,15 +268,14 @@ function pickName(slot, passcode, people) {
         h(
           "button",
           { type: "button", class: "button button-ghost", onclick: () => choose({ person: person.email }) },
-          h("span", {}, person.name),
-          h("span", { class: "chip chip-tint" }, person.role),
+          person.name,
         ),
       ),
     h(
       "details",
       { class: "sign-in-guest", open: !people.length },
       h("summary", {}, people.length ? "I'm not on the list" : "Type your name"),
-      h("p", { class: "small" }, "You can find and add parts. Ask a mentor to add you to the Users tab for more."),
+      h("p", { class: "small" }, "You can still find and add parts."),
       guestForm,
     ),
   );
@@ -339,11 +337,10 @@ function showApp() {
   const menu = h(
     "div",
     { class: "menu", hidden: true, role: "menu" },
-    h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, [user.email, user.role].filter(Boolean).join(" · "))),
+    h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, user.role || "")),
     h("a", { href: "#/scan", role: "menuitem" }, icon("scan"), "Scan a label"),
     can("Users") ? h("a", { href: "#/users", role: "menuitem" }, icon("users"), "Users") : null,
-    h("a", { href: "#/settings", role: "menuitem" }, icon("sliders"), "Settings"),
-    h("a", { href: CONFIG.websiteUrl, role: "menuitem" }, icon("globe"), "team6962.com"),
+    h("a", { href: "#/settings", role: "menuitem" }, icon("sliders"), "Text size"),
     h("button", { type: "button", role: "menuitem", onclick: signOut }, icon("logout"), "Sign out"),
   );
   const userButton = h(

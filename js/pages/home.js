@@ -1,12 +1,16 @@
-/** The home page: a big search box, quick actions, and what needs attention. */
-import { h, icon, plural, formatDate } from "../ui.js";
-import { pageBand, partListItem, stockBadge } from "../components.js";
-import { allParts, events, fabQueue, isLow, list, packItems, store } from "../store.js";
+/**
+ * The home page: a big search box that shows what it finds as you type, and
+ * under it what's running low, the next event and what's new. Everything else
+ * is one tap away in the menu, so it isn't repeated here.
+ */
+import { collator, h, icon, plural, formatDate } from "../ui.js";
+import { focusOnComputer, pageBand, partListItem, placeResults, stockBadge, whereText } from "../components.js";
+import { allParts, events, isLow, matches, packItems, partHaystack, store } from "../store.js";
 import { navigate } from "../router.js";
 
-export default function homePage(main) {
+export default function homePage(main, { query }) {
   const firstName = String(store.user.name || "").split(/\s+/)[0];
-  const input = h("input", { type: "search", placeholder: "Search parts: “60t pulley”, “SB-30”, “WCP-2044”", "aria-label": "Search parts", enterkeyhint: "search" });
+  const input = h("input", { type: "search", value: query.get("q") || "", autocomplete: "off", placeholder: "Search parts", "aria-label": "Search parts", enterkeyhint: "search" });
   const form = h(
     "form",
     {
@@ -22,6 +26,9 @@ export default function homePage(main) {
     h("a", { class: "search-action", href: "#/scan", "aria-label": "Scan a label", title: "Scan a label" }, icon("scan")),
   );
 
+  const results = h("div", { "aria-live": "polite" });
+  const dash = h("div", { class: "dash" });
+
   const parts = allParts();
   const low = parts.filter(isLow).slice(0, 6);
   const recent = parts
@@ -29,8 +36,6 @@ export default function homePage(main) {
     .sort((a, b) => String(b["Created on"]).localeCompare(String(a["Created on"])))
     .slice(0, 5);
 
-  const statuses = list("Fab status").filter((s) => s !== "Cancelled" && s !== "Done");
-  const queue = fabQueue();
   const upcoming = events()
     .filter((e) => e.Status !== "Done")
     .sort((a, b) => String(a["Start date"]).localeCompare(String(b["Start date"])))[0];
@@ -43,55 +48,62 @@ export default function homePage(main) {
         "div",
         { style: { "margin-top": "20px", "max-width": "760px" } },
         form,
-        h(
-          "div",
-          { class: "quick" },
-          h("a", { class: "quick-primary", href: "#/add" }, icon("plus"), "Add a part"),
-          h("a", { href: "#/locations" }, icon("map"), "Storeroom map"),
-          h("a", { href: "#/fab" }, icon("wrench"), "Fab queue"),
-          h("a", { href: "#/pack" }, icon("case"), "Pack for an event"),
-        ),
       ),
     }),
     h(
       "div",
       { class: "shell-wide page" },
-      h(
-        "div",
-        { class: "dash" },
+      results,
+      dash,
+    ),
+  );
+  dash.append(
+    ...[
         h(
           "section",
           { class: "card" },
           h("div", { class: "card-head" }, h("h2", {}, "Running low"), h("a", { href: "#/parts?low=1", class: "small" }, "See all")),
           low.length
             ? h("ul", { class: "list" }, low.map((part) => partListItem(part, part.Type, stockBadge(part))))
-            : h("p", { class: "muted" }, "Nothing is running low. Parts show up here when they reach their “Reorder at” number or are marked Low."),
-        ),
-        h(
-          "section",
-          { class: "card" },
-          h("div", { class: "card-head" }, h("h2", {}, "Fab queue"), h("a", { href: "#/fab", class: "small" }, "Open")),
-          h(
-            "ul",
-            { class: "list" },
-            statuses.map((status) => {
-              const count = queue.filter((f) => f.Status === status).length;
-              return h("li", {}, h("a", { class: "list-item", href: "#/fab" }, h("span", { class: "grow" }, status), h("span", { class: "qty" }, String(count))));
-            }),
-          ),
+            : h("p", { class: "muted" }, "Nothing is running low."),
         ),
         upcoming ? eventCard(upcoming) : null,
         h(
           "section",
           { class: "card" },
-          h("div", { class: "card-head" }, h("h2", {}, "Recently added"), h("a", { href: "#/parts", class: "small" }, "All parts")),
+          h("h2", {}, "Recently added"),
           recent.length
-            ? h("ul", { class: "list" }, recent.map((part) => partListItem(part, `Added ${formatDate(part["Created on"])}${part["Created by"] ? ` by ${part["Created by"]}` : ""}`)))
+            ? h("ul", { class: "list" }, recent.map((part) => partListItem(part, whereText(part), stockBadge(part))))
             : h("p", { class: "muted" }, "No parts yet."),
         ),
-      ),
-    ),
+    ].filter(Boolean),
   );
+
+  input.addEventListener("input", () => {
+    search();
+    // Kept in the address, so Back from a part returns to these results.
+    const q = input.value.trim();
+    history.replaceState(null, "", q ? `#/?q=${encodeURIComponent(q)}` : "#/");
+  });
+  search();
+  focusOnComputer(input);
+
+  /** Show what matches in place of the cards, or the cards for an empty box. */
+  function search() {
+    const q = input.value.trim();
+    dash.hidden = Boolean(q);
+    if (!q) return results.replaceChildren();
+    const found = parts.filter((p) => matches(partHaystack(p), q)).sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
+    const places = placeResults(q);
+    results.replaceChildren(
+      ...[
+        found.length ? h("ul", { class: "list card" }, found.slice(0, 20).map((part) => partListItem(part, whereText(part), stockBadge(part)))) : null,
+        found.length > 20 ? h("a", { class: "button button-ghost", style: { "margin-top": "14px" }, href: `#/parts?q=${encodeURIComponent(q)}` }, `See all ${found.length}`) : null,
+        found.length || places ? null : h("div", { class: "empty" }, h("strong", {}, "Nothing found"), "Try fewer words."),
+        places,
+      ].filter(Boolean),
+    );
+  }
 }
 
 function eventCard(event) {

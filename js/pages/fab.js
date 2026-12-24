@@ -3,7 +3,7 @@
  * Needs files → Ready → In progress → Done. When it's done, the app asks
  * where the finished parts went, so they land in the inventory.
  */
-import { h, icon, field, select, suggestInput, openModal, toast, formatDate, todayText } from "../ui.js";
+import { h, icon, field, select, suggestInput, openModal, toast, todayText } from "../ui.js";
 import { pageBand, partFinder, partOrMissing, partPhoto, photoField, safeLink } from "../components.js";
 import { can, fabQueue, getPart, list, save, stockFor, store } from "../store.js";
 import { locationChooser } from "../picker.js";
@@ -25,9 +25,8 @@ export default function fabPage(main) {
 
   main.append(
     pageBand({
-      eyebrow: "Shop",
       title: "Fab queue",
-      lede: "Parts the team needs to make, most urgent first.",
+      lede: "Parts we need to make.",
       actions: can("Fab Queue") ? [h("button", { type: "button", class: "button button-primary", onclick: () => openFabRequest() }, icon("plus"), "New request")] : null,
     }),
     h(
@@ -45,7 +44,7 @@ export default function fabPage(main) {
             { class: "board-col", "aria-label": status },
             h("h2", {}, status, h("span", { class: "chip chip-tint" }, String(total))),
             items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "Nothing here."),
-            status === "Done" && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}. The rest are on the sheet.`) : null,
+            status === "Done" && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
           );
         }),
       ),
@@ -87,8 +86,8 @@ function fabCard(row) {
     h(
       "div",
       { class: "small muted" },
-      row["Assigned to"] ? h("div", {}, `Assigned to ${row["Assigned to"]}`) : null,
-      h("div", {}, `Asked for by ${row["Requested by"] || "someone"}${row["Requested on"] ? ` · ${formatDate(row["Requested on"])}` : ""}`),
+      row["Assigned to"] ? h("div", {}, `${row["Assigned to"]} is making it`) : null,
+      row["Requested by"] ? h("div", {}, `Asked for by ${row["Requested by"]}`) : null,
       row.Notes ? h("div", {}, row.Notes) : null,
     ),
     onshape || files
@@ -129,15 +128,15 @@ function putAway(row) {
   const part = getPart(row.PartID);
   if (!part || !can("Stock")) return;
   const start = part["Home location"] || stockFor(part.PartID)[0]?.LocationID || "";
-  const place = locationChooser({ value: start, title: "Location" });
+  const place = locationChooser({ value: start, title: "Where did they go?" });
   const qty = h("input", { type: "number", min: "0", value: String(row.Quantity || 1), inputmode: "numeric" });
   openModal({
-    title: "Put away",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), h("div", { class: "field" }, h("span", { class: "label" }, "Location"), place.el), field("Quantity", qty)),
+    title: "Where did they go?",
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), place.el, field("How many?", qty)),
     actions: [
       { label: "Skip", run: (m) => m.close() },
       {
-        label: "Add to inventory",
+        label: "Save",
         primary: true,
         run: async (m) => {
           if (!place.value) return toast("Choose where they went.", { error: true });
@@ -165,7 +164,7 @@ function putAway(row) {
 /* Requests                                                                  */
 /* ------------------------------------------------------------------------ */
 
-function requestFields(row = {}, part = null) {
+function requestFields(row = {}, part = null, { showAll = false } = {}) {
   const inputs = {
     Quantity: h("input", { type: "number", min: "1", value: String(row.Quantity || 1), inputmode: "numeric" }),
     Process: select(["", ...list("Fab process")], row.Process || ""),
@@ -177,18 +176,32 @@ function requestFields(row = {}, part = null) {
     "Files link": h("input", { type: "url", value: row["Files link"] || "", placeholder: "DXF, STL or drawing" }),
     Notes: h("textarea", { rows: "2" }, row.Notes || ""),
   };
+  // The few things every request needs; the rest can wait or be left blank.
   const grid = h(
     "div",
-    { class: "form-grid" },
-    field("Quantity", inputs.Quantity),
-    field("Process", inputs.Process),
-    h("div", { class: "field" }, h("label", { for: "fab-material" }, "Material"), Object.assign(inputs.Material.input, { id: "fab-material" }), inputs.Material.querySelector("datalist")),
-    field("Priority", inputs.Priority),
-    field("Subsystem", inputs.Subsystem),
-    field("Assigned to", inputs["Assigned to"]),
-    field("Onshape link", inputs["Onshape link"], { wide: true }),
-    field("Files link", inputs["Files link"], { wide: true, hint: "Leave blank if the files aren't ready yet." }),
-    field("Notes", inputs.Notes, { wide: true }),
+    { class: "stack" },
+    h(
+      "div",
+      { class: "form-grid" },
+      field("How many?", inputs.Quantity),
+      field("Priority", inputs.Priority),
+      field("Onshape link", inputs["Onshape link"], { wide: true }),
+      field("Notes", inputs.Notes, { wide: true }),
+    ),
+    h(
+      "details",
+      { open: showAll },
+      h("summary", { class: "small" }, "More details"),
+      h(
+        "div",
+        { class: "form-grid", style: { "margin-top": "12px" } },
+        field("Process", inputs.Process),
+        h("div", { class: "field" }, h("label", { for: "fab-material" }, "Material"), Object.assign(inputs.Material.input, { id: "fab-material" }), inputs.Material.querySelector("datalist")),
+        field("Subsystem", inputs.Subsystem),
+        field("Who's making it?", inputs["Assigned to"]),
+        field("Files link", inputs["Files link"], { wide: true }),
+      ),
+    ),
   );
   const read = () => {
     const values = {};
@@ -204,7 +217,7 @@ function requestFields(row = {}, part = null) {
 
 /**
  * Ask the shop to make something. Pick an existing part, or describe a new
- * custom part (with a photo or CAD screenshot, like every part).
+ * custom part (a photo or CAD screenshot helps, but isn't required).
  */
 export function openFabRequest({ part = null } = {}) {
   let chosen = part;
@@ -234,9 +247,9 @@ export function openFabRequest({ part = null } = {}) {
         h(
           "div",
           { class: "stack" },
-          field("Name of the new part", newName, { required: true }),
-          h("div", { class: "field" }, h("span", { class: "label" }, "Picture", h("span", { class: "req" }, " *")), newPhoto.element, h("span", { class: "hint" }, "A screenshot of the CAD is fine.")),
-          h("button", { type: "button", class: "button button-quiet button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = false), drawPart()) }, "Pick an existing part instead"),
+          field("Name", newName, { required: true }),
+          h("div", { class: "field" }, h("span", { class: "label" }, "Picture"), newPhoto.element),
+          h("button", { type: "button", class: "button button-quiet button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = false), drawPart()) }, "Pick a part we have"),
         ),
       );
       return;
@@ -252,9 +265,9 @@ export function openFabRequest({ part = null } = {}) {
             fieldsSlot.replaceChildren(fields.grid);
             drawPart();
           },
-          { placeholder: "Which part? Search by name" },
+          { placeholder: "Which part?" },
         ),
-        h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = true), drawPart()) }, icon("plus"), "It's a new custom part"),
+        h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = true), drawPart()) }, icon("plus"), "It's a new part"),
       ),
     );
   }
@@ -266,7 +279,7 @@ export function openFabRequest({ part = null } = {}) {
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: "Add to the queue",
+        label: "Add it",
         primary: true,
         run: async (m) => {
           try {
@@ -274,9 +287,8 @@ export function openFabRequest({ part = null } = {}) {
             const changes = [];
             let partId = chosen?.PartID;
             if (!partId) {
-              if (!makingNew) throw new Error("Choose a part, or describe a new one.");
+              if (!makingNew) throw new Error("Pick a part first.");
               if (!newName.value.trim()) throw new Error("Give the new part a name.");
-              if (!newPhoto.value) throw new Error("Add a picture of the new part. A CAD screenshot is fine.");
               partId = newId();
               const photo = await photoToLink(newPhoto.value, newName.value);
               changes.push({
@@ -289,7 +301,7 @@ export function openFabRequest({ part = null } = {}) {
             changes.push({ tab: "Fab Queue", action: "add", values: { FabID: newId(), PartID: partId, ...values } });
             await save(changes);
             m.close();
-            toast("Added to the fab queue.", { action: { label: "Open queue", run: () => (location.hash = "#/fab") } });
+            toast("Added to the fab queue.");
             refresh();
           } catch (error) {
             toast(error.message, { error: true });
@@ -302,10 +314,10 @@ export function openFabRequest({ part = null } = {}) {
 
 function editRequest(row) {
   const part = partOrMissing(row.PartID);
-  const fields = requestFields(row, part);
+  const fields = requestFields(row, part, { showAll: true });
   const status = select(list("Fab status"), row.Status || "");
   openModal({
-    title: `Edit request: ${part.Name}`,
+    title: part.Name,
     content: h("div", { class: "stack" }, field("Status", status), fields.grid),
     actions: [
       { label: "Cancel", run: (m) => m.close() },

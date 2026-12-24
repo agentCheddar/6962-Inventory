@@ -36,11 +36,10 @@ export default function packPage(main) {
 
   main.append(
     pageBand({
-      eyebrow: "Events",
       title: "Pack lists",
-      lede: "What to bring to each event, where it is now, and where it goes in the pit cases.",
       actions: [
-        h("a", { class: "button button-ghost", href: "#/pack/kit" }, icon("list"), "Pit kit"),
+        // Members add the kit to an event from the event's own page.
+        can("Pit Kit") ? h("a", { class: "button button-ghost", href: "#/pack/kit" }, icon("list"), "Pit kit") : null,
         can("Events") ? h("button", { type: "button", class: "button button-primary", onclick: newEvent }, icon("plus"), "New event") : null,
       ],
     }),
@@ -65,7 +64,7 @@ export default function packPage(main) {
               );
             }),
           )
-        : h("div", { class: "empty" }, h("strong", {}, "No events yet"), can("Events") ? "Add the next competition with “New event”." : "A lead or mentor can add one."),
+        : h("div", { class: "empty" }, h("strong", {}, "No events yet"), can("Events") ? "" : "A lead or mentor can add one."),
     ),
   );
 }
@@ -143,7 +142,7 @@ export function eventPage(main, { params: [name] }) {
       title: event.Event,
       actions: [
         editable && kitToAdd.length ? h("button", { type: "button", class: "button button-ghost", onclick: () => addKit(event, kitToAdd) }, icon("list"), `Add the pit kit (${kitToAdd.length})`) : null,
-        editable ? h("button", { type: "button", class: "button button-primary", onclick: () => addItem(event) }, icon("plus"), "Add an item") : null,
+        editable ? h("button", { type: "button", class: "button button-primary", onclick: () => addItem(event) }, icon("plus"), "Add a part") : null,
       ],
       children: h(
         "div",
@@ -158,7 +157,7 @@ export function eventPage(main, { params: [name] }) {
   main.append(body);
 
   if (!items.length) {
-    body.append(h("div", { class: "empty" }, h("strong", {}, "Nothing on this list yet"), kitToAdd.length ? "Start with the pit kit, then add anything special for this event." : "Add what this event needs."));
+    body.append(h("div", { class: "empty" }, h("strong", {}, "Nothing on this list yet"), kitToAdd.length && editable ? "Start with the pit kit." : ""));
     return;
   }
 
@@ -171,7 +170,7 @@ export function eventPage(main, { params: [name] }) {
         "div",
         { class: "chip-row", role: "group", "aria-label": "Group by" },
         chip("By pit case", groupBy === "case", () => ((groupBy = "case"), refresh())),
-        chip("By where it is now", groupBy === "storeroom", () => ((groupBy = "storeroom"), refresh())),
+        chip("By where it is", groupBy === "storeroom", () => ((groupBy = "storeroom"), refresh())),
       ),
       chip("Hide packed", hidePacked, () => ((hidePacked = !hidePacked), refresh())),
     ),
@@ -192,12 +191,12 @@ export function eventPage(main, { params: [name] }) {
       h(
         "section",
         { class: "pack-group" },
-        h("h3", {}, key ? groupTitle(key) : groupBy === "case" ? "Unassigned" : "No location", h("span", { class: "small muted" }, plural(groupItems.length, "item"))),
+        h("h3", {}, key ? groupTitle(key) : groupBy === "case" ? "No pit case yet" : "No location", h("span", { class: "small muted" }, plural(groupItems.length, "item"))),
         groupItems.map((item) => packRow(item, { editable, afterEvent })),
       ),
     );
   }
-  if (!shown.length) body.append(h("div", { class: "empty" }, h("strong", {}, "Everything is packed"), "Nice work."));
+  if (!shown.length) body.append(h("div", { class: "empty" }, h("strong", {}, "Everything is packed!")));
 }
 
 /**
@@ -259,16 +258,14 @@ function packRow(item, { editable, afterEvent }) {
       "div",
       { class: "pack-meta" },
       h("a", { class: "pack-name", href: `#/part/${item.PartID}` }, part.Name, item.Quantity && !isLevel ? ` ×${item.Quantity}` : ""),
-      h("span", {}, h("b", {}, "Take from "), places.length ? places.map((s) => locationTitle(locationPath(s.LocationID).at(-1))).join(", ") : "not in a location"),
-      h("span", {}, h("b", {}, "Pack into "), item["Pack into"] ? groupTitle(item["Pack into"]).split(" › ").slice(-2).join(" › ") : "not decided"),
-      item["From pit kit"] === "Yes" ? h("span", {}, "From the pit kit") : null,
-      item.Packed === "Yes" && item["Packed by"] ? h("span", {}, `Packed by ${item["Packed by"]}`) : null,
+      h("span", {}, h("b", {}, "Take from "), places.length ? places.map((s) => locationTitle(locationPath(s.LocationID).at(-1))).join(", ") : "no location yet"),
+      item["Pack into"] ? h("span", {}, h("b", {}, "Pack into "), groupTitle(item["Pack into"]).split(" › ").slice(-2).join(" › ")) : null,
     ),
     h(
       "div",
       { class: "button-row" },
       toggle("Packed", "Packed"),
-      afterEvent ? toggle("Returned", "Back") : null,
+      afterEvent ? toggle("Returned", "Put back") : null,
       editable ? h("button", { type: "button", class: "icon-button", "aria-label": "Edit", title: "Edit", onclick: () => editItem(item) }, icon("edit")) : null,
     ),
   );
@@ -277,7 +274,7 @@ function packRow(item, { editable, afterEvent }) {
 function addItem(event) {
   let chosen = null;
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "No place yet" });
   const slot = h("div");
   const draw = () => {
     slot.replaceChildren(
@@ -289,14 +286,14 @@ function addItem(event) {
   draw();
   openModal({
     title: `Add to ${event.Event}`,
-    content: h("div", { class: "stack" }, slot, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
+    content: h("div", { class: "stack" }, slot, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
         label: "Add",
         primary: true,
         run: async (m) => {
-          if (!chosen) return toast("Choose a part first.", { error: true });
+          if (!chosen) return toast("Pick a part first.", { error: true });
           if (packItems(event.Event).some((i) => i.PartID === chosen.PartID)) return toast("It's already on this list.", { error: true });
           try {
             await save([{ tab: "Pack List", action: "add", values: { PackID: newId(), Event: event.Event, PartID: chosen.PartID, Quantity: Math.max(1, Number(qty.value) || 1), "Pack into": into.value } }]);
@@ -312,7 +309,7 @@ function addItem(event) {
 }
 
 async function addKit(event, kit) {
-  if (!(await confirmDialog("Add the pit kit?", `Adds ${plural(kit.length, "item")} that go to every event. Anything already on this list is skipped.`, "Add them"))) return;
+  if (!(await confirmDialog("Add the pit kit?", `${plural(kit.length, "part")} that go to every event.`, "Add them"))) return;
   try {
     await save(kit.map((k) => ({ tab: "Pack List", action: "add", values: { PackID: newId(), Event: event.Event, PartID: k.PartID, Quantity: k.Quantity || 1, "Pack into": k["Pack into"], "From pit kit": "Yes" } })));
     toast(`Added ${plural(kit.length, "item")} from the pit kit.`);
@@ -325,11 +322,11 @@ async function addKit(event, kit) {
 function editItem(item) {
   const part = partOrMissing(item.PartID);
   const qty = h("input", { type: "number", min: "1", value: String(item.Quantity || 1), inputmode: "numeric" });
-  const into = locationChooser({ value: item["Pack into"], title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ value: item["Pack into"], title: "Pack into", roots: pitCaseIds(), emptyText: "No place yet" });
   const notes = h("textarea", { rows: "2" }, item.Notes || "");
   openModal({
     title: part.Name,
-    content: h("div", { class: "stack" }, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el), field("Notes", notes)),
+    content: h("div", { class: "stack" }, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el), field("Notes", notes)),
     actions: [
       {
         label: "Remove from list",
@@ -370,10 +367,9 @@ export function pitKitPage(main) {
   main.append(
     pageBand({
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/pack" }, "Pack lists"))),
-      eyebrow: "Every event",
       title: "Pit kit",
-      lede: "The things that go to every competition. Each event's pack list can copy these in with one tap.",
-      actions: editable ? [h("button", { type: "button", class: "button button-primary", onclick: addKitItem }, icon("plus"), "Add to the kit")] : null,
+      lede: "What goes to every event.",
+      actions: editable ? [h("button", { type: "button", class: "button button-primary", onclick: addKitItem }, icon("plus"), "Add a part")] : null,
     }),
     h(
       "div",
@@ -392,7 +388,7 @@ export function pitKitPage(main) {
                   "div",
                   { class: "pack-meta" },
                   h("a", { class: "pack-name", href: `#/part/${k.PartID}` }, part.Name, k.Quantity ? ` ×${k.Quantity}` : ""),
-                  h("span", {}, h("b", {}, "Pack into "), k["Pack into"] ? locationCrumbs(k["Pack into"], { link: false }) : "not decided"),
+                  h("span", {}, h("b", {}, "Pack into "), k["Pack into"] ? locationCrumbs(k["Pack into"], { link: false }) : "no place yet"),
                 ),
                 editable
                   ? h(
@@ -417,7 +413,7 @@ export function pitKitPage(main) {
               );
             }),
           )
-        : h("div", { class: "empty" }, h("strong", {}, "The pit kit is empty"), "Add the batteries, tools and spares that go to every event."),
+        : h("div", { class: "empty" }, h("strong", {}, "The pit kit is empty")),
     ),
   );
 }
@@ -425,7 +421,7 @@ export function pitKitPage(main) {
 function addKitItem() {
   let chosen = null;
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "No place yet" });
   const slot = h("div");
   const draw = () =>
     slot.replaceChildren(
@@ -436,14 +432,14 @@ function addKitItem() {
   draw();
   openModal({
     title: "Add to the pit kit",
-    content: h("div", { class: "stack" }, slot, field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
+    content: h("div", { class: "stack" }, slot, field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
         label: "Add",
         primary: true,
         run: async (m) => {
-          if (!chosen) return toast("Choose a part first.", { error: true });
+          if (!chosen) return toast("Pick a part first.", { error: true });
           if (pitKit().some((k) => k.PartID === chosen.PartID)) return toast("It's already in the kit.", { error: true });
           try {
             await save([{ tab: "Pit Kit", action: "add", values: { PartID: chosen.PartID, Quantity: Math.max(1, Number(qty.value) || 1), "Pack into": into.value } }]);

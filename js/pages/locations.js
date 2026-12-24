@@ -1,10 +1,10 @@
 /**
  * The storeroom map and pit cases, with what's in the selected spot beside
  * it. #/locations/<id>?part=<id> opens at a location with a part's places
- * starred, which is how "Show on map" works.
+ * starred.
  */
 import { h, icon, field, select, openModal, toast, plural, confirmDialog } from "../ui.js";
-import { locationCrumbs, pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
+import { pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
 import {
   can,
   childView,
@@ -51,8 +51,8 @@ export default function locationsPage(main, { params: [id], query }) {
 
   main.append(
     pageBand({
-      title: part ? part.Name : "Storeroom and pit cases",
-      actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back to the part")] : null,
+      title: part ? part.Name : "Map",
+      actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back")] : null,
     }),
     h("div", { class: "shell-wide page" }, h("div", { class: "locations-layout" }, h("div", {}, map.el), panel)),
   );
@@ -63,22 +63,23 @@ export default function locationsPage(main, { params: [id], query }) {
       panel.replaceChildren(h("div", { class: "empty" }, "Tap a place on the map."));
       return;
     }
+    // Everything here, including in the bins and shelves inside it.
     const direct = stockAt(loc.LocationID);
-    const inside = stockWithin(loc.LocationID).filter((s) => s.LocationID !== loc.LocationID);
-    const kidCount = childrenOf(loc.LocationID).length;
+    const here = [...direct, ...stockWithin(loc.LocationID).filter((s) => s.LocationID !== loc.LocationID)];
+    const partsBox = h("div");
+    const FIRST = 12;
+    const drawList = (all) =>
+      partsBox.replaceChildren(
+        stockList(all ? here : here.slice(0, FIRST), loc.LocationID),
+        all || here.length <= FIRST ? "" : h("button", { type: "button", class: "button button-ghost button-small", style: { "margin-top": "12px" }, onclick: () => drawList(true) }, `Show all ${here.length}`),
+      );
+    drawList(false);
 
     panel.replaceChildren(
       h(
         "section",
         { class: "card" },
-        locationCrumbs(loc.LocationID, { onClick: null }),
-        h("h2", { style: { "margin-bottom": "6px" } }, locationTitle(loc)),
-        h(
-          "div",
-          { class: "chip-row" },
-          loc.Kind ? h("span", { class: "chip chip-tint" }, loc.Kind) : null,
-          loc.Nickname ? h("span", { class: "chip" }, `“${loc.Nickname}”`) : null,
-        ),
+        h("h2", { style: { margin: 0 } }, locationTitle(loc), loc.Nickname ? h("span", { class: "muted" }, ` · ${loc.Nickname}`) : null),
         loc.Notes ? h("p", { class: "small muted", style: { margin: "10px 0 0" } }, loc.Notes) : null,
         h(
           "div",
@@ -91,14 +92,14 @@ export default function locationsPage(main, { params: [id], query }) {
       h(
         "section",
         { class: "card" },
-        h("h3", {}, direct.length ? `In ${locationTitle(loc)}` : kidCount ? "Nothing loose here" : "Empty"),
-        direct.length ? stockList(direct) : h("p", { class: "small muted", style: { margin: 0 } }, kidCount ? `It holds ${plural(kidCount, "spot")}; tap one on the map.` : "No parts are listed here yet."),
-        inside.length ? h("details", { style: { "margin-top": "12px" } }, h("summary", { style: { cursor: "pointer" } }, `${plural(inside.length, "more part")} inside it`), stockList(inside, true)) : null,
+        h("h3", {}, here.length ? plural(here.length, "part") : "Empty"),
+        here.length ? partsBox : null,
       ),
     );
   }
 
-  function stockList(rows, withPlace = false) {
+  /** The parts, each with the bin it's in when that isn't `placeId` itself. */
+  function stockList(rows, placeId) {
     return h(
       "ul",
       { class: "list" },
@@ -112,7 +113,7 @@ export default function locationsPage(main, { params: [id], query }) {
             "a",
             { class: "list-item", href: `#/part/${row.PartID}` },
             partPhoto(p, "thumb"),
-            h("span", { class: "grow" }, h("span", { class: "title" }, p.Name), withPlace ? h("span", { class: "small muted" }, locationTitle(getLocation(row.LocationID))) : null),
+            h("span", { class: "grow" }, h("span", { class: "title" }, p.Name), row.LocationID !== placeId ? h("span", { class: "small muted" }, locationTitle(getLocation(row.LocationID))) : null),
             amount,
           ),
         );
@@ -132,7 +133,7 @@ async function moveLocation(loc) {
   const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move it here" });
   if (!to || to === loc.Parent) return;
   if (to === loc.LocationID || isInside(to, loc.LocationID)) {
-    toast("It can't go inside itself. Pick a place outside it.", { error: true });
+    toast("It can't go inside itself.", { error: true });
     return;
   }
   const target = getLocation(to);
@@ -189,11 +190,12 @@ function editLocation(loc) {
       field("Name", inputs.Name, { required: true }),
       field("Label", inputs.Label, { hint: "Printed on it, like SB-30" }),
       field("Nickname", inputs.Nickname),
-      field("Kind", inputs.Kind),
-      field("Inside view", inputs["Child view"], { hint: "Blank picks from the kind" }),
-      isPlan ? field("Room width (squares)", inputs["Layout W"], { hint: "Across the map. 9 wide by 16 long is a tall room." }) : null,
-      isPlan ? field("Room length (squares)", inputs["Layout H"], { hint: "Down the map" }) : null,
       field("Notes", inputs.Notes, { wide: true }),
+      h("details", { class: "field-wide" }, h("summary", { class: "small" }, "More"), h("div", { class: "form-grid", style: { "margin-top": "12px" } },
+      field("Kind", inputs.Kind),
+      field("How the map draws it", inputs["Child view"], { hint: "Blank picks for you" }),
+      isPlan ? field("Room width (squares)", inputs["Layout W"]) : null,
+      isPlan ? field("Room length (squares)", inputs["Layout H"]) : null,
       h(
         "button",
         {
@@ -202,17 +204,17 @@ function editLocation(loc) {
           style: { "justify-self": "start" },
           onclick: async () => {
             if (stockWithin(loc.LocationID).length) {
-              toast("Move the parts out first. Archiving a place with parts in it would hide them.", { error: true });
+              toast("Move the parts out first.", { error: true });
               return;
             }
-            if (!(await confirmDialog("Archive this location?", "It disappears from the map. Its row stays on the sheet, so its QR label still works.", "Archive"))) return;
+            if (!(await confirmDialog("Hide this place?", "It won't show on the map. A mentor can bring it back on the sheet.", "Hide it"))) return;
             await save([{ tab: "Locations", action: "update", id: loc.LocationID, values: { Archived: "Yes" } }]);
             modal.close();
             location.hash = `#/locations/${loc.Parent || ""}`;
           },
         },
         icon("archive"),
-        "Archive",
+        "Hide it",
       ),
       h(
         "button",
@@ -225,7 +227,7 @@ function editLocation(loc) {
             // would leave them pointing at nothing. The server checks too.
             const inside = childrenOf(loc.LocationID).length;
             if (inside) {
-              toast(`Empty it first: ${plural(inside, "location")} inside. Delete or move ${inside === 1 ? "it" : "them"}, then try again.`, { error: true });
+              toast(`Empty it first. It has ${plural(inside, "place")} inside.`, { error: true });
               return;
             }
             if (stockWithin(loc.LocationID).length) {
@@ -234,7 +236,7 @@ function editLocation(loc) {
             }
             const ok = await confirmDialog(
               `Delete ${locationTitle(loc)}?`,
-              "This removes the location from the sheet for good, and its QR label stops working. This can't be undone. To only hide it, use Archive instead.",
+              "This can't be undone.",
               "Delete for good",
               { danger: true },
             );
@@ -250,8 +252,8 @@ function editLocation(loc) {
           },
         },
         icon("trash"),
-        "Delete",
-      ),
+        "Delete it",
+      ))),
     ),
     actions: [
       { label: "Cancel", run: (m) => m.close() },

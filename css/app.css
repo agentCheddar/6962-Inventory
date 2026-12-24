@@ -1023,47 +1023,21 @@ button.chip[aria-pressed="true"] {
   color: var(--heading);
 }
 
-/* Quick actions on the home page. */
-.quick {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-top: 20px;
+/* A line to tap for things most people don't need ("More details"). */
+summary {
+  padding: 8px 0;
+  cursor: pointer;
 }
 
-.quick a {
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--text);
-  font-family: var(--font-display-stack);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+/* A list that is its own card: keep the rows off the card's edges. */
+.list.card {
+  padding: 4px 16px;
 }
 
-.quick a:hover {
-  border-color: var(--line-strong);
-  background: var(--card-raised);
-  transform: translateY(-2px);
-}
-
-.quick a svg {
-  width: 24px;
-  height: 24px;
-  color: var(--accent-mark);
-}
-
-.quick a.quick-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.quick a.quick-primary svg {
-  color: var(--accent-ink);
+/* "Remove this part", under the part page's buttons. */
+.part-remove {
+  margin-top: 10px;
+  color: var(--text-soft);
 }
 
 /* A compact list of links with a thumbnail. */
@@ -1573,6 +1547,11 @@ a.list-item:hover {
   background: var(--card);
 }
 
+/* Spots that fill in later (what a lookup found) take no room while empty. */
+.form-section > :empty {
+  display: none;
+}
+
 .form-section > h2 {
   display: flex;
   align-items: center;
@@ -1676,41 +1655,6 @@ select[aria-invalid="true"] {
   min-width: 0;
 }
 
-.number-lookup {
-  flex-wrap: wrap;
-}
-
-.number-lookup > select {
-  flex: 0 1 9.5em;
-  min-width: 0;
-}
-
-.number-lookup > input {
-  min-width: 8em;
-}
-
-/* On a phone the store gets its own line, so the number has room. */
-@media (max-width: 520px) {
-  .number-lookup > select {
-    flex-basis: 100%;
-  }
-}
-
-.or-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-soft);
-  font-size: 0.85rem;
-}
-
-.or-line::before,
-.or-line::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--line);
-}
-
 .notice {
   display: flex;
   align-items: flex-start;
@@ -1762,27 +1706,19 @@ select[aria-invalid="true"] {
   align-items: center;
 }
 
-.photo-preview {
-  display: grid;
-  place-items: center;
-  width: 160px;
-  height: 160px;
-  overflow: hidden;
-  border: 2px dashed var(--line-strong);
-  border-radius: var(--radius);
-  background: #fff;
-  color: var(--text-faint);
-  text-align: center;
-  font-size: var(--step--1);
-}
-
-.photo-preview[data-has-photo] {
-  border-style: solid;
-  border-color: var(--line);
+/* No photo yet: just the buttons. */
+.photo-field:has(> .photo-preview[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Drag the photo to move it, without the page scrolling along. */
-.photo-preview[data-has-photo] {
+.photo-preview {
+  width: 160px;
+  height: 160px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1816,11 +1752,6 @@ select[aria-invalid="true"] {
 .photo-zoom input {
   width: 100%;
   accent-color: var(--brand-light-blue);
-}
-
-.photo-preview svg {
-  width: 32px;
-  height: 32px;
 }
 
 @media (max-width: 520px) {

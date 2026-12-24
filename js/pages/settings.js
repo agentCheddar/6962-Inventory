@@ -26,7 +26,7 @@ const percent = (n) => `${Math.round(n * 100)}%`;
 export default function settingsPage(main) {
   const sizes = getTextSizes();
 
-  const rows = TEXT_KINDS.map(({ id, label, hint }) => {
+  const rows = TEXT_KINDS.map(({ id, label }) => {
     const value = h("output", { class: "settings-value" }, percent(sizes[id]));
     const slider = h("input", {
       type: "range",
@@ -44,7 +44,7 @@ export default function settingsPage(main) {
     const row = h(
       "div",
       { class: "settings-row" },
-      h("div", { class: "settings-row-head" }, h("div", {}, h("strong", {}, label), h("span", { class: "small muted" }, hint)), value),
+      h("div", { class: "settings-row-head" }, h("strong", {}, label), value),
       slider,
       h("div", { class: "settings-sample" }, sample(id)),
     );
@@ -70,11 +70,12 @@ export default function settingsPage(main) {
   );
 
   main.append(
-    pageBand({ eyebrow: "This device", title: "Settings", lede: "Text sizes are saved on this phone or computer only." }),
+    pageBand({ title: "Text size" }),
     h(
       "div",
       { class: "shell page", style: { "max-width": "720px" } },
-      h("section", { class: "card stack" }, h("h2", {}, "Text size"), ...rows, h("div", { class: "button-row" }, reset)),
+      // "All text" is all most people need; the others are there if they want them.
+      h("section", { class: "card stack" }, rows[0], h("details", {}, h("summary", { class: "small" }, "More sizes"), h("div", { class: "stack" }, rows.slice(1))), h("div", { class: "button-row" }, reset)),
     ),
   );
 }

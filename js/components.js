@@ -2,14 +2,16 @@
  * Pieces shared by several pages: the dark page band, part photos and cards,
  * location breadcrumbs, the quantity stepper and the photo picker.
  */
-import { h, icon } from "./ui.js";
+import { collator, h, icon } from "./ui.js";
 import {
   LEVELS,
+  allLocations,
   allParts,
   getLocation,
   getPart,
   isLow,
   locationPath,
+  locationPathText,
   locationShort,
   locationTitle,
   matches,
@@ -74,7 +76,7 @@ export function safeLink(value) {
 }
 
 /** How much there is, as a number or a level chip. */
-/** The part's count (or level) with Low/Out. totalLabel adds "Total count"
+/** The part's count (or level) with Low/Out. totalLabel adds "Total"
  *  in front, for the part page, where it sits beside the list of places. */
 export function stockBadge(part, { totalLabel = false } = {}) {
   const summary = stockSummary(part);
@@ -85,7 +87,7 @@ export function stockBadge(part, { totalLabel = false } = {}) {
   return h(
     "span",
     { class: "chip-row", style: { "align-items": "center" } },
-    totalLabel ? h("span", { class: "small muted" }, "Total count") : null,
+    totalLabel ? h("span", { class: "small muted" }, "Total") : null,
     h("span", { class: "qty" }, String(summary.total)),
     isLow(part) ? h("span", { class: summary.total === 0 ? "chip chip-out" : "chip chip-fill" }, summary.total === 0 ? "Out" : "Low") : null,
   );
@@ -99,7 +101,7 @@ export function levelChip(level) {
 /** Where a part is, in a few words: "Rack-B › SB-30 Hex Hubs", "+2 more". */
 export function whereText(part) {
   const rows = stockFor(part.PartID);
-  if (!rows.length) return "Not in a location yet";
+  if (!rows.length) return "No location yet";
   const first = locationPath(rows[0].LocationID);
   const short = first
     .slice(1)
@@ -113,7 +115,8 @@ export function partCard(part) {
   return h(
     "a",
     { class: "part-card", href: `#/part/${part.PartID}` },
-    h("div", { class: "part-card-photo" }, partPhoto(part), part.Type ? h("span", { class: "chip" }, part.Type) : null),
+    // The type only where there's no photo to show what it is.
+    h("div", { class: "part-card-photo" }, partPhoto(part), part.Type && !safeImage(part.Photo) ? h("span", { class: "chip" }, part.Type) : null),
     h(
       "div",
       { class: "part-card-body" },
@@ -137,6 +140,48 @@ export function partListItem(part, detail = "", right = null) {
       right,
     ),
   );
+}
+
+/**
+ * Places whose name, label or nickname match a search, as a list of links to
+ * the map. Null when none do. They're shown after the matching parts.
+ */
+export function placeResults(query) {
+  const q = query.trim();
+  if (!q) return null;
+  const found = allLocations()
+    .filter((l) => matches([l.LocationID, l.Name, l.Label, l.Nickname, l.Kind].filter(Boolean).join(" ").toLowerCase(), q))
+    .sort((a, b) => collator.compare(locationTitle(a), locationTitle(b)));
+  if (!found.length) return null;
+  return h(
+    "section",
+    { style: { "margin-top": "28px" } },
+    h("h2", { class: "h3" }, "Places"),
+    h(
+      "ul",
+      { class: "list card" },
+      found.slice(0, 30).map((loc) =>
+        h(
+          "li",
+          {},
+          h(
+            "a",
+            { class: "list-item", href: `#/locations/${loc.LocationID}` },
+            icon("map"),
+            h("span", { class: "grow" }, h("span", { class: "title" }, locationTitle(loc)), h("span", { class: "small muted" }, locationPathText(loc.LocationID))),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * Put the typing cursor in a box when a page opens, on computers only. On a
+ * phone that would pop the keyboard up over half the page.
+ */
+export function focusOnComputer(input) {
+  if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
 }
 
 /**
@@ -220,7 +265,7 @@ export function amountControl(part, stockRow, onChange) {
 /**
  * Find a part by typing. Shows the best matches; calls onPick(part).
  */
-export function partFinder(onPick, { placeholder = "Search parts by name, number or bin", filter = null } = {}) {
+export function partFinder(onPick, { placeholder = "Search parts", filter = null } = {}) {
   const results = h("ul", { class: "list" });
   const input = h("input", { type: "search", placeholder, autocomplete: "off", "aria-label": "Search parts" });
   const draw = () => {
@@ -244,7 +289,7 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
         ),
       ),
     );
-    if (query && !found.length) results.replaceChildren(h("li", { class: "muted small", style: { padding: "10px 2px" } }, "No parts match."));
+    if (query && !found.length) results.replaceChildren(h("li", { class: "muted small", style: { padding: "10px 2px" } }, "No parts found."));
   };
   input.addEventListener("input", draw);
   const wrap = h("div", { class: "stack", style: { gap: "8px" } }, h("div", { class: "search" }, icon("search"), input), results);
@@ -254,11 +299,10 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
 
 /**
  * The photo picker. `value` is the current photo: a link or a data: URL.
- * A form that needs a photo (a fab request) checks `.value` before saving;
- * pass `required: false` where a photo is optional (parts).
+ * A photo is always optional.
  *
- * Besides taking or choosing a photo, there's a box to paste a link to one
- * (any https:// image address).
+ * Besides taking or choosing a photo, "Use a link" opens a box to paste the
+ * address of one (any https:// image address).
  *
  * `findStorePhoto`, if given, adds a "Use the store photo" button. It is an
  * async function that reads the part's store page and returns the photo's
@@ -268,14 +312,14 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
  * changes that by hand, and `value` then carries the zoom at the end of the
  * link; see js/photo-zoom.js.
  */
-export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null, required = true } = {}) {
+export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null } = {}) {
   let { src: current, fit: handFit } = splitZoom(value); // handFit: null while the app picks the zoom
   let vendor = vendorPhoto;
   let shownFit = handFit; // what the preview shows now
   const preview = h("div", { class: "photo-preview" });
   const fileInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-label": "Take or choose a photo" });
   const status = h("span", { class: "hint" });
-  const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use the vendor photo");
+  const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use the store photo");
 
   // Reads the store page again and uses the photo it shows.
   const useStore = findStorePhoto
@@ -283,7 +327,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     : null;
   useStore?.addEventListener("click", async () => {
     useStore.disabled = true;
-    status.textContent = "Reading the store page…";
+    status.textContent = "Getting the photo…";
     try {
       const found = safeImage(await findStorePhoto());
       if (!found) throw new Error("Couldn't find a photo on the store page.");
@@ -298,7 +342,8 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   });
 
   // Paste a link to a photo instead.
-  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "Or paste a photo link (https://…)", "aria-label": "Photo link", autocomplete: "off" });
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "Paste the photo's link", "aria-label": "Photo link", autocomplete: "off", hidden: true });
+  const linkButton = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((linkInput.hidden = !linkInput.hidden), linkInput.focus()) }, "Use a link");
   const useLink = () => {
     const link = linkInput.value.trim();
     if (!link) return;
@@ -307,14 +352,15 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
       return;
     }
     linkInput.value = "";
+    linkInput.hidden = true;
     set(link);
   };
   linkInput.addEventListener("change", useLink);
   linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), useLink()));
   linkInput.addEventListener("paste", () => setTimeout(useLink, 0));
 
-  // Take the photo off (only where a photo is optional).
-  const remove = required ? null : h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set("") }, "No photo");
+  const remove = h("button", { type: "button", class: "button button-quiet button-small", onclick: () => set("") }, "Remove");
+  const takeText = h("span", {}, "Add a photo");
 
   /* Zoom: the slider, and dragging the photo to move it. */
   const zoomSlider = h("input", { type: "range", min: String(ZOOM_MIN), max: String(ZOOM_MAX), step: "0.01", "aria-label": "Photo zoom" });
@@ -363,15 +409,16 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
 
   function draw() {
     const src = safeImage(current);
-    preview.toggleAttribute("data-has-photo", Boolean(src));
-    preview.replaceChildren(src ? zoomedPhoto(joinZoom(src, handFit), { alt: "The part's photo" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
+    preview.hidden = !src; // no big empty box
+    preview.replaceChildren(src ? zoomedPhoto(joinZoom(src, handFit), { alt: "The part's photo" }) : "");
     zoomRow.hidden = !src;
     shownFit = null;
     if (handFit) showFit(handFit);
     else if (src) findPart(src).then((found) => current === src && !handFit && showFit(found));
     useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
-    if (remove) remove.hidden = !src;
-    status.textContent = !src ? (required ? "A photo is needed. A vendor photo is fine." : "No photo yet. That's fine; you can add one later.") : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
+    remove.hidden = !src;
+    takeText.textContent = src ? "Change photo" : "Add a photo";
+    status.textContent = "";
   }
 
   function set(next) {
@@ -388,7 +435,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     const file = fileInput.files?.[0];
     fileInput.value = "";
     if (!file) return;
-    status.textContent = "Shrinking the photo…";
+    status.textContent = "One moment…";
     try {
       set(await shrinkPhoto(file));
     } catch (error) {
@@ -407,9 +454,10 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
       h(
         "div",
         { class: "button-row" },
-        h("label", { class: "button button-primary button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && fileInput.click() }, icon("camera"), "Take or choose a photo", fileInput),
+        h("label", { class: "button button-primary button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && fileInput.click() }, icon("camera"), takeText, fileInput),
         useVendor,
         useStore,
+        linkButton,
         remove,
       ),
       zoomRow,

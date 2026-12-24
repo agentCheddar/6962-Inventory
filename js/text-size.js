@@ -12,10 +12,10 @@ const KEY = "inventory-text-sizes";
 
 /** The kinds of text, in the order the Settings page lists them. */
 export const TEXT_KINDS = [
-  { id: "all", label: "All text", hint: "Everything in the app. The ones below change on top of this." },
-  { id: "titles", label: "Titles", hint: "Page titles and section headings." },
-  { id: "small", label: "Small text", hint: "Field labels, hints, dates and counts." },
-  { id: "map", label: "Map labels", hint: "Racks, shelves and bins on the map." },
+  { id: "all", label: "All text" },
+  { id: "titles", label: "Titles" },
+  { id: "small", label: "Small text" },
+  { id: "map", label: "Map labels" },
 ];
 
 export const SIZE_MIN = 0.8;

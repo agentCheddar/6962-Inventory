@@ -102,7 +102,8 @@ python3 dev-server.py
 ```
 
 Open <http://localhost:8962>, type the passcode, pick your name, and add a
-test part. Check that it appears on the sheet, then archive it.
+test part. Check that it appears on the sheet, then hide it
+("Remove this part" on its page).
 
 (`?backend=local` at the end of the address switches back to the sample data
 for that browser tab; `?backend=sheet` switches to the sheet. The sample
@@ -145,7 +146,7 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "… has been turned off on the Users tab" | Set Active to `Yes` on their row. |
 | "Photos need a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
-| A vendor link says the store is "turning away automatic lookups" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
+| A vendor link says the store "isn't answering right now" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |
 | Anything else | In the Apps Script editor, **Executions** (left sidebar) shows each request and any error. |
 

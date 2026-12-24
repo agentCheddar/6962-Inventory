@@ -27,12 +27,11 @@ export default function usersPage(main) {
 
   main.append(
     pageBand({
-      eyebrow: "Access",
       title: "Users",
       lede:
         SIGN_IN === "passcode"
-          ? "Everyone with the team passcode picks their name from this list, and their role sets what they can change. Turning someone off keeps their history."
-          : "Only the people on this list can sign in. Turning someone off keeps their history.",
+          ? "People pick their name from this list when they sign in."
+          : "Only people on this list can sign in.",
       actions: [h("button", { type: "button", class: "button button-primary", onclick: () => addUser(roles) }, icon("plus"), "Add someone")],
     }),
     h(
@@ -47,8 +46,7 @@ export default function usersPage(main) {
           {},
           ...(SIGN_IN === "passcode"
             ? [
-                h("strong", {}, "Roles are on trust: "),
-                "anyone with the passcode can pick any name. To lock people out, change TEAM_PASSCODE in Apps Script (docs/setup.md). The Log tab records every change.",
+                "Anyone with the passcode can pick any name. To lock people out, change the passcode (docs/setup.md).",
               ]
             : [
                 h("strong", {}, "Student school accounts: "),
@@ -129,7 +127,7 @@ function addUser(roles) {
       field(SIGN_IN === "passcode" ? "Email" : "Google account email", email, {
         required: true,
         wide: true,
-        hint: SIGN_IN === "passcode" ? "Their school or personal email. It's the row's ID; nobody signs in with it." : "The address they sign in to Google with.",
+        hint: SIGN_IN === "passcode" ? "Only used to tell people apart." : "The address they sign in to Google with.",
       }),
       field("Name", name),
       field("Role", role),

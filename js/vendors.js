@@ -79,7 +79,7 @@ export async function lookupVendor(rawLink) {
   const vendor = vendorFromHost(url.hostname);
 
   if (/(^|\.)(mcmaster\.com|amazon\.com)$/i.test(url.hostname.replace(/^www\./, ""))) {
-    throw new Error(`${vendor} blocks automatic lookups. Fill in the name and number by hand, and take a photo.`);
+    throw new Error(`${vendor} doesn't let us look parts up. Type the name yourself and take a photo.`);
   }
 
   // 1. Shopify's JSON twin.
@@ -101,12 +101,12 @@ export async function lookupVendor(rawLink) {
   const page = await call("fetchPage", { url: link });
   if (page.status === 404) throw new Error(`${vendor} says that page doesn't exist. Check the link.`);
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${vendor} is turning away automatic lookups right now. Wait a minute and try again, or fill the part in by hand.`);
+    throw new Error(`${vendor} isn't answering right now. Wait a minute and try again, or fill it in yourself.`);
   }
-  if (page.status >= 400) throw new Error(`${vendor} answered with error ${page.status}. Try again, or fill the part in by hand.`);
+  if (page.status >= 400) throw new Error(`${vendor} answered with error ${page.status}. Try again, or fill it in yourself.`);
   const result = fromHtml(page.text, url, vendor);
   if (!result.name && !result.photo) {
-    throw new Error(`Couldn't find product details on that ${vendor} page. Fill the part in by hand.`);
+    throw new Error(`Couldn't find product details on that ${vendor} page. Fill it in yourself.`);
   }
   return result;
 }
@@ -133,6 +133,19 @@ export const PART_NUMBER_STORES = [
   { vendor: "SDS", origin: "https://www.swervedrivespecialties.com", search: "shopify", example: "" },
 ];
 
+/**
+ * What someone put in the "link or part number" box: a link, or a number and
+ * the store it's from. Most numbers start with the store's own letters
+ * (WCP-0354, am-4124, REV-21-2146); for others the store is "", and the form
+ * asks which one.
+ */
+export function readLinkOrNumber(raw) {
+  const text = String(raw || "").trim();
+  if (/:\/\//.test(text) || /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/|$)/i.test(text)) return { link: cleanLink(text) };
+  const store = [[/^wcp/i, "WCP"], [/^am-/i, "AndyMark"], [/^rev-/i, "REV"], [/^ttb-/i, "ThriftyBot"]].find(([start]) => start.test(text));
+  return { number: text, store: store ? store[1] : "" };
+}
+
 /** "706", "0706", "wcp0706" or "WCP-0706" → "WCP-0706". */
 function tidyWcp(number) {
   const m = /^(?:wcp)?[\s-]*(\d{1,4})((?:-\w+)*)$/i.exec(number.trim());
@@ -148,7 +161,7 @@ const sameNumber = (a, b) => String(a || "").replace(/\s+/g, "").toLowerCase() =
  */
 export async function lookupByNumber(vendorName, rawNumber) {
   const store = PART_NUMBER_STORES.find((s) => s.vendor === vendorName);
-  if (!store) throw new Error("Pick a store from the list.");
+  if (!store) throw new Error("Pick a store.");
   const typed = String(rawNumber || "").trim();
   if (!typed) throw new Error("Type the store's part number.");
   const number = store.tidy ? store.tidy(typed) : typed;
@@ -191,7 +204,7 @@ export async function lookupByNumber(vendorName, rawNumber) {
   search.searchParams.set("resources[limit]", "5");
   const page = await call("fetchPage", { url: search.toString() });
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${store.vendor} is turning away automatic lookups right now. Wait a minute, or paste the link instead.`);
+    throw new Error(`${store.vendor} isn't answering right now. Wait a minute, or paste the link instead.`);
   }
   let found = [];
   try {
@@ -243,7 +256,7 @@ async function findOnSharedPage(store, number) {
   search.searchParams.set("section", "product");
   const page = await call("fetchPage", { url: search.toString() });
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${store.vendor} is turning away automatic lookups right now. Wait a minute, or paste the link instead.`);
+    throw new Error(`${store.vendor} isn't answering right now. Wait a minute, or paste the link instead.`);
   }
   if (page.status >= 400) return null;
 

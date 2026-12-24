@@ -4,16 +4,14 @@
  * or delete them together.
  */
 import { h, icon, plural, collator, debounce, confirmDialog, toast } from "../ui.js";
-import { pageBand, partCard } from "../components.js";
+import { focusOnComputer, pageBand, partCard, placeResults } from "../components.js";
 import {
-  allLocations,
   allParts,
   allTypes,
   can,
   getLocation,
   getPart,
   isLow,
-  locationPathText,
   locationTitle,
   matches,
   partHaystack,
@@ -40,7 +38,7 @@ export default function partsPage(main, { query }) {
   let shown = []; // the parts the grid shows now, for "Select all"
 
   const groups = [...new Set(allTypes().map((t) => t.Group).filter(Boolean))];
-  const input = h("input", { type: "search", value: state.q, placeholder: "Name, number, spec or bin label", "aria-label": "Search parts", enterkeyhint: "search" });
+  const input = h("input", { type: "search", value: state.q, placeholder: "Search parts", "aria-label": "Search parts", enterkeyhint: "search" });
   const chips = h("div", { class: "chip-row", role: "group", "aria-label": "Filter" });
   const count = h("p", { class: "small muted", style: { margin: 0 } });
   const canSelect = can("Parts") || can("Stock");
@@ -51,20 +49,14 @@ export default function partsPage(main, { query }) {
   const more = h("div", { style: { "margin-top": "20px", "text-align": "center" } });
   // Places whose name, label or nickname match the search. They come after
   // all the parts, so a search for "SB-30" still shows the parts in it first.
-  const places = h("section", { style: { "margin-top": "28px" } });
+  const places = h("div");
 
   main.append(
-    pageBand({
-      title: "Parts",
-      actions: [
-        h("a", { class: "button button-ghost", href: "#/scan" }, icon("scan"), "Scan"),
-        h("a", { class: "button button-primary", href: "#/add" }, icon("plus"), "Add a part"),
-      ],
-    }),
+    pageBand({ title: "Parts" }),
     h(
       "div",
       { class: "shell-wide page" },
-      h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input), chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
+      h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input, h("a", { class: "search-action", href: "#/scan", "aria-label": "Scan a label", title: "Scan a label" }, icon("scan"))), chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
       grid,
       more,
       places,
@@ -88,10 +80,13 @@ export default function partsPage(main, { query }) {
         state.low = !state.low;
         draw();
       }),
-      chip("Archived", state.archived, () => {
-        state.archived = !state.archived;
-        draw();
-      }),
+      // Only once there's something hidden to find.
+      state.archived || allParts({ archived: true }).some((p) => p.Archived === "Yes")
+        ? chip("Hidden", state.archived, () => {
+            state.archived = !state.archived;
+            draw();
+          })
+        : "",
     );
   }
 
@@ -110,7 +105,7 @@ export default function partsPage(main, { query }) {
       .filter((p) => !state.q.trim() || matches(partHaystack(p), state.q))
       .sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
 
-    count.textContent = `${plural(found.length, "part")}${state.q.trim() ? ` matching “${state.q.trim()}”` : ""}`;
+    count.textContent = `${plural(found.length, "part")}`;
     shown = found.slice(0, state.limit);
     grid.replaceChildren(...shown.map(card));
     drawSelectBar();
@@ -120,12 +115,12 @@ export default function partsPage(main, { query }) {
           "div",
           { class: "empty", style: { "grid-column": "1 / -1" } },
           h("strong", {}, "No parts found"),
-          state.q.trim() ? "Try fewer words, or a bin label like SB-30. " : "",
+          state.q.trim() ? "Try fewer words. " : "",
           h("a", { href: `#/add` }, "Add a part"),
         ),
       );
     }
-    drawPlaces();
+    places.replaceChildren(placeResults(state.q) || "");
     more.replaceChildren(
       found.length > state.limit
         ? h("button", { type: "button", class: "button button-ghost", onclick: () => ((state.limit += PAGE_SIZE), draw()) }, `Show more (${found.length - state.limit} left)`)
@@ -244,7 +239,7 @@ export default function partsPage(main, { query }) {
     const names = parts.slice(0, 5).map((p) => p.Name || "Unnamed part").join(", ") + (parts.length > 5 ? `, and ${parts.length - 5} more` : "");
     const ok = await confirmDialog(
       `Delete ${plural(parts.length, "part")}?`,
-      `${names}. This removes them${rows.length ? ` and their ${plural(rows.length, "location")}` : ""} from the sheet for good, and their QR labels stop working. This can't be undone. To only hide a part, archive it from its own page instead.`,
+      `${names}. This can't be undone.`,
       "Delete for good",
       { danger: true },
     );
@@ -261,39 +256,6 @@ export default function partsPage(main, { query }) {
     }
   }
 
-  /** Locations matching the search, listed under the parts. */
-  function drawPlaces() {
-    const q = state.q.trim();
-    const found = q
-      ? allLocations().filter((l) => matches([l.LocationID, l.Name, l.Label, l.Nickname, l.Kind].filter(Boolean).join(" ").toLowerCase(), q))
-      : [];
-    if (!found.length) {
-      places.replaceChildren();
-      return;
-    }
-    found.sort((a, b) => collator.compare(locationTitle(a), locationTitle(b)));
-    places.replaceChildren(
-      h("h2", { class: "h3" }, `${plural(found.length, "location")} matching “${q}”`),
-      h(
-        "ul",
-        { class: "list card", style: { padding: "4px 0" } },
-        found.slice(0, 30).map((loc) =>
-          h(
-            "li",
-            {},
-            h(
-              "a",
-              { class: "list-item", href: `#/locations/${loc.LocationID}` },
-              icon("map"),
-              h("span", { class: "grow" }, h("span", { class: "title" }, locationTitle(loc)), h("span", { class: "small muted" }, locationPathText(loc.LocationID))),
-              loc.Kind ? h("span", { class: "chip" }, loc.Kind) : null,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   draw();
-  if (!state.q) input.focus({ preventScroll: true });
+  if (!state.q) focusOnComputer(input);
 }

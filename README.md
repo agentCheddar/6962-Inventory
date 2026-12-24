@@ -5,9 +5,9 @@ Google Sheet; this is the web app the team uses to search it, add parts, find
 where things are, run the fab queue and pack the pit cases.
 
 - **Find a part:** search by name, number, spec or bin label, or scan a label.
-- **Add a part:** paste the vendor link. The name, part number, price, photo,
-  type and specs fill themselves in. Tap where it lives on the storeroom map.
-- **Storeroom map:** a top-down plan of the room, then a front view of each rack
+- **Add a part:** paste the store link or part number. The name, part number, price, photo,
+  type and specs fill themselves in. Tap where it lives on the map.
+- **Map:** a top-down plan of the room, then a front view of each rack
   with its shelves and bins. The pit cases work the same way.
 - **Fab queue:** custom parts to make, from "Needs files" to "Done". Finished
   parts get put away into the inventory.
@@ -112,16 +112,16 @@ Browser (this repo, any static host)        Google
 | Add a dropdown choice (a material, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
 | Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
 | Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
-| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add inside…" and "Edit". Drag racks with "Edit layout". |
-| Change the storeroom's shape | "Edit" on the storeroom: room width and length, in map squares. |
+| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add a spot" and "Edit". Drag racks with "Edit layout". |
+| Change the storeroom's shape | "Edit" on the storeroom, then "More": room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
 | Draw shelves side by side as columns, with their boxes stacked in each (like Stereolith's shoeboxes) | Set its **Child view** to `Columns`. |
-| Turn a rack's name sideways on the storeroom map | **Edit layout**, tap the ⟳ corner of the rack, **Save layout**. It's stored as **Vertical label** = Yes. |
-| Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Settings**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |
+| Turn a rack's name sideways on the storeroom map | **Edit layout**, tap the ⟳ corner of the rack, **Save**. It's stored as **Vertical label** = Yes. |
+| Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Text size**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |
 | Make a bin draw wider or narrower | Labels starting SB, MB and LB are drawn small, medium and large. Any bin's **Layout W** on the Locations tab overrides that (1 small, 1.5 medium, 2 large). |
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
-| Add a store to "pick the store and type its part number" | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
+| Add a store people can look up by part number | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

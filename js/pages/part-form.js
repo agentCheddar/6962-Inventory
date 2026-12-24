@@ -1,13 +1,13 @@
 /**
  * Add a part, or edit one. Built to be quick:
- *   1. Paste the vendor link, or pick the store and type its part number:
+ *   1. Paste the store link or type the part number (one box takes both):
  *      name, number, price and photo fill themselves in.
- *   2. Check the photo (optional): take one, use the vendor's, or paste a link.
+ *   2. Check the photo (optional): take one, use the store's, or paste a link.
  *   3. Check the type and specs, guessed from the product name.
  *   4. Tap where it lives on the storeroom map and say how many.
  */
 import { mount, h, icon, field, select, suggestInput, toast } from "../ui.js";
-import { pageBand, photoField, stepper, levelPicker, partPhoto, safeLink } from "../components.js";
+import { focusOnComputer, pageBand, photoField, stepper, levelPicker, partPhoto, safeLink } from "../components.js";
 import {
   SPEC_FIELDS,
   SPEC_LISTS,
@@ -21,7 +21,7 @@ import {
   save,
   typeFields,
 } from "../store.js";
-import { PART_NUMBER_STORES, cleanLink, fillTemplate, guessFromTitle, linkKey, lookupByNumber, lookupVendor, vendorFromHost } from "../vendors.js";
+import { PART_NUMBER_STORES, cleanLink, fillTemplate, guessFromTitle, linkKey, lookupByNumber, lookupVendor, readLinkOrNumber, vendorFromHost } from "../vendors.js";
 import { photoToLink } from "../photos.js";
 import { zoomedPhoto } from "../photo-zoom.js";
 import { locationChooser } from "../picker.js";
@@ -30,14 +30,14 @@ import { navigate } from "../router.js";
 
 /** Columns on the "More details" part of the form. */
 const DETAIL_FIELDS = [
-  ["Vendor", "text"],
-  ["Vendor part number", "text"],
+  ["Vendor", "text", "Store"],
+  ["Vendor part number", "text", "Store part number"],
   ["Mfr part number", "text", "Manufacturer part number"],
-  ["Link", "url", "Vendor page link"],
-  ["Unit price", "number"],
-  ["Barcode", "text", "Barcode on the package"],
+  ["Link", "url", "Store link"],
+  ["Unit price", "number", "Price"],
+  ["Barcode", "text", "Barcode"],
   ["Team part number", "text"],
-  ["Reorder at", "number", "Warn when the count gets this low"],
+  ["Reorder at", "number", "Running low at"],
   ["Onshape link", "url"],
 ];
 
@@ -72,9 +72,19 @@ export default function partFormPage(main, { params: [id], query }) {
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
 
-  /* ---- 1. Vendor link -------------------------------------------------- */
+  /* ---- 1. Store link or part number ------------------------------------ */
 
-  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "https://wcproducts.com/products/…", value: query.get("link") || existing?.Link || draft?.link || "", "aria-label": "Vendor link" });
+  // One box for both. When editing it starts with the part's own link or
+  // number, so "Fill in" works straight away.
+  const linkInput = h("input", {
+    type: "text",
+    autocomplete: "off",
+    autocapitalize: "off",
+    spellcheck: "false",
+    placeholder: "Link or part number",
+    value: query.get("link") || existing?.Link || existing?.["Vendor part number"] || draft?.link || "",
+    "aria-label": "Store link or part number",
+  });
   const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Fill in");
   const lookupStatus = h("div", { class: "stack", style: { gap: "10px" } });
   const duplicateNotice = h("div");
@@ -83,43 +93,33 @@ export default function partFormPage(main, { params: [id], query }) {
   // doesn't ask the vendor twice (some stores turn away repeat requests).
   let lastLookup = "";
 
-  // Store + part number, for when there's no link handy.
-  const storeSelect = select(["", ...PART_NUMBER_STORES.map((s) => s.vendor)], "");
-  storeSelect.setAttribute("aria-label", "Store");
-  storeSelect.options[0].textContent = "Store…";
-  const numberInput = h("input", { type: "text", autocomplete: "off", autocapitalize: "characters", placeholder: "Part number", "aria-label": "Store part number" });
-  // When editing, start from the part's own store and number, so "Find"
-  // works straight away on parts that have a number but no link.
-  if (existing && PART_NUMBER_STORES.some((s) => s.vendor === existing.Vendor)) {
-    storeSelect.value = existing.Vendor;
-    numberInput.value = existing["Vendor part number"] || "";
-  }
-  const numberButton = h("button", { type: "button", class: "button button-primary" }, "Find");
-  storeSelect.addEventListener("change", () => {
-    const store = PART_NUMBER_STORES.find((s) => s.vendor === storeSelect.value);
-    numberInput.placeholder = store?.example ? `Part number, like ${store.example}` : "Part number";
-    if (store) numberInput.focus();
-  });
-
   async function runLookup() {
-    const link = cleanLink(linkInput.value);
-    if (!link) {
-      lookupStatus.replaceChildren(h("p", { class: "error-text" }, "Paste a link that starts with https://"));
+    if (!linkInput.value.trim()) return linkInput.focus();
+    const { link, number, store } = readLinkOrNumber(linkInput.value);
+    if (link === "") {
+      lookupStatus.replaceChildren(h("p", { class: "error-text" }, "That link doesn't look right. Copy it again."));
       return;
     }
-    await showLookup(link, `Reading the ${vendorFromHost(new URL(link).hostname)} page…`, () => lookupVendor(link), () => {
-      // Keep what we can: the link and vendor are still useful.
-      values.Link = link;
-      values.Vendor ||= vendorFromHost(new URL(link).hostname);
-    });
+    if (link) {
+      const vendor = vendorFromHost(new URL(link).hostname);
+      await showLookup(link, "Looking it up…", () => lookupVendor(link), () => {
+        // Keep what we can: the link and store are still useful.
+        values.Link = link;
+        values.Vendor ||= vendor;
+      });
+      return;
+    }
+    // A part being edited may already say which store it's from.
+    const known = PART_NUMBER_STORES.some((s) => s.vendor === existing?.Vendor) ? existing.Vendor : "";
+    if (store || known) return runNumberLookup(store || known, number);
+    lookupStatus.replaceChildren(
+      h("strong", {}, "Which store is it from?"),
+      h("div", { class: "button-row" }, PART_NUMBER_STORES.map((s) => h("button", { type: "button", class: "button button-ghost button-small", onclick: () => runNumberLookup(s.vendor, number) }, s.vendor))),
+    );
   }
 
-  async function runNumberLookup() {
-    const vendor = storeSelect.value;
-    const number = numberInput.value.trim();
-    if (!vendor) return storeSelect.focus();
-    if (!number) return numberInput.focus();
-    await showLookup(`${vendor}|${number}`, `Looking up ${number} at ${vendor}…`, () => lookupByNumber(vendor, number), () => {
+  async function runNumberLookup(vendor, number) {
+    await showLookup(`${vendor}|${number}`, "Looking it up…", () => lookupByNumber(vendor, number), () => {
       // Keep the store and number even when the lookup fails.
       values.Vendor = vendor;
       values["Vendor part number"] = number;
@@ -130,7 +130,7 @@ export default function partFormPage(main, { params: [id], query }) {
   async function showLookup(key, waiting, fetcher, onFail) {
     if (key === lastLookup) return;
     lastLookup = key;
-    lookupButton.disabled = numberButton.disabled = true;
+    lookupButton.disabled = true;
     lookupStatus.replaceChildren(h("p", { class: "saving" }, h("span", { class: "spinner" }), waiting));
     try {
       const found = await fetcher();
@@ -153,7 +153,7 @@ export default function partFormPage(main, { params: [id], query }) {
               "div",
               { class: "notice" },
               icon("alert"),
-              h("span", {}, "No product had exactly that number, so this is the store's closest match. Check it's the right part."),
+              h("span", {}, "This is the closest match. Is it the right part?"),
             )
           : null,
         found.unpickedVersions > 1
@@ -161,10 +161,10 @@ export default function partFormPage(main, { params: [id], query }) {
               "div",
               { class: "notice" },
               icon("alert"),
-              h("span", {}, `This page sells ${found.unpickedVersions} versions and the link didn't say which, so the first one is filled in. Pick yours on the vendor page and paste that link, or fix the details below.`),
+              h("span", {}, `This page sells ${found.unpickedVersions} versions, and this is the first one. For another, pick it on the store page and paste that link.`),
             )
           : null,
-        h("p", { class: "hint", style: { margin: 0 } }, "Filled in below. The type and specs are guesses from the product name, so check them."),
+        h("p", { class: "hint", style: { margin: 0 } }, "Filled in below. Check it looks right."),
       );
     } catch (error) {
       lastLookup = ""; // let them try again
@@ -172,12 +172,10 @@ export default function partFormPage(main, { params: [id], query }) {
       syncDetails();
       lookupStatus.replaceChildren(h("div", { class: "notice notice-danger" }, icon("alert"), h("span", {}, error.message)));
     } finally {
-      lookupButton.disabled = numberButton.disabled = false;
+      lookupButton.disabled = false;
       checkDuplicates();
     }
   }
-  numberButton.addEventListener("click", runNumberLookup);
-  numberInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), runNumberLookup()));
   lookupButton.addEventListener("click", runLookup);
   linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), runLookup()));
   linkInput.addEventListener("paste", () => setTimeout(runLookup, 0));
@@ -221,8 +219,7 @@ export default function partFormPage(main, { params: [id], query }) {
             h(
               "div",
               { class: "grow" },
-              h("strong", {}, "This part is already in the inventory. "),
-              "Add stock to it instead of making a second copy.",
+              h("strong", {}, "We already have this part. Open it to change how many:"),
               h("div", { class: "list-item", style: { "margin-top": "8px" } }, partPhoto(match, "thumb"), h("a", { href: `#/part/${match.PartID}` }, match.Name)),
             ),
           )
@@ -235,18 +232,17 @@ export default function partFormPage(main, { params: [id], query }) {
   // When editing, a button can fetch the photo from the part's store link.
   const photo = photoField({
     value: existing?.Photo || draft?.photo || "",
-    required: false,
     findStorePhoto: isNew
       ? null
       : async () => {
-          if (!values.Link) throw new Error("This part has no store link. Add a vendor page link under More details first.");
+          if (!values.Link) throw new Error("There's no store link yet. Add one at the top first.");
           return (await lookupVendor(values.Link)).photo;
         },
   });
 
   /* ---- 3. Type, specs and name ---------------------------------------- */
 
-  const typeSelect = h("select", {}, h("option", { value: "" }, "Choose a type"));
+  const typeSelect = h("select", {}, h("option", { value: "" }, "What is it?"));
   for (const group of [...new Set(allTypes().map((t) => t.Group || "Other"))]) {
     typeSelect.appendChild(h("optgroup", { label: group }, allTypes().filter((t) => (t.Group || "Other") === group).map((t) => h("option", { value: t.Type }, t.Type))));
   }
@@ -260,7 +256,6 @@ export default function partFormPage(main, { params: [id], query }) {
 
   const specsWrap = h("div", { class: "form-grid" });
   const nameInput = h("input", { type: "text", value: values.Name || "", required: true, autocomplete: "off" });
-  const nameHint = h("span", { class: "hint" });
   // Other names people use for it ("big pulley, 60t"). Search finds a part
   // by these too.
   const nicknameInput = h("input", { type: "text", value: values.Nickname || "", autocomplete: "off" });
@@ -269,7 +264,6 @@ export default function partFormPage(main, { params: [id], query }) {
     values.Name = nameInput.value;
     // Typing the same name the template makes isn't a name of your own.
     nameTouched = nameInput.value.trim() !== "" && nameInput.value !== templateName();
-    nameHint.textContent = nameTouched ? "" : nameHint.textContent;
     if (!nameTouched) autoName();
     else syncRename();
   });
@@ -294,9 +288,7 @@ export default function partFormPage(main, { params: [id], query }) {
         return field(column, control);
       }),
     );
-    if (!fields.length && !extra.length) {
-      specsWrap.replaceChildren(h("p", { class: "hint", style: { margin: 0 } }, values.Type ? `The ${values.Type} type has no spec columns.` : "Choose a type to see its spec columns."));
-    }
+    specsWrap.hidden = !fields.length && !extra.length;
   }
 
   function setSpec(column, value) {
@@ -304,11 +296,11 @@ export default function partFormPage(main, { params: [id], query }) {
     autoName();
   }
 
-  // "Rename from specs": once someone has typed a name of their own (or the
+  // "Use the automatic name": once someone has typed a name of their own (or the
   // part came with one), changing a spec no longer renames it by itself.
   // This button fills the name in again from the template, and from then on
   // it follows the specs again.
-  const renameButton = h("button", { type: "button", class: "button button-ghost button-small" }, "Rename from specs");
+  const renameButton = h("button", { type: "button", class: "button button-ghost button-small" }, "Use the automatic name");
   renameButton.hidden = true;
   renameButton.addEventListener("click", () => {
     nameTouched = false;
@@ -334,20 +326,19 @@ export default function partFormPage(main, { params: [id], query }) {
     const name = fromTemplate || vendorName || "";
     nameInput.value = name;
     values.Name = name;
-    nameHint.textContent = fromTemplate ? `Named from the ${values.Type} template. Change it if you like.` : vendorName ? "The vendor's name for it. Change it if you like." : "";
     syncRename();
   }
 
   /* ---- 4. Where it lives ---------------------------------------------- */
 
   const startLocation = query.get("location") || draft?.place || "";
-  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Home location" });
+  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Where does it go?", onChange: () => clearError() });
   const notStored = h("input", { type: "checkbox", checked: Boolean(draft?.notStored) });
   const trackSelect = select(
     [
-      { value: "", label: "Type's default" },
-      { value: "Count", label: "Count: exact numbers" },
-      { value: "Level", label: "Level: Plenty, Low or Out" },
+      { value: "", label: "Normal for its type" },
+      { value: "Count", label: "A number" },
+      { value: "Level", label: "Plenty, Low or Out" },
     ],
     values["Track by"] || "",
   );
@@ -366,12 +357,12 @@ export default function partFormPage(main, { params: [id], query }) {
     if (amount && amount.mode === mode) return;
     if (mode === "Level") {
       amount = { mode, value: "Plenty" };
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Amount"), levelPicker("Plenty", (v) => (amount.value = v))));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many?"), levelPicker("Plenty", (v) => (amount.value = v))));
     } else {
       amount = { mode, value: 1 };
       const control = stepper(1, (v) => (amount.value = v), { label: "Quantity" });
       amount.read = () => Number(control.querySelector("input").value) || 0;
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), control));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many?"), control));
     }
   }
 
@@ -390,7 +381,7 @@ export default function partFormPage(main, { params: [id], query }) {
       detailInputs[column] = input;
       return field(label || column, input);
     }),
-    field("Track by", trackSelect, { hint: "Count small, valuable things. Use a level for bolts and zip ties." }),
+    field("Count it with", trackSelect),
   );
   const notes = h("textarea", { rows: "3" }, values.Notes || "");
   notes.addEventListener("input", () => (values.Notes = notes.value));
@@ -402,52 +393,39 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- Layout ---------------------------------------------------------- */
 
   const error = h("p", { class: "error-text", role: "alert", style: { margin: 0 } });
-  const saveButton = h("button", { type: "submit", class: "button button-primary" }, isNew ? "Add the part" : "Save changes");
+  const saveButton = h("button", { type: "submit", class: "button button-primary" }, isNew ? "Add it" : "Save");
   let step = 0;
   const section = (title, ...children) => h("section", { class: "form-section" }, h("h2", {}, h("span", { class: "step-number", "aria-hidden": "true" }, String(++step)), title), ...children);
 
+  // The "Still needed" message goes as soon as something is filled in.
+  const clearError = () => (error.textContent = "");
   const form = h(
     "form",
-    { class: "form", novalidate: true, onsubmit: (event) => (event.preventDefault(), submit()) },
+    { class: "form", novalidate: true, oninput: clearError, onsubmit: (event) => (event.preventDefault(), submit()) },
     // Adding: look the part up. Editing: the same lookup again, to fill in
     // what's missing (parts moved over from the old app often lack a photo,
     // price or specs). It only fills blank specs and never changes the name.
-    section(
-          "Store",
-          h(
-            "p",
-            { class: "hint", style: { margin: 0 } },
-            isNew
-              ? "Paste the link (most robot stores work), or pick the store and type its part number. Neither? Skip this."
-              : "Fill in again from the store: updates the photo, price, store number and barcode, and fills in blank specs. Names and specs you've set stay.",
-          ),
-          h("div", { class: "inline-input" }, linkInput, lookupButton),
-          h("div", { class: "or-line", "aria-hidden": "true" }, "or"),
-          h("div", { class: "inline-input number-lookup" }, storeSelect, numberInput, numberButton),
-          lookupStatus,
-          duplicateNotice,
-        ),
+    section(isNew ? "Did it come from a store?" : "Store", h("div", { class: "inline-input" }, linkInput, lookupButton), isNew ? h("p", { class: "hint", style: { margin: 0 } }, "If not, skip this.") : null, lookupStatus, duplicateNotice),
     section("Photo", photo.element),
     section(
       "Part",
-      field("Type", typeSelect, { hint: "The type decides which specs to ask for." }),
+      field("Type", typeSelect),
       specsWrap,
-      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, nameHint, h("div", {}, renameButton)),
-      field("Nickname", nicknameInput, { hint: "Other names people call it, separated by commas. Search finds these too." }),
+      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, h("div", {}, renameButton)),
     ),
     isNew
       ? section(
-          "Location",
+          "Where does it go?",
           place.el,
           amountSlot,
-          h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "It isn't anywhere yet (on order, or still being made)"),
+          h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "We don't have it yet"),
         )
-      : section("Home location", place.el),
+      : section("Home", place.el),
     h(
       "details",
-      { class: "form-section", open: !isNew },
+      { class: "form-section" },
       h("summary", { style: { cursor: "pointer", "font-family": "var(--font-display-stack)", "font-weight": "600", color: "var(--heading)" } }, "More details"),
-      h("div", { class: "stack", style: { "margin-top": "14px" } }, detailsGrid, field("Notes", notes, { wide: true })),
+      h("div", { class: "stack", style: { "margin-top": "14px" } }, field("Nicknames", nicknameInput, { hint: "Search finds these too." }), detailsGrid, field("Notes", notes, { wide: true })),
     ),
     h(
       "div",
@@ -472,7 +450,7 @@ export default function partFormPage(main, { params: [id], query }) {
         ? h(
             "div",
             { class: "notice", role: "status", style: { display: "flex", gap: "12px", "align-items": "center", "flex-wrap": "wrap", "margin-bottom": "18px" } },
-            h("span", { class: "grow" }, "Picked up the part you were adding."),
+            h("span", { class: "grow" }, "Here's the part you were adding."),
             h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (forgetDraft(), navigate("/add")) }, "Start over"),
           )
         : null,
@@ -484,7 +462,7 @@ export default function partFormPage(main, { params: [id], query }) {
   syncRename();
   syncTrackBy();
   if (isNew && linkInput.value) runLookup();
-  else if (isNew) linkInput.focus({ preventScroll: true });
+  else if (isNew) focusOnComputer(linkInput);
 
   /* ---- Draft ----------------------------------------------------------- */
 
@@ -520,15 +498,15 @@ export default function partFormPage(main, { params: [id], query }) {
     values.Nickname = nicknameInput.value.trim();
     const problems = [];
     if (!values.Name) problems.push("a name");
-    if (isNew && !place.value && !notStored.checked) problems.push("where it lives (or tick “It isn't anywhere yet”)");
+    if (isNew && !place.value && !notStored.checked) problems.push("where it goes (or tick “We don't have it yet”)");
     nameInput.toggleAttribute("aria-invalid", !values.Name);
     if (problems.length) {
-      error.textContent = `Still needed: ${problems.join(", ")}.`;
+      error.textContent = `Still needed: ${problems.join(" and ")}.`;
       return;
     }
     if (values.Link) values.Link = cleanLink(values.Link) || values.Link;
     if (values.Link && !safeLink(values.Link)) {
-      error.textContent = "The vendor link has to start with https://";
+      error.textContent = "The store link has to start with https://";
       return;
     }
 
@@ -567,7 +545,7 @@ export default function partFormPage(main, { params: [id], query }) {
     } catch (saveError) {
       error.textContent = saveError.message;
       saveButton.disabled = false;
-      saveButton.textContent = isNew ? "Add the part" : "Save changes";
+      saveButton.textContent = isNew ? "Add it" : "Save";
     }
   }
 

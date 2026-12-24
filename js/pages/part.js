@@ -46,29 +46,16 @@ export default function partPage(main, { params: [id] }) {
   main.append(
     pageBand({
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), type?.Group ? h("li", {}, h("a", { href: `#/parts?group=${encodeURIComponent(type.Group)}` }, type.Group)) : null),
-      eyebrow: part.Type || "Part",
       title: part.Name || "Unnamed part",
       lede: part.Nickname ? `Also called ${part.Nickname}` : "",
       actions: [
-        stockFor(id).length
-          ? h(
-              "button",
-              {
-                type: "button",
-                class: "button button-ghost",
-                onclick: () => document.getElementById("part-map")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-              },
-              icon("map"),
-              "Show on map",
-            )
-          : null,
         editable ? h("a", { class: "button button-primary", href: `#/part/${id}/edit` }, icon("edit"), "Edit") : null,
       ],
       children: h(
         "div",
         { class: "chip-row", style: { "margin-top": "12px" } },
         part["Team part number"] ? h("span", { class: "chip" }, `Team #${part["Team part number"]}`) : null,
-        part.Archived === "Yes" ? h("span", { class: "chip chip-out" }, "Archived") : null,
+        part.Archived === "Yes" ? h("span", { class: "chip chip-out" }, "Hidden") : null,
       ),
     }),
     h(
@@ -95,7 +82,7 @@ function whereCard(part) {
   return h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Location"), stockBadge(part, { totalLabel: true })),
+    h("div", { class: "card-head" }, h("h2", {}, "Where it is"), stockBadge(part, { totalLabel: true })),
     rows.length
       ? h(
           "div",
@@ -108,7 +95,7 @@ function whereCard(part) {
                 "div",
                 { class: "stock-place" },
                 locationCrumbs(row.LocationID, { skipTop: true }),
-                row.LocationID === home ? h("span", { class: "home-mark" }, "★ Home location") : null,
+                row.LocationID === home ? h("span", { class: "home-mark" }, "★ Home") : null,
                 row.Notes ? h("div", { class: "small muted" }, row.Notes) : null,
               ),
               h(
@@ -120,17 +107,17 @@ function whereCard(part) {
                       saveQuietly([{ tab: "Stock", action: "update", id: row.StockID, values }]).then(() => refresh());
                     })
                   : h("span", { class: "qty" }, trackBy(part) === "Level" ? row.Level : String(row.Quantity)),
-                editable ? h("button", { type: "button", class: "icon-button", "aria-label": "Move", title: "Move", onclick: () => moveStock(part, row) }, icon("move")) : null,
+                editable ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => moveStock(part, row) }, icon("move"), "Move") : null,
               ),
             ),
           ),
         )
-      : h("p", { class: "muted" }, "This part isn't in any location yet."),
+      : h("p", { class: "muted" }, "No location yet."),
     editable
       ? h(
           "div",
           { class: "button-row", style: { "margin-top": "14px" } },
-          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add location" : "Put it somewhere"),
+          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add a place" : "Pick a place"),
         )
       : null,
   );
@@ -148,8 +135,7 @@ function mapCard(part) {
   return h(
     "section",
     { class: "card part-map", id: "part-map" },
-    h("div", { class: "card-head" }, h("h2", {}, "Map"), h("a", { class: "small", href: `#/locations/${places[0]}?part=${part.PartID}` }, "Open the full map")),
-    h("p", { class: "small muted", style: { margin: "0 0 12px" } }, "Starred: where it is. Tap a starred rack or pit case to see the bin; double-tap a spot to open its page."),
+    h("h2", {}, "Map"),
     map.el,
   );
 }
@@ -157,13 +143,13 @@ function mapCard(part) {
 /** Record that some of this part is in another place. */
 async function addStock(part) {
   const start = stockFor(part.PartID)[0]?.LocationID || part["Home location"] || "";
-  const locationId = await pickLocation({ title: "Add location", start });
+  const locationId = await pickLocation({ title: "Add a place", start });
   if (!locationId) return;
   if (stockFor(part.PartID).some((s) => s.LocationID === locationId)) {
-    toast("That place is already listed. Change its amount instead.");
+    toast("It's already there. Change the number instead.");
     return;
   }
-  const amount = await askAmount(part, "Quantity");
+  const amount = await askAmount(part, "How many?");
   if (amount === null) return;
   try {
     const changes = [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: locationId, ...amount } }];
@@ -205,9 +191,8 @@ function askAmount(part, title, initial = null) {
 function moveStock(part, row) {
   const isLevel = trackBy(part) === "Level";
   const total = Number(row.Quantity) || 0;
-  const destination = locationChooser({ title: "Move to", emptyText: "Choose" });
+  const destination = locationChooser({ title: "Where does it go?" });
   const qty = h("input", { type: "number", min: "1", max: String(total), value: String(total), inputmode: "numeric" });
-  const makeHome = h("input", { type: "checkbox", checked: row.LocationID === part["Home location"] });
 
   const modal = openModal({
     title: "Move",
@@ -217,8 +202,7 @@ function moveStock(part, row) {
       { class: "stack" },
       h("div", {}, h("p", { class: "small muted", style: { margin: "0 0 4px" } }, "From"), locationCrumbs(row.LocationID, { link: false })),
       h("div", {}, h("p", { class: "small muted", style: { margin: "0 0 4px" } }, "To"), destination.el),
-      isLevel ? null : field(`How many? (${total} here)`, qty),
-      can("Parts") ? h("label", { style: { display: "flex", gap: "8px", "align-items": "center" } }, makeHome, "Make the new place its home location") : null,
+      isLevel ? null : total > 1 ? field(`How many? (${total} here)`, qty) : null,
       h(
         "button",
         {
@@ -226,7 +210,7 @@ function moveStock(part, row) {
           class: "button button-danger button-small",
           style: { "justify-self": "start" },
           onclick: async () => {
-            if (await confirmDialog("Remove this place?", `Stop listing ${part.Name} at this location. Use this when the place is empty or the listing was wrong.`, "Remove", { danger: true })) {
+            if (await confirmDialog("Remove it from here?", "Do this if there are none here.", "Remove", { danger: true })) {
               await saveQuietly([{ tab: "Stock", action: "delete", id: row.StockID }]);
               modal.close();
               refresh();
@@ -234,7 +218,7 @@ function moveStock(part, row) {
           },
         },
         icon("trash"),
-        "Remove this place instead",
+        "None here anymore",
       ),
     ),
     actions: [
@@ -258,7 +242,8 @@ function moveStock(part, row) {
             if (moving >= total) changes.push({ tab: "Stock", action: "delete", id: row.StockID });
             else changes.push({ tab: "Stock", action: "update", id: row.StockID, values: { Quantity: total - moving } });
           }
-          if (makeHome.checked && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": to } });
+          // All of it left its home: the new place is home now.
+          if (row.LocationID === part["Home location"] && (isLevel || moving >= total) && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": to } });
           try {
             await save(changes);
             m.close();
@@ -281,7 +266,6 @@ function detailsCard(part) {
   const fields = typeFields(part.Type);
   const shown = [...fields, ...SPEC_FIELDS.filter((f) => !fields.includes(f) && part[f] !== "" && part[f] !== undefined)];
   const specs = shown.filter((f) => part[f] !== "" && part[f] !== undefined);
-  const link = safeLink(part.Link);
   const onshape = safeLink(part["Onshape link"]);
   const home = getLocation(part["Home location"]);
 
@@ -295,15 +279,13 @@ function detailsCard(part) {
       "dl",
       { class: "specs" },
       specs.map((f) => row(f, String(part[f]))),
-      row("Vendor", part.Vendor),
-      row("Vendor part number", part["Vendor part number"]),
+      row("Store", part.Vendor),
+      row("Store part number", part["Vendor part number"]),
       row("Manufacturer part number", part["Mfr part number"]),
-      row("Unit price", part["Unit price"] !== "" ? formatMoney(part["Unit price"]) : ""),
-      row("Barcode", part.Barcode),
-      row("Tracked by", trackBy(part) === "Level" ? "Level (Plenty, Low, Out)" : "Count"),
-      row("Reorder at", String(part["Reorder at"] ?? "")),
-      row("Home location", home ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),
-      row("Vendor page", link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, new URL(link).hostname.replace(/^www\./, ""), " ", icon("external")) : ""),
+      row("Price", part["Unit price"] !== "" ? formatMoney(part["Unit price"]) : ""),
+      row("Low at", String(part["Reorder at"] ?? "")),
+      // The list of places already stars the home; say it here only if it isn't there now.
+      row("Home", home && !stockFor(part.PartID).some((s) => s.LocationID === home.LocationID) ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),
       row("Onshape", onshape ? h("a", { href: onshape, target: "_blank", rel: "noopener noreferrer" }, "Open the CAD ", icon("external")) : ""),
       row("Notes", part.Notes),
       row("Added", part["Created on"] ? `${formatDate(part["Created on"])}${part["Created by"] ? ` by ${part["Created by"]}` : ""}` : ""),
@@ -318,18 +300,19 @@ function detailsCard(part) {
 function actionsCard(part) {
   const link = safeLink(part.Link);
   const buttons = [];
+  const remove = []; // kept behind "Remove this part", away from stray taps
   if (can("Pack List") && events().some((e) => e.Status !== "Done")) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addToPackList(part) }, icon("case"), "Add to a pack list"));
   }
   if (can("Fab Queue")) {
-    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Ask the shop to make more"));
+    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Make more"));
   }
   if (link) {
-    buttons.push(h("a", { class: "button button-ghost button-small", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Vendor page"));
+    buttons.push(h("a", { class: "button button-ghost button-small", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Store page"));
   }
   if (can("Parts")) {
     const archived = part.Archived === "Yes";
-    buttons.push(
+    remove.push(
       h(
         "button",
         {
@@ -337,9 +320,9 @@ function actionsCard(part) {
           class: "button button-quiet button-small",
           onclick: async () => {
             const ok = await confirmDialog(
-              archived ? "Bring this part back?" : "Archive this part?",
-              archived ? "It will show up in searches again." : "Archived parts are hidden from searches but kept on the sheet, so their QR labels still work. Use this for parts the team no longer keeps.",
-              archived ? "Bring it back" : "Archive",
+              archived ? "Show this part again?" : "Hide this part?",
+              archived ? "It will show up in searches again." : "It won't show up in searches. You can bring it back later.",
+              archived ? "Show it" : "Hide it",
             );
             if (!ok) return;
             await saveQuietly([{ tab: "Parts", action: "update", id: part.PartID, values: { Archived: archived ? "" : "Yes" } }]);
@@ -347,7 +330,7 @@ function actionsCard(part) {
           },
         },
         icon("archive"),
-        archived ? "Unarchive" : "Archive",
+        archived ? "Show it again" : "Hide it",
       ),
       h(
         "button",
@@ -361,7 +344,7 @@ function actionsCard(part) {
             const places = stockFor(part.PartID);
             const ok = await confirmDialog(
               `Delete ${part.Name || "this part"}?`,
-              `This removes the part${places.length ? ` and its ${places.length === 1 ? "1 location" : `${places.length} locations`}` : ""} from the sheet for good, and its QR label stops working. This can't be undone. To only hide it, use Archive instead.`,
+              "This can't be undone. To bring it back later, hide it instead.",
               "Delete for good",
               { danger: true },
             );
@@ -379,22 +362,27 @@ function actionsCard(part) {
           },
         },
         icon("trash"),
-        "Delete",
+        "Delete it",
       ),
     );
   }
-  if (!buttons.length) return null;
-  return h("section", { class: "card part-actions" }, h("div", { class: "button-row" }, buttons));
+  if (!buttons.length && !remove.length) return null;
+  return h(
+    "section",
+    { class: "card part-actions" },
+    h("div", { class: "button-row" }, buttons),
+    remove.length ? h("details", { class: "part-remove" }, h("summary", { class: "small" }, "Remove this part"), h("div", { class: "button-row" }, remove)) : null,
+  );
 }
 
 function addToPackList(part) {
   const open = events().filter((e) => e.Status !== "Done");
   const eventSelect = h("select", {}, open.map((e) => h("option", { value: e.Event }, e.Event)));
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "Not decided yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "No place yet" });
   openModal({
     title: "Add to a pack list",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {

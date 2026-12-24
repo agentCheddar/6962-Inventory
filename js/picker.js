@@ -73,7 +73,7 @@ export function binSize(loc) {
 
 /**
  * Build a map. Options:
- *   mode       "pick" shows a "Use this location" bar; "browse" doesn't
+ *   mode       "pick" shows a "Put it here" bar; "browse" doesn't
  *   start      the location to open at (and select)
  *   roots      the tabs across the top; defaults to the storeroom and pit cases
  *   highlight  location IDs to mark with a star, such as where a part is
@@ -97,7 +97,7 @@ function wholeFront(id) {
   return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
 }
 
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Use this location", compact = false, reorder = false } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Put it here", compact = false, reorder = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
@@ -187,7 +187,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     mount(
       el,
       top(),
-      loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations yet"), "Add the storeroom on the Locations tab of the sheet."),
+      loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations yet"), "A mentor can add the storeroom on the sheet."),
       mode === "pick" ? footer() : null,
     );
     requestAnimationFrame(revealBins);
@@ -237,7 +237,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function searchBox() {
     const results = h("div", { class: "picker-results", hidden: true });
-    const input = h("input", { type: "search", placeholder: "Find a bin, shelf or rack", "aria-label": "Find a location", autocomplete: "off" });
+    const input = h("input", { type: "search", placeholder: "Find a place", "aria-label": "Find a location", autocomplete: "off" });
     input.addEventListener("input", () => {
       const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
       if (!words.length) {
@@ -273,7 +273,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                 h("span", { class: "small muted" }, locationPathText(loc.LocationID)),
               ),
             )
-          : [h("p", { class: "small muted", style: { margin: "8px" } }, "No location matches.")]),
+          : [h("p", { class: "small muted", style: { margin: "8px" } }, "Nothing found.")]),
       );
       results.hidden = false;
     });
@@ -297,7 +297,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
     }
     if (editable && !editing && swapping === null) {
-      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), `Add inside ${locationShort(loc) || "here"}`));
+      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), "Add a spot"));
     }
     // Swapping is for spots in rows and grids (SPOs, bins). Not for the
     // floor plan, where racks have different sizes: drag those instead.
@@ -311,7 +311,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
     let body;
     if (!kids.length) {
-      body = h("div", { class: "empty" }, h("strong", {}, `Nothing inside ${locationTitle(loc)} yet`), editable ? "Use “Add inside” to add shelves or bins." : "A lead or mentor can add shelves and bins.");
+      body = h("div", { class: "empty" }, h("strong", {}, "Nothing inside yet"), "");
     } else if (view === "Floor plan") {
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {
@@ -344,7 +344,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             "p",
             { class: "notice", role: "status", style: { margin: "0 0 10px" } },
             icon("swap"),
-            swapping ? `Now tap the spot to swap ${locationTitle(getLocation(swapping))} with.` : "Tap the first of two spots to swap.",
+            swapping ? `Now tap what to swap ${locationTitle(getLocation(swapping))} with.` : "Tap two spots to swap them.",
           )
         : null,
       body,
@@ -384,7 +384,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         h(
           "div",
           {},
-          h("p", { class: "small muted", style: { margin: "12px 0 0" } }, editing ? "Not on the map yet. Tap one to put it on the map, then drag it into place:" : "Not on the map yet:"),
+          h("p", { class: "small muted", style: { margin: "12px 0 0" } }, editing ? "Not on the map yet. Tap one to add it:" : "Not on the map yet:"),
           h(
             "div",
             { class: "unplaced" },
@@ -417,11 +417,11 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "div",
             { class: "grow" },
-            "Drag a rack to move it. Drag its corner to resize it. Tap ⟳ to turn its name sideways, for a long, narrow rack. Each square is a grid unit; pick any size that matches the room.",
+            "Drag a rack to move it, or its corner to resize it. Tap ⟳ to turn its name.",
             h(
               "div",
               { class: "button-row", style: { "margin-top": "10px" } },
-              h("button", { type: "button", class: "button button-primary button-small", onclick: () => saveLayout() }, "Save layout"),
+              h("button", { type: "button", class: "button button-primary button-small", onclick: () => saveLayout() }, "Save"),
               h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((editing = null), draw()) }, "Cancel"),
             ),
           ),
@@ -558,7 +558,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             "button",
             { type: "button", class: "row-label", "data-selected": selected === row.LocationID, onclick: () => tap(row.LocationID, () => setSelected(row.LocationID)) },
             h("strong", {}, locationShort(row) || locationTitle(row)),
-            h("span", {}, row.Label && row.Name !== row.Label ? row.Name : row.Kind || ""),
+            row.Label && row.Name !== row.Label ? h("span", {}, row.Name) : null,
           ),
           !cells.length
             ? sortable(h("div", { class: "row-cells" }, wholeRowCell(row)), [], row.LocationID)
@@ -591,7 +591,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             "button",
             { type: "button", class: "row-label", "data-selected": selected === column.LocationID, onclick: () => tap(column.LocationID, () => setSelected(column.LocationID)) },
             h("strong", {}, locationShort(column) || locationTitle(column)),
-            h("span", {}, column.Label && column.Name !== column.Label ? column.Name : column.Kind || ""),
+            column.Label && column.Name !== column.Label ? h("span", {}, column.Name) : null,
           ),
           sortable(h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)), cells, column.LocationID),
         );
@@ -622,7 +622,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       // The little part photos, except in the pit cases: their SPOs and
       // shoeboxes are too small for them.
       count && !inPitCase(loc) ? partStrip(inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)) : null,
-      inside ? h("span", { class: "cell-more" }, `Open · ${plural(childrenOf(loc.LocationID).length, "spot")}`) : null,
+      inside ? h("span", { class: "cell-more" }, plural(childrenOf(loc.LocationID).length, "spot")) : null,
     );
   }
 
@@ -696,7 +696,6 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         onclick: () => swapping === null && tap(row.LocationID, () => setSelected(row.LocationID)),
       },
       h("strong", {}, `Whole ${String(row.Kind || "shelf").toLowerCase()}`),
-      h("span", {}, "No bins here"),
       count ? h("em", {}, plural(count, "part")) : null,
     );
   }
@@ -854,8 +853,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     return h(
       "div",
       { class: "picker-footer", "data-scheme": "dark" },
-      h("span", { class: "eyebrow", style: { margin: 0 } }, "Put it in"),
-      selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Tap a rack, shelf or bin"),
+      selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Tap a place"),
       h("button", { type: "button", class: "button button-primary", disabled: !selected, onclick: () => onSelect && onSelect(selected) }, confirmLabel),
     );
   }
@@ -870,14 +868,14 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const nickname = h("input", { type: "text" });
     const kind = select(kinds.length ? kinds : [childKind], childKind);
     openModal({
-      title: `Add inside ${locationTitle(parent)}`,
+      title: `Add a spot in ${locationTitle(parent)}`,
       content: h(
         "div",
         { class: "form-grid" },
         field("Name", name, { required: true }),
-        field("Label", label, { hint: "What's printed on it, like SB-30" }),
+        field("Label", label, { hint: "Printed on it, like SB-30" }),
         field("Kind", kind),
-        field("Nickname", nickname, { hint: "Optional, like Wheely" }),
+        field("Nickname", nickname, {}),
       ),
       actions: [
         { label: "Cancel", run: (m) => m.close() },
@@ -923,7 +921,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
  * Ask where something goes. Resolves the chosen location ID, or null if the
  * person closed the map.
  */
-export function pickLocation({ title = "Choose location", start = "", roots = null, highlight = [], confirmLabel } = {}) {
+export function pickLocation({ title = "Where does it go?", start = "", roots = null, highlight = [], confirmLabel } = {}) {
   let modal;
   const map = locationMap({
     mode: "pick",
@@ -938,7 +936,7 @@ export function pickLocation({ title = "Choose location", start = "", roots = nu
 }
 
 /** A row showing the chosen location, with a button to change it. */
-export function locationChooser({ value = "", title, roots = null, onChange = null, emptyText = "Not chosen yet" } = {}) {
+export function locationChooser({ value = "", title, roots = null, onChange = null, emptyText = "" } = {}) {
   let current = value;
   const el = h("div", { class: "picked-location" });
   const draw = () => {
@@ -959,7 +957,7 @@ export function locationChooser({ value = "", title, roots = null, onChange = nu
             }
           },
         },
-        current ? "Change" : "Choose on the map",
+        current ? "Change" : "Pick a place",
       ),
     );
   };
