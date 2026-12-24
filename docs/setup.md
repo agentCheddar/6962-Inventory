@@ -132,8 +132,8 @@ Screen" makes it open like an app.
 After changing `apps-script/Code.gs` in this repo:
 
 1. Paste the new file into the sheet's Apps Script editor and save.
-2. Choose `setUp` in the toolbar and click **Run**. It adds any tab the new
-   version needs (such as **Subsystems** and **BOM**) and leaves the others
+2. Choose `setUp` in the toolbar and click **Run**. It adds any tab or
+   column the new version needs (such as **Subsystems** and **BOM**) and leaves the others
    alone.
 3. **Deploy → Manage deployments** → pencil icon → **Version: New version** →
    **Deploy**.

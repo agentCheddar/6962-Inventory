@@ -9,6 +9,7 @@ import { bomFor, can, getLocation, getPart, getSubsystem, isCustom, locationPath
 import { locationChooser } from "../picker.js";
 import { navigate, refresh } from "../router.js";
 import { addStepFile, countChanges, editSubsystem, fabFor, moveToSubsystem, needsStep, putBack, removeChanges, reserveNewCustomPart, reserveParts } from "../bom.js";
+import { cutChips, cutEditor, isCuttable } from "../cut-list.js";
 import { openFabRequest } from "./fab.js";
 
 /* ------------------------------------------------------------------------ */
@@ -150,6 +151,7 @@ function bomRow(bom, { take, ready, short }) {
       "div",
       { class: "pack-meta" },
       h("a", { class: "pack-name", href: `#/part/${bom.PartID}` }, part.Name, ` ×${bom.Quantity}`),
+      cutChips(bom["Cut to"]),
       take.map(({ stock, count }) => line(take.length > 1 ? `Take ${count} from` : "Take from", placeText(stock.LocationID))),
       moved ? line(left ? `${moved} already in` : "In", getLocation(bom["Moved to"]) ? placeText(bom["Moved to"]) : "a place that was removed") : null,
       // Why some of it can't be fetched yet.
@@ -199,12 +201,20 @@ function editRow(bom) {
   const moved = Number(bom.Moved) || 0;
   const count = h("input", { type: "number", min: String(Math.max(1, moved)), value: String(bom.Quantity || 1), inputmode: "numeric" });
   const notes = h("textarea", { rows: "2" }, bom.Notes || "");
+  // The lengths set how many whole ones to take, until someone sets it by hand.
+  let byHand = false;
+  count.addEventListener("input", () => (byHand = true));
+  const cuts =
+    isCuttable(part) || bom["Cut to"]
+      ? cutEditor(part, { value: bom["Cut to"], onCount: (n) => byHand || (count.value = String(Math.max(moved, n ?? (bom.Quantity || 1)))) })
+      : null;
   const modal = openModal({
     title: part.Name,
     content: h(
       "div",
       { class: "stack" },
-      field("How many?", count),
+      field(cuts ? "How many whole ones?" : "How many?", count),
+      cuts ? h("div", { class: "field" }, h("span", { class: "label" }, "Cut to"), cuts.el) : null,
       field("Notes", notes),
       h(
         "div",
@@ -228,7 +238,14 @@ function editRow(bom) {
         run: async (m) => {
           const next = Math.max(1, Math.round(Number(count.value) || 1));
           if (next < moved) return toast(`${moved} have already been moved. Put them back first.`, { error: true });
+          let lengths = "";
+          try {
+            if (cuts) lengths = cuts.read();
+          } catch (error) {
+            return toast(error.message, { error: true });
+          }
           const changes = countChanges(bom, next);
+          if (cuts && lengths !== (bom["Cut to"] || "")) changes.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { "Cut to": lengths } });
           if (notes.value.trim() !== (bom.Notes || "")) changes.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { Notes: notes.value } });
           await saveAndClose(m, changes);
         },

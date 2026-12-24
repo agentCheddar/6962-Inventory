@@ -6,7 +6,7 @@
  * the pit case layout (also from the old sheet), the WCP parts (names,
  * prices, photos), and the Part Types and Lists tabs of the new sheet.
  * Made up: stock counts, the floor-plan positions, the test people, and
- * everything named "Sample" (events, custom parts, fab requests, subsystems).
+ * everything named "Sample" (events, custom parts, a tube, fab requests, subsystems).
  */
 export const SAMPLE = {
  "headers": {
@@ -146,6 +146,7 @@ export const SAMPLE = {
    "SubsystemID",
    "PartID",
    "Quantity",
+   "Cut to",
    "Moved",
    "Moved to",
    "Moved by",
@@ -1033,6 +1034,42 @@ export const SAMPLE = {
     "Created by": "Test Lead",
     "Created on": "2026-12-02T13:00:00Z",
     "Updated on": "2026-12-02T13:00:00Z"
+   },
+   {
+    "PartID": "7be00001",
+    "Name": "Sample 2\" x 1\" aluminum tube, 47 1/2\"",
+    "Type": "Tube",
+    "Photo": "",
+    "Vendor": "",
+    "Vendor part number": "",
+    "Mfr part number": "",
+    "Link": "",
+    "Unit price": "",
+    "Barcode": "",
+    "Track by": "Count",
+    "Reorder at": "",
+    "Home location": "cf31177f",
+    "Style": "",
+    "Teeth": "",
+    "Pitch / profile": "",
+    "Bore": "",
+    "Thread": "",
+    "Inner diameter": "",
+    "Outer diameter": "",
+    "Width": "",
+    "Length": "47 1/2\"",
+    "Cross section": "2\" x 1\"",
+    "Gauge": "",
+    "Hardness": "",
+    "Material": "Aluminum",
+    "Team part number": "",
+    "Onshape link": "",
+    "Notes": "Sample part for the prototype, to try the cut list.",
+    "Archived": "",
+    "Created by": "Test Lead",
+    "Created on": "2026-12-15T18:00:00Z",
+    "Updated on": "2026-12-15T18:00:00Z",
+    "Nickname": ""
    }
   ],
   "Locations": [
@@ -7611,6 +7648,16 @@ export const SAMPLE = {
     "Updated by": "Test Lead",
     "Updated on": "2026-12-09T18:00:00Z",
     "Notes": ""
+   },
+   {
+    "StockID": "7be0a001",
+    "PartID": "7be00001",
+    "LocationID": "cf31177f",
+    "Quantity": 6,
+    "Level": "",
+    "Updated by": "Test Lead",
+    "Updated on": "2026-12-15T18:00:00Z",
+    "Notes": ""
    }
   ],
   "Fab Queue": [
@@ -8303,6 +8350,7 @@ export const SAMPLE = {
     "SubsystemID": "5a3e0001",
     "PartID": "bf274197",
     "Quantity": 2,
+    "Cut to": "",
     "Moved": "",
     "Moved to": "",
     "Moved by": "",
@@ -8318,6 +8366,7 @@ export const SAMPLE = {
     "SubsystemID": "5a3e0001",
     "PartID": "db9fbf93",
     "Quantity": 12,
+    "Cut to": "",
     "Moved": "",
     "Moved to": "",
     "Moved by": "",
@@ -8333,6 +8382,7 @@ export const SAMPLE = {
     "SubsystemID": "5a3e0001",
     "PartID": "d3042cce",
     "Quantity": 2,
+    "Cut to": "",
     "Moved": "",
     "Moved to": "",
     "Moved by": "",
@@ -8348,6 +8398,23 @@ export const SAMPLE = {
     "SubsystemID": "5a3e0002",
     "PartID": "08495cd5",
     "Quantity": 8,
+    "Cut to": "",
+    "Moved": "",
+    "Moved to": "",
+    "Moved by": "",
+    "Moved on": "",
+    "STEP file": "",
+    "FabID": "",
+    "Requested by": "Test Lead",
+    "Requested on": "2026-12-15T18:00:00Z",
+    "Notes": ""
+   },
+   {
+    "BOMID": "b0a00005",
+    "SubsystemID": "5a3e0001",
+    "PartID": "7be00001",
+    "Quantity": 2,
+    "Cut to": "2 x 18 1/2\", 1 x 24\"",
     "Moved": "",
     "Moved to": "",
     "Moved by": "",

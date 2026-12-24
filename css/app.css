@@ -1111,6 +1111,34 @@ summary {
   overflow-wrap: anywhere;
 }
 
+/* The lengths to cut a tube or shaft to: "2 × 18 1/2"". */
+.cut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0;
+}
+
+.cut-chips .chip {
+  font-size: var(--step-0);
+  color: var(--text);
+}
+
+.cut-editor,
+.cut-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.cut-row {
+  display: grid;
+  grid-template-columns: 72px auto minmax(0, 180px) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+}
+
 /* "Reserved: 4 for Intake" on a part's page. */
 .reserved-list {
   display: grid;

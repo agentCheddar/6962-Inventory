@@ -13,6 +13,7 @@ import { newId } from "./api.js";
 import { partPhoto, stepper, stockBadge } from "./components.js";
 import { locationChooser } from "./picker.js";
 import { navigate, refresh } from "./router.js";
+import { cutEditor, isCuttable, joinCuts } from "./cut-list.js";
 import { stepField } from "./step-file.js";
 import { canReplacePhoto } from "./step-preview.js";
 import {
@@ -168,7 +169,7 @@ function photoChanges(part, photo) {
 }
 
 /** The changes that reserve `count` of a part for a subsystem. */
-function reserveChanges({ part, subsystem, count, step = "" }) {
+function reserveChanges({ part, subsystem, count, step = "", cuts = "" }) {
   const custom = isCustom(part);
   const bom = bomFor(subsystem.SubsystemID).find((b) => b.PartID === part.PartID);
   const file = custom ? step || stepFileOf(part.PartID) : "";
@@ -177,6 +178,7 @@ function reserveChanges({ part, subsystem, count, step = "" }) {
   const fab = custom ? fabChanges({ part, subsystem, bom, make, step: file }) : { changes: [], fabId: "" };
   const values = { Quantity: (Number(bom?.Quantity) || 0) + count };
   if (file) values["STEP file"] = file;
+  if (cuts) values["Cut to"] = joinCuts(bom?.["Cut to"], cuts);
   if (fab.fabId) values.FabID = fab.fabId;
   return [
     ...fab.changes,
@@ -186,13 +188,26 @@ function reserveChanges({ part, subsystem, count, step = "" }) {
   ];
 }
 
-/** One part in the dialog: how many, and its STEP file if it's a custom part. */
+/** One part in the dialog: how many, its STEP file if it's a custom part, and
+ *  the lengths to cut if it's a tube or shaft. */
 function reserveRow(part) {
   const count = stepper(1, () => {}, { min: 1, label: `How many ${part.Name}` });
   const input = count.querySelector("input");
   const read = () => Math.max(1, Math.round(Number(input.value) || 1));
   const custom = isCustom(part);
   const step = custom ? stepField({ alreadyHave: Boolean(stepFileOf(part.PartID)), onChange: () => draw() }) : null;
+  // The lengths set how many whole ones to take, until someone sets it by hand.
+  let byHand = false;
+  const cuts = isCuttable(part)
+    ? cutEditor(part, {
+        onCount: (n) => {
+          if (byHand) return;
+          input.value = String(n ?? 1);
+          input.dispatchEvent(new Event("change"));
+          draw();
+        },
+      })
+    : null;
   const note = h("p", { class: "small muted", style: { margin: 0 } });
 
   function draw() {
@@ -206,21 +221,25 @@ function reserveRow(part) {
     } else note.textContent = "";
     note.hidden = !note.textContent;
   }
-  input.addEventListener("input", draw);
-  count.addEventListener("click", () => setTimeout(draw));
+  input.addEventListener("input", () => ((byHand = true), draw()));
+  count.addEventListener("click", (event) => {
+    if (event.target.closest("button")) byHand = true;
+    setTimeout(draw);
+  });
   draw();
 
   return {
     part,
     read,
     step,
+    cuts,
     el: h(
       "div",
       { class: "reserve-row" },
       partPhoto(part, "thumb"),
       h("div", { class: "reserve-info" }, h("strong", {}, part.Name), stockBadge(part)),
       count,
-      h("div", { class: "reserve-extra" }, step?.el || null, note),
+      h("div", { class: "reserve-extra" }, step?.el || null, cuts?.el || null, note),
     ),
   };
 }
@@ -256,9 +275,10 @@ export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
             const subsystem = getSubsystem(picker.value);
             if (!subsystem) throw new Error("Pick a subsystem first.");
             const changes = [];
-            for (const row of rowsShown) {
+            const lengths = rowsShown.map((row) => row.cuts?.read() || ""); // checked before any upload
+            for (const [i, row] of rowsShown.entries()) {
               const { step, photo } = row.step ? await row.step.upload() : { step: "", photo: "" };
-              changes.push(...photoChanges(row.part, photo), ...reserveChanges({ part: row.part, subsystem, count: row.read(), step }));
+              changes.push(...photoChanges(row.part, photo), ...reserveChanges({ part: row.part, subsystem, count: row.read(), step, cuts: lengths[i] }));
             }
             await save(changes);
             lastSubsystem = subsystem.SubsystemID;

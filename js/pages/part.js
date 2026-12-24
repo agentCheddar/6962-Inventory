@@ -32,6 +32,7 @@ import { newId } from "../api.js";
 import { navigate, refresh } from "../router.js";
 import { openFabRequest } from "./fab.js";
 import { reserveParts } from "../bom.js";
+import { cutChips } from "../cut-list.js";
 
 export default function partPage(main, { params: [id] }) {
   const part = getPart(id);
@@ -145,7 +146,7 @@ function reservedList(part) {
     { class: "reserved-list" },
     h("strong", {}, "Reserved"),
     rows.map((b) =>
-      h("div", {}, `${b.Quantity} for `, h("a", { href: `#/bom/${b.SubsystemID}` }, getSubsystem(b.SubsystemID)?.Name || "a subsystem"), Number(b.Moved) > 0 ? ` (${Number(b.Moved) >= Number(b.Quantity) ? "all" : b.Moved} moved)` : ""),
+      h("div", {}, `${b.Quantity} for `, h("a", { href: `#/bom/${b.SubsystemID}` }, getSubsystem(b.SubsystemID)?.Name || "a subsystem"), Number(b.Moved) > 0 ? ` (${Number(b.Moved) >= Number(b.Quantity) ? "all" : b.Moved} moved)` : "", cutChips(b["Cut to"])),
     ),
   );
 }

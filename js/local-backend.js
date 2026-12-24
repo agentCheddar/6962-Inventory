@@ -48,10 +48,13 @@ function readDb() {
   return structuredClone(SAMPLE);
 }
 
-/** Data saved in this browser before a tab was added gets the sample one. */
+/** Data saved in this browser before a tab or column was added gets it too. */
 function withNewTabs(saved) {
   for (const tab of ALL_TABS) {
-    if (saved.headers[tab]) continue;
+    if (saved.headers[tab]) {
+      for (const header of SAMPLE.headers[tab]) if (!saved.headers[tab].includes(header)) saved.headers[tab].push(header);
+      continue;
+    }
     saved.headers[tab] = structuredClone(SAMPLE.headers[tab]);
     saved.tables[tab] = structuredClone(SAMPLE.tables[tab]);
   }

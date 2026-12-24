@@ -15,7 +15,8 @@ where things are, run the fab queue and pack the pit cases.
   reserve parts for a subsystem; the parts stay on their shelf. Builders go
   down the list and tap "Move to bin" as they put each one, or some of them,
   in the subsystem's place. Custom parts need a STEP file and go to the fab
-  queue by themselves; the file also gives the part its picture.
+  queue by themselves; the file also gives the part its picture. Tubes and
+  shafts can list the lengths to cut them to.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 
@@ -99,6 +100,7 @@ Browser (this repo, any static host)        Google
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, pack, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
+| `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
@@ -130,6 +132,7 @@ Browser (this repo, any static host)        Google
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
 | Add a store people can look up by part number | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
 | Add a subsystem, or change where its parts go | As a Lead or Mentor: **BOM** → "New subsystem", or "Edit" on its page. |
+| Let another kind of part have lengths to cut | On the **Part Types** tab, put it in the "Raw stock" group with **Length** (and not Width) in its Fields. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

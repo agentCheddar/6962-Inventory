@@ -56,8 +56,8 @@ const NEW_TABS = {
     auto: { "Location (auto)": ["Location", "Locations"] },
   },
   BOM: {
-    headers: ["BOMID", "SubsystemID", "PartID", "Quantity", "Moved", "Moved to", "Moved by", "Moved on", "STEP file", "FabID", "Requested by", "Requested on", "Notes"],
-    text: ["BOMID", "SubsystemID", "PartID", "Moved to", "FabID"],
+    headers: ["BOMID", "SubsystemID", "PartID", "Quantity", "Cut to", "Moved", "Moved to", "Moved by", "Moved on", "STEP file", "FabID", "Requested by", "Requested on", "Notes"],
+    text: ["BOMID", "SubsystemID", "PartID", "Cut to", "Moved to", "FabID"],
     auto: { "Part name (auto)": ["PartID", "Parts"], "Subsystem (auto)": ["SubsystemID", "Subsystems"] },
   },
 };
@@ -783,8 +783,8 @@ function fetchPage_(request) {
 
 /**
  * Run after pasting this file: it approves the permissions the app needs and
- * adds any tab in NEW_TABS the sheet doesn't have. Safe to run again: it
- * never touches a tab that's already there.
+ * adds any tab in NEW_TABS the sheet doesn't have, or any column missing from
+ * one. Safe to run again: it never changes what's already there.
  */
 function setUp() {
   addNewTabs_();
@@ -798,7 +798,7 @@ function setUp() {
 function addNewTabs_() {
   const book = SpreadsheetApp.getActive();
   Object.keys(NEW_TABS).forEach((name) => {
-    if (book.getSheetByName(name)) return;
+    if (book.getSheetByName(name)) return addNewColumns_(name);
     const headers = NEW_TABS[name].headers;
     const auto = NEW_TABS[name].auto;
     const sheet = book.insertSheet(name, book.getNumSheets());
@@ -820,5 +820,17 @@ function addNewTabs_() {
     });
     sheet.setFrozenRows(1);
     console.log("Added the " + name + " tab.");
+  });
+}
+
+/** Columns added to NEW_TABS after the tab was made go on its right-hand end. */
+function addNewColumns_(name) {
+  const grid = readGrid_(name);
+  NEW_TABS[name].headers.filter((header) => grid.headers.indexOf(header) < 0).forEach((header, i) => {
+    const column = grid.headers.length + 1 + i;
+    if (column > grid.sheet.getMaxColumns()) grid.sheet.insertColumnAfter(column - 1);
+    grid.sheet.getRange(1, column).setValues([[header]]).setFontWeight("bold").setBackground("#d9e1f3");
+    if (NEW_TABS[name].text.indexOf(header) >= 0) grid.sheet.getRange(2, column, grid.sheet.getMaxRows() - 1, 1).setNumberFormat("@");
+    console.log("Added the " + header + " column to " + name + ".");
   });
 }
