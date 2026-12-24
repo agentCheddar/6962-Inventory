@@ -16,7 +16,8 @@ where things are, run the fab queue and pack the pit cases.
   down the list and tap "Move to bin" as they put each one, or some of them,
   in the subsystem's place. Custom parts need a STEP file and go to the fab
   queue by themselves; the file also gives the part its picture. Tubes and
-  shafts can list the lengths to cut them to.
+  shafts can list the lengths to cut them to; builders tick each piece, and
+  the last tick moves the part.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 

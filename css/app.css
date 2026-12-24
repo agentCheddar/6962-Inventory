@@ -1125,6 +1125,14 @@ summary {
   color: var(--text);
 }
 
+.cut-ticks {
+  margin: 4px 0;
+}
+
+.cut-ticks .check strong {
+  font-size: var(--step-0);
+}
+
 .cut-editor,
 .cut-rows {
   display: grid;

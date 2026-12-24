@@ -8,8 +8,8 @@ import { locationCrumbs, pageBand, partFinder, partOrMissing, partPhoto, safeFil
 import { bomFor, can, getLocation, getPart, getSubsystem, isCustom, locationPath, locationTitle, pickPlan, save, stillToMove, stockFor, subsystems, trackBy } from "../store.js";
 import { locationChooser } from "../picker.js";
 import { navigate, refresh } from "../router.js";
-import { addStepFile, countChanges, editSubsystem, fabFor, moveToSubsystem, needsStep, putBack, removeChanges, reserveNewCustomPart, reserveParts } from "../bom.js";
-import { cutChips, cutEditor, isCuttable } from "../cut-list.js";
+import { addStepFile, countChanges, editSubsystem, fabFor, moveToSubsystem, needsStep, putBack, removeChanges, reserveNewCustomPart, reserveParts, tickCut } from "../bom.js";
+import { cutEditor, cutTicks, hasPiecesLeft, isCuttable } from "../cut-list.js";
 import { openFabRequest } from "./fab.js";
 
 /* ------------------------------------------------------------------------ */
@@ -133,8 +133,10 @@ function bomRow(bom, { take, ready, short }) {
   const step = safeFile(bom["STEP file"]);
   const fab = fabFor(bom);
   const making = fab && fab.Status !== "Done";
+  // A cut list is ticked off piece by piece, and the last tick moves the part.
+  const cutting = hasPiecesLeft(bom);
   // How many to move now. It starts at all of them.
-  const amount = ready > 1 ? stepper(ready, () => {}, { min: 1, max: ready, label: `How many ${part.Name} to move` }) : null;
+  const amount = ready > 1 && !cutting ? stepper(ready, () => {}, { min: 1, max: ready, label: `How many ${part.Name} to move` }) : null;
   const move = (event) => {
     const count = amount ? Number(amount.querySelector("input").value) : 1;
     if (!(count >= 1 && count <= ready)) return toast(`Pick a number from 1 to ${ready}.`, { error: true });
@@ -151,7 +153,7 @@ function bomRow(bom, { take, ready, short }) {
       "div",
       { class: "pack-meta" },
       h("a", { class: "pack-name", href: `#/part/${bom.PartID}` }, part.Name, ` ×${bom.Quantity}`),
-      cutChips(bom["Cut to"]),
+      cutTicks(bom, (done, finished) => tickCut(bom, done, finished)),
       take.map(({ stock, count }) => line(take.length > 1 ? `Take ${count} from` : "Take from", placeText(stock.LocationID))),
       moved ? line(left ? `${moved} already in` : "In", getLocation(bom["Moved to"]) ? placeText(bom["Moved to"]) : "a place that was removed") : null,
       // Why some of it can't be fetched yet.
@@ -163,7 +165,7 @@ function bomRow(bom, { take, ready, short }) {
       "div",
       { class: "button-row" },
       amount,
-      ready ? h("button", { type: "button", class: "button button-primary button-small", onclick: move }, icon("move"), "Move to bin") : null,
+      ready && !cutting ? h("button", { type: "button", class: "button button-primary button-small", onclick: move }, icon("move"), "Move to bin") : null,
       needsStep(bom) ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, icon("plus"), "Add the STEP file") : null,
       custom && short && !making && !needsStep(bom) ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part: known }) }, icon("wrench"), "Make more") : null,
       step ? h("a", { class: "button button-quiet button-small", href: step, ...(step.startsWith("data:") ? { download: `${part.Name}.step` } : { target: "_blank", rel: "noopener noreferrer" }) }, "STEP file") : null,

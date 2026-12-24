@@ -4,7 +4,8 @@
  * A cut list is kept in the "Cut to" column of the BOM tab, as words anyone
  * can read or type on the sheet:
  *   2 x 18 1/2", 1 x 24"
- * That's two pieces 18 1/2 inches long and one piece 24 inches long.
+ * That's two pieces 18 1/2 inches long and one piece 24 inches long. The ones
+ * already cut and in the bin are kept the same way in "Cut done".
  */
 import { h, icon } from "./ui.js";
 import { typeFields, getType } from "./store.js";
@@ -79,11 +80,16 @@ function writeCuts(cuts) {
   return cuts.map((cut) => `${cut.count} x ${cut.length}`).join(", ");
 }
 
+/** Is it the same length, however it was typed? (18.5 and 18 1/2) */
+function sameLength(a, b) {
+  return a === b || Math.abs(parseLength(a) - parseLength(b)) < 0.001;
+}
+
 /** Two cut lists in one. The same length twice becomes one line. */
 export function joinCuts(...texts) {
   const all = [];
   for (const cut of texts.flatMap(readCuts)) {
-    const same = all.find((c) => c.length === cut.length);
+    const same = all.find((c) => sameLength(c.length, cut.length));
     if (same) same.count += cut.count;
     else all.push(cut);
   }
@@ -106,6 +112,20 @@ export function wholesNeeded(cuts, whole) {
   return room.length;
 }
 
+/** Each length on a BOM row, with how many of its pieces are done. */
+function cutProgress(bom) {
+  const done = readCuts(bom["Cut done"]);
+  return readCuts(joinCuts(bom["Cut to"])).map((cut) => ({
+    ...cut,
+    done: Math.min(cut.count, done.find((d) => sameLength(d.length, cut.length))?.count || 0),
+  }));
+}
+
+/** Are there pieces on this BOM row still to cut? */
+export function hasPiecesLeft(bom) {
+  return cutProgress(bom).some((cut) => cut.done < cut.count);
+}
+
 /* ---- On screen --------------------------------------------------------- */
 
 /** The pieces, easy to read at the saw: "Cut to  2 × 18 1/2"   1 × 24"" */
@@ -113,6 +133,39 @@ export function cutChips(text) {
   const cuts = readCuts(text);
   if (!cuts.length) return null;
   return h("span", { class: "cut-chips" }, h("b", {}, "Cut to"), cuts.map((cut) => h("span", { class: "chip" }, `${cut.count} × `, h("strong", {}, cut.length))));
+}
+
+/** More pieces of one length than this share a single tick box. */
+const TICKS = 12;
+
+/**
+ * A tick box for every piece, to tap once it's cut and in the bin.
+ * onTick(done, finished) gets the new "Cut done" text, and whether that was
+ * the last piece.
+ */
+export function cutTicks(bom, onTick) {
+  const cuts = cutProgress(bom);
+  if (!cuts.length) return null;
+  const tick = (cut, done) => {
+    const next = cuts.map((c) => (c === cut ? { ...c, done } : c));
+    onTick(writeCuts(next.filter((c) => c.done).map((c) => ({ count: c.done, length: c.length }))), next.every((c) => c.done >= c.count));
+  };
+  const box = (cut, pressed, done, text, label) =>
+    h("button", { type: "button", class: "check", "aria-pressed": String(pressed), "aria-label": label, onclick: () => tick(cut, done) }, h("span", { class: "box" }, pressed ? icon("check") : null), h("strong", {}, text));
+  return h(
+    "div",
+    { class: "cut-ticks", role: "group", "aria-label": "Pieces to cut" },
+    h("span", {}, h("b", {}, "Cut to."), hasPiecesLeft(bom) ? " Tap each piece when it's in the bin." : " All done."),
+    h(
+      "div",
+      { class: "cut-chips" },
+      cuts.flatMap((cut) =>
+        cut.count > TICKS
+          ? [box(cut, cut.done >= cut.count, cut.done >= cut.count ? 0 : cut.count, `${cut.count} × ${cut.length}`, `All ${cut.count} pieces, ${cut.length}`)]
+          : Array.from({ length: cut.count }, (_, i) => box(cut, i < cut.done, cut.done + (i < cut.done ? -1 : 1), cut.length, `${cut.length}, piece ${i + 1} of ${cut.count}`)),
+      ),
+    ),
+  );
 }
 
 /**

@@ -410,8 +410,25 @@ function takeSome(take, count) {
   return some;
 }
 
-/** Move `count` of what's ready for this BOM row into its subsystem's place. */
-export async function moveToSubsystem(bom, count = Infinity) {
+/**
+ * Tick a piece of a cut list on or off. The last one also moves the part
+ * itself, so nobody has to press "Move to bin" as well.
+ */
+export async function tickCut(bom, done, finished) {
+  if (finished && pickPlan(bom).ready) return moveToSubsystem(bom, Infinity, done);
+  try {
+    await save([{ tab: "BOM", action: "update", id: bom.BOMID, values: { "Cut done": done }, expect: { "Cut done": bom["Cut done"] ?? "" } }]);
+    refresh();
+  } catch (error) {
+    toast(error.message, { error: true });
+  }
+}
+
+/**
+ * Move `count` of what's ready for this BOM row into its subsystem's place.
+ * cutDone: the row's new "Cut done", when ticking the last piece did this.
+ */
+export async function moveToSubsystem(bom, count = Infinity, cutDone = null) {
   const part = getPart(bom.PartID);
   const place = bomPlace(bom);
   const plan = pickPlan(bom);
@@ -430,20 +447,30 @@ export async function moveToSubsystem(bom, count = Infinity) {
     const total = travelling.reduce((sum, t) => sum + t.count, 0);
     if (total) changes.push(...stockChange(part.PartID, place, total));
   }
-  changes.push(movedChange(bom, ready, place));
+  const moved = movedChange(bom, ready, place);
+  const cutBefore = cutDone === null ? null : bom["Cut done"] ?? "";
+  if (cutDone !== null) {
+    moved.values["Cut done"] = cutDone;
+    moved.expect["Cut done"] = cutBefore;
+  }
+  changes.push(moved);
 
   const from = take.map((t) => ({ to: t.stock.LocationID, count: t.count }));
   try {
     await save(changes);
-    toast(`Moved ${ready} to ${locationTitle(getLocation(place))}.`, { action: { label: "Undo", run: () => putBack(bom.BOMID, from) } });
+    toast(`Moved ${ready} to ${locationTitle(getLocation(place))}.`, { action: { label: "Undo", run: () => putBack(bom.BOMID, from, cutBefore) } });
     refresh();
   } catch (error) {
     toast(error.message, { error: true });
   }
 }
 
-/** Take parts back out of the subsystem's place: from is [{ to, count }]. */
-export async function putBack(bomId, from) {
+/**
+ * Take parts back out of the subsystem's place: from is [{ to, count }].
+ * cutDone: which pieces should be ticked afterwards. Left out, the ticks go
+ * only if nothing is left in the bin.
+ */
+export async function putBack(bomId, from, cutDone = null) {
   const bom = getBom(bomId);
   const part = bom && getPart(bom.PartID);
   if (!part) return;
@@ -475,7 +502,7 @@ export async function putBack(bomId, from) {
     for (const f of leaving) changes.push(...stockChange(part.PartID, f.to, f.count));
   }
   const left = Number(bom.Moved) - count;
-  changes.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { Moved: left || "", ...(left ? {} : { "Moved to": "", "Moved by": "", "Moved on": "" }) }, expect: { Moved: bom.Moved ?? "" } });
+  changes.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { Moved: left || "", ...(left ? {} : { "Moved to": "", "Moved by": "", "Moved on": "" }), ...(cutDone !== null ? { "Cut done": cutDone } : left ? {} : { "Cut done": "" }) }, expect: { Moved: bom.Moved ?? "" } });
   try {
     await save(changes);
     toast("Put back.");

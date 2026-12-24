@@ -56,8 +56,8 @@ const NEW_TABS = {
     auto: { "Location (auto)": ["Location", "Locations"] },
   },
   BOM: {
-    headers: ["BOMID", "SubsystemID", "PartID", "Quantity", "Cut to", "Moved", "Moved to", "Moved by", "Moved on", "STEP file", "FabID", "Requested by", "Requested on", "Notes"],
-    text: ["BOMID", "SubsystemID", "PartID", "Cut to", "Moved to", "FabID"],
+    headers: ["BOMID", "SubsystemID", "PartID", "Quantity", "Cut to", "Cut done", "Moved", "Moved to", "Moved by", "Moved on", "STEP file", "FabID", "Requested by", "Requested on", "Notes"],
+    text: ["BOMID", "SubsystemID", "PartID", "Cut to", "Cut done", "Moved to", "FabID"],
     auto: { "Part name (auto)": ["PartID", "Parts"], "Subsystem (auto)": ["SubsystemID", "Subsystems"] },
   },
 };

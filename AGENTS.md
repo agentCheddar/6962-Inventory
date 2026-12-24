@@ -27,7 +27,8 @@ to code, so keep changes small, plain and explained.
   is really moved. `Moved` counts how many have been, `Moved to` says where.
   What's free is worked out from those (`stockSummary` in `js/store.js`).
 - A BOM row's `Cut to` is a cut list in plain words: `2 x 18 1/2", 1 x 24"`.
-  `js/cut-list.js` reads and writes it. `Quantity` is still whole tubes.
+  `Cut done` says which of those are ticked, the same way. `js/cut-list.js`
+  reads and writes both. `Quantity` is still whole tubes.
 - Part types, dropdown choices and settings are rows on the sheet. Prefer
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
