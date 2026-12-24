@@ -3,6 +3,7 @@
  * sending it, so adding a part works on the shop's wifi.
  */
 import { BACKEND, call } from "./api.js";
+import { joinZoom, splitZoom } from "./photo-zoom.js";
 
 /** Read an image file and return a smaller JPEG as a data: URL. */
 export async function shrinkPhoto(file, maxSide = BACKEND === "local" ? 640 : 1200, quality = 0.82) {
@@ -42,11 +43,13 @@ async function loadBitmap(file) {
 
 /**
  * Turn a photo choice into a link to store on the sheet. Vendor photos are
- * already links; a new photo is uploaded first.
+ * already links; a new photo is uploaded first. A zoom set by hand stays on
+ * the end of the link.
  */
 export async function photoToLink(photo, name) {
   if (!photo) return "";
   if (!photo.startsWith("data:")) return photo;
-  const result = await call("uploadPhoto", { dataUrl: photo, name: String(name || "photo").slice(0, 80) });
-  return result.url;
+  const { src, fit } = splitZoom(photo);
+  const result = await call("uploadPhoto", { dataUrl: src, name: String(name || "photo").slice(0, 80) });
+  return joinZoom(result.url, fit);
 }

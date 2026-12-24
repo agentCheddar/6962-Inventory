@@ -23,6 +23,7 @@ import {
 } from "../store.js";
 import { PART_NUMBER_STORES, cleanLink, fillTemplate, guessFromTitle, linkKey, lookupByNumber, lookupVendor, vendorFromHost } from "../vendors.js";
 import { photoToLink } from "../photos.js";
+import { zoomedPhoto } from "../photo-zoom.js";
 import { locationChooser } from "../picker.js";
 import { newId } from "../api.js";
 import { navigate } from "../router.js";
@@ -139,7 +140,7 @@ export default function partFormPage(main, { params: [id], query }) {
         h(
           "div",
           { class: "lookup-result" },
-          found.photo ? h("img", { src: found.photo, alt: "", referrerpolicy: "no-referrer" }) : h("span"),
+          found.photo ? zoomedPhoto(found.photo) : h("span"),
           h(
             "div",
             {},

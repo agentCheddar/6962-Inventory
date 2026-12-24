@@ -20,6 +20,7 @@ import {
   trackBy,
 } from "./store.js";
 import { shrinkPhoto } from "./photos.js";
+import { ZOOM_MAX, ZOOM_MIN, applyZoom, findPart, joinZoom, splitZoom, zoomedPhoto } from "./photo-zoom.js";
 import { toast } from "./ui.js";
 
 /** The dark brand band at the top of a page, like the website's page hero. */
@@ -48,13 +49,12 @@ export function pageBand({ eyebrow = "", title, lede = "", actions = null, crumb
   );
 }
 
-/** A part's photo, or a box icon if it has none or the link is broken. */
+/** A part's photo, zoomed to the part, or a box icon if it has none or the
+ *  link is broken. */
 export function partPhoto(part, className = "") {
   const src = safeImage(part?.Photo);
   if (!src) return emptyThumb(className);
-  const img = h("img", { src, alt: "", loading: "lazy", class: className, referrerpolicy: "no-referrer" });
-  img.addEventListener("error", () => img.replaceWith(emptyThumb(className)), { once: true });
-  return img;
+  return zoomedPhoto(src, { className, onError: (frame) => frame.replaceWith(emptyThumb(className)) });
 }
 
 function emptyThumb(className) {
@@ -263,10 +263,15 @@ export function partFinder(onPick, { placeholder = "Search parts by name, number
  * `findStorePhoto`, if given, adds a "Use the store photo" button. It is an
  * async function that reads the part's store page and returns the photo's
  * address (the part form passes one when editing a part).
+ *
+ * The photo zooms to the part by itself. The slider (and dragging the photo)
+ * changes that by hand, and `value` then carries the zoom at the end of the
+ * link; see js/photo-zoom.js.
  */
 export function photoField({ value = "", vendorPhoto = "", onChange = null, findStorePhoto = null, required = true } = {}) {
-  let current = value;
+  let { src: current, fit: handFit } = splitZoom(value); // handFit: null while the app picks the zoom
   let vendor = vendorPhoto;
+  let shownFit = handFit; // what the preview shows now
   const preview = h("div", { class: "photo-preview" });
   const fileInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-label": "Take or choose a photo" });
   const status = h("span", { class: "hint" });
@@ -311,19 +316,72 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   // Take the photo off (only where a photo is optional).
   const remove = required ? null : h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set("") }, "No photo");
 
+  /* Zoom: the slider, and dragging the photo to move it. */
+  const zoomSlider = h("input", { type: "range", min: String(ZOOM_MIN), max: String(ZOOM_MAX), step: "0.01", "aria-label": "Photo zoom" });
+  const zoomValue = h("output", { class: "small muted" });
+  const zoomAuto = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => setFit(null) }, "Fit to the part");
+  const zoomRow = h("div", { class: "photo-zoom" }, h("div", { class: "photo-zoom-head" }, h("span", { class: "label" }, "Zoom"), zoomValue, zoomAuto), zoomSlider, h("span", { class: "hint" }, "Drag the photo to move it."));
+
+  const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+
+  function showFit(fit) {
+    shownFit = fit;
+    const img = preview.querySelector("img");
+    if (img) applyZoom(img, fit);
+    zoomSlider.value = String(fit.zoom);
+    zoomValue.textContent = `${Math.round(fit.zoom * 100)}%`;
+    zoomAuto.hidden = !handFit;
+  }
+
+  /** Set the zoom by hand, or null to let the app fit the part again. */
+  async function setFit(fit) {
+    handFit = fit;
+    if (fit) showFit(fit);
+    else {
+      const src = current;
+      const found = await findPart(src);
+      if (current === src && !handFit) showFit(found); // not if it changed meanwhile
+    }
+    if (onChange) onChange(joinZoom(current, handFit));
+  }
+
+  zoomSlider.addEventListener("input", () => shownFit && setFit({ ...shownFit, zoom: Number(zoomSlider.value) }));
+
+  let drag = null;
+  preview.addEventListener("pointerdown", (event) => {
+    if (!shownFit || !safeImage(current)) return;
+    event.preventDefault();
+    preview.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, fit: shownFit, side: preview.clientWidth * shownFit.zoom };
+  });
+  preview.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const { fit, side } = drag;
+    setFit({ zoom: fit.zoom, x: clamp(fit.x - (event.clientX - drag.x) / side, 0, 1), y: clamp(fit.y - (event.clientY - drag.y) / side, 0, 1) });
+  });
+  for (const end of ["pointerup", "pointercancel"]) preview.addEventListener(end, () => (drag = null));
+
   function draw() {
     const src = safeImage(current);
     preview.toggleAttribute("data-has-photo", Boolean(src));
-    preview.replaceChildren(src ? h("img", { src, alt: "The part's photo", referrerpolicy: "no-referrer" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
+    preview.replaceChildren(src ? zoomedPhoto(joinZoom(src, handFit), { alt: "The part's photo" }) : h("span", {}, icon("camera"), h("br"), "No photo yet"));
+    zoomRow.hidden = !src;
+    shownFit = null;
+    if (handFit) showFit(handFit);
+    else if (src) findPart(src).then((found) => current === src && !handFit && showFit(found));
     useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
     if (remove) remove.hidden = !src;
     status.textContent = !src ? (required ? "A photo is needed. A vendor photo is fine." : "No photo yet. That's fine; you can add one later.") : current === vendor ? "Using the vendor's photo." : current.startsWith("data:") ? "Your photo. It uploads when you save." : "";
   }
 
   function set(next) {
-    current = next;
+    const { src, fit } = splitZoom(next);
+    // The same photo again (looking the part up twice) keeps a zoom set by
+    // hand; a new photo starts out fitted to the part.
+    if (src !== current) handFit = fit;
+    current = src;
     draw();
-    if (onChange) onChange(current);
+    if (onChange) onChange(joinZoom(current, handFit));
   }
 
   fileInput.addEventListener("change", async () => {
@@ -354,6 +412,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
         useStore,
         remove,
       ),
+      zoomRow,
       linkInput,
       status,
     ),
@@ -362,7 +421,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   return {
     element,
     get value() {
-      return current;
+      return joinZoom(current, handFit);
     },
     setVendorPhoto(photo, { use = false } = {}) {
       vendor = photo || "";

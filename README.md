@@ -97,6 +97,7 @@ Browser (this repo, any static host)        Google
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
+| `js/photo-zoom.js` | Zooms each photo to the part in it. A zoom set by hand is kept at the end of the photo's link on the sheet (`#zoom=…`). |
 | `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
 | `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |
 | `apps-script/Code.gs` | The server, inside the Google Sheet. |

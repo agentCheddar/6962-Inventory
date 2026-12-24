@@ -1105,14 +1105,29 @@ a.list-item:hover {
   white-space: nowrap;
 }
 
+/* A photo in a square frame. js/photo-zoom.js scales the picture inside so
+   the part fills it, and the frame hides what sticks out. */
+.photo {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: #fff;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .thumb {
   flex: none;
   width: 44px;
   height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff center / contain no-repeat;
-  object-fit: contain;
+  background: #fff;
 }
 
 .thumb-empty {
@@ -1260,11 +1275,9 @@ a.list-item:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.part-card-photo img {
+.part-card-photo .photo {
   width: 100%;
   height: 100%;
-  padding: 10px;
-  object-fit: contain;
 }
 
 .part-card-photo .chip {
@@ -1340,8 +1353,9 @@ a.list-item:hover {
     margin: 0;
   }
 
-  .part-layout .photo-frame img {
-    max-height: 240px;
+  .part-layout .photo-frame .photo {
+    max-width: 240px;
+    margin-inline: auto;
   }
 
   .part-layout .part-actions {
@@ -1366,14 +1380,6 @@ a.list-item:hover {
 .photo-frame .thumb-empty svg {
   width: 40px;
   height: 40px;
-}
-
-.photo-frame img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  padding: 16px;
-  object-fit: contain;
 }
 
 .specs {
@@ -1742,12 +1748,10 @@ select[aria-invalid="true"] {
   background: var(--card-sunken);
 }
 
-.lookup-result img {
+.lookup-result .photo {
   width: 88px;
   height: 88px;
   border-radius: 8px;
-  background: #fff;
-  object-fit: contain;
 }
 
 /* The photo picker on the part form. */
@@ -1777,11 +1781,41 @@ select[aria-invalid="true"] {
   border-color: var(--line);
 }
 
-.photo-preview img {
+/* Drag the photo to move it, without the page scrolling along. */
+.photo-preview[data-has-photo] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo-preview .photo {
   width: 100%;
   height: 100%;
-  padding: 8px;
-  object-fit: contain;
+}
+
+.photo-zoom {
+  display: grid;
+  gap: 4px;
+}
+
+.photo-zoom[hidden] {
+  display: none;
+}
+
+.photo-zoom-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.photo-zoom-head .button {
+  margin-left: auto;
+}
+
+.photo-zoom input {
+  width: 100%;
+  accent-color: var(--brand-light-blue);
 }
 
 .photo-preview svg {
@@ -1795,7 +1829,8 @@ select[aria-invalid="true"] {
   }
 
   .photo-preview {
-    width: 100%;
+    justify-self: center;
+    width: 220px;
     height: 220px;
   }
 }
@@ -2442,7 +2477,6 @@ dialog.modal::backdrop {
   height: 24px;
   border-radius: 4px;
   background: #fff;
-  object-fit: contain;
   outline: 1px solid var(--line);
   outline-offset: -1px;
 }
