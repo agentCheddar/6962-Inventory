@@ -7911,7 +7911,7 @@ export const SAMPLE = {
     "Type": "Bearing",
     "Group": "Shaft accessories",
     "Fields": "Style, Bore, Inner diameter, Outer diameter, Width",
-    "Name template": "{Style} bearing, {Bore} bore x {Outer diameter} OD",
+    "Name template": "{Style} bearing, {Bore} bore, {Inner diameter} ID x {Outer diameter} OD",
     "Track by default": "Count",
     "Number prefix": "0200",
     "Notes": ""

@@ -529,8 +529,9 @@ export function fillTemplate(template, values) {
   const pieces = template.split(",").map((piece) => {
     let pieceTotal = 0;
     let pieceFilled = 0;
-    // Text stuck to a placeholder belongs to it: the "T" in "{Teeth}T".
-    const text = piece.replace(/\{([^}]+)\}(\S*)/g, (_, name, stuck) => {
+    // Text stuck to a placeholder belongs to it: the "T" in "{Teeth}T". So
+    // does a label right after it: the "ID" in "{Inner diameter} ID".
+    const text = piece.replace(/\{([^}]+)\}(\S*(?: (?:bore|ID|OD)\b)?)/g, (_, name, stuck) => {
       pieceTotal += 1;
       const value = String(values[name] ?? "").trim();
       if (!value) return "";
