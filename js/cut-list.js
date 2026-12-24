@@ -59,7 +59,7 @@ export function parseLength(text) {
 }
 
 /** How a length is written: a plain number means inches. */
-function tidyLength(text) {
+export function tidyLength(text) {
   const clean = plain(text).replace(/\s*(inches|inch|in)$/, '"').replace(/(\d)-(\d+\/)/, "$1 $2");
   return /\d$/.test(clean) ? `${clean}"` : clean;
 }

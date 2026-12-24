@@ -7,7 +7,7 @@
  *   4. Tap where it lives on the storeroom map and say how many.
  */
 import { mount, h, icon, field, select, suggestInput, toast } from "../ui.js";
-import { focusOnComputer, pageBand, photoField, stepper, levelPicker, partPhoto, safeLink } from "../components.js";
+import { focusOnComputer, pageBand, photoField, stepper, levelPicker, partPhoto, safeLink, specLabel } from "../components.js";
 import {
   SPEC_FIELDS,
   SPEC_LISTS,
@@ -279,13 +279,13 @@ export default function partFormPage(main, { params: [id], query }) {
           // A box that suggests the choices on the Lists tab but accepts anything.
           const wrap = suggestInput(list(column), values[column] ?? "");
           wrap.input.addEventListener("input", () => setSpec(column, wrap.input.value));
-          const el = field(column, wrap.input);
+          const el = field(specLabel(values.Type, column), wrap.input);
           el.appendChild(wrap.querySelector("datalist"));
           return el;
         }
         const control = h("input", { type: column === "Teeth" ? "number" : "text", inputmode: column === "Teeth" ? "numeric" : undefined, value: values[column] ?? "" });
         control.addEventListener("input", () => setSpec(column, control.value));
-        return field(column, control);
+        return field(specLabel(values.Type, column), control);
       }),
     );
     specsWrap.hidden = !fields.length && !extra.length;

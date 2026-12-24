@@ -2,7 +2,7 @@
  * Pieces shared by several pages: the dark page band, part photos and cards,
  * location breadcrumbs, the quantity stepper and the photo picker.
  */
-import { collator, h, icon } from "./ui.js";
+import { collator, field, h, icon, select, suggestInput } from "./ui.js";
 import {
   LEVELS,
   allLocations,
@@ -10,6 +10,7 @@ import {
   getLocation,
   getPart,
   isLow,
+  list,
   locationPath,
   locationPathText,
   locationShort,
@@ -21,6 +22,7 @@ import {
   storeroomId,
   trackBy,
 } from "./store.js";
+import { parseLength, tidyLength } from "./cut-list.js";
 import { shrinkPhoto } from "./photos.js";
 import { ZOOM_MAX, ZOOM_MIN, applyZoom, findPart, joinZoom, splitZoom, zoomedPhoto } from "./photo-zoom.js";
 import { toast } from "./ui.js";
@@ -114,6 +116,42 @@ export function levelChip(level) {
 export function safeFile(value) {
   const text = String(value || "").trim();
   return safeLink(text) || (/^data:application\/step;base64,/i.test(text) ? text : "");
+}
+
+/**
+ * The process, material and thickness boxes for a part to make. Thickness
+ * only shows (and has to be filled in) for the CNC router, which cuts parts
+ * out of a sheet. It's kept in the part's "Cross section", like the
+ * thickness of a sheet in stock. read() gives { Process, Material,
+ * thickness }, and throws if the thickness is missing or isn't a length.
+ * askThickness: false for a part from a store, whose size is known already.
+ */
+export function makingFields({ process = "", material = "", thickness = "", askThickness = true } = {}) {
+  const processBox = select(["", ...list("Fab process")], process);
+  const materialBox = suggestInput(list("Material"), material);
+  const thicknessBox = h("input", { type: "text", value: thickness, placeholder: '1/4"', autocomplete: "off" });
+  const thicknessField = field("Thickness", thicknessBox, { required: true });
+  // "CNC router" is on the Lists tab, under Fab process.
+  const needsThickness = () => askThickness && processBox.value === "CNC router";
+  const draw = () => (thicknessField.hidden = !needsThickness());
+  processBox.addEventListener("change", draw);
+  draw();
+  const materialField = field("Material", materialBox.input);
+  materialField.append(materialBox.querySelector("datalist"));
+  return {
+    fields: [field("Process", processBox), materialField, thicknessField],
+    read() {
+      const typed = thicknessBox.value.trim();
+      if (needsThickness() && !typed) throw new Error("The CNC router needs the material's thickness.");
+      if (needsThickness() && parseLength(typed) === null) throw new Error(`“${typed}” isn't a thickness. Type it like 1/4 or 0.125.`);
+      return { Process: processBox.value, Material: materialBox.input.value.trim(), thickness: needsThickness() ? tidyLength(typed) : "" };
+    },
+  };
+}
+
+/** What a spec is called on this part: a custom part's "Cross section" is its thickness. */
+export function specLabel(type, column) {
+  return type === "Custom part" && column === "Cross section" ? "Thickness" : column;
 }
 
 /** Where a part is, in a few words: "Rack-B › SB-30 Hex Hubs", "+2 more". */

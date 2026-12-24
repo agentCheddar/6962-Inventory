@@ -8,6 +8,7 @@ import {
   safeLink,
   stepper,
   levelPicker,
+  specLabel,
   stockBadge,
 } from "../components.js";
 import {
@@ -312,7 +313,7 @@ function detailsCard(part) {
     h(
       "dl",
       { class: "specs" },
-      specs.map((f) => row(f, String(part[f]))),
+      specs.map((f) => row(specLabel(part.Type, f), String(part[f]))),
       row("Store", part.Vendor),
       row("Store part number", part["Vendor part number"]),
       row("Manufacturer part number", part["Mfr part number"]),

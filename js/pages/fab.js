@@ -3,9 +3,9 @@
  * Needs files → Ready → In progress → Done. When it's done, the app asks
  * where the finished parts went, so they land in the inventory.
  */
-import { h, icon, field, select, suggestInput, openModal, toast, todayText } from "../ui.js";
-import { pageBand, partFinder, partOrMissing, partPhoto, photoField, safeFile, safeLink } from "../components.js";
-import { bomForFab, bomPlace, can, fabQueue, getLocation, getPart, getSubsystem, list, save, stillToMove, stockFor, store } from "../store.js";
+import { h, icon, field, select, openModal, toast, todayText } from "../ui.js";
+import { makingFields, pageBand, partFinder, partOrMissing, partPhoto, photoField, safeFile, safeLink } from "../components.js";
+import { bomForFab, bomPlace, can, fabQueue, getLocation, getPart, getSubsystem, isCustom, list, save, stillToMove, stockFor, store } from "../store.js";
 import { locationChooser } from "../picker.js";
 import { photoToLink } from "../photos.js";
 import { newId } from "../api.js";
@@ -85,7 +85,7 @@ function fabCard(row) {
       { class: "chip-row" },
       row.Priority ? h("span", { class: `chip priority-${priority}` }, row.Priority) : null,
       row.Process ? h("span", { class: "chip chip-tint" }, row.Process) : null,
-      row.Material ? h("span", { class: "chip" }, row.Material) : null,
+      row.Material || part["Cross section"] ? h("span", { class: "chip" }, [part["Cross section"], row.Material].filter(Boolean).join(" ")) : null,
     ),
     h(
       "div",
@@ -183,8 +183,6 @@ function putAway(row) {
 function requestFields(row = {}, part = null, { showAll = false } = {}) {
   const inputs = {
     Quantity: h("input", { type: "number", min: "1", value: String(row.Quantity || 1), inputmode: "numeric" }),
-    Process: select(["", ...list("Fab process")], row.Process || ""),
-    Material: suggestInput(list("Material"), row.Material || part?.Material || ""),
     Priority: select(list("Priority"), row.Priority || list("Priority").find((p) => p.startsWith("P2")) || ""),
     Subsystem: h("input", { type: "text", value: row.Subsystem || "", placeholder: "Intake, drivetrain…" }),
     "Assigned to": h("input", { type: "text", value: row["Assigned to"] || "" }),
@@ -192,6 +190,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     "Files link": h("input", { type: "text", inputmode: "url", value: row["Files link"] || "", placeholder: "DXF, STL or drawing" }),
     Notes: h("textarea", { rows: "2" }, row.Notes || ""),
   };
+  const making = makingFields({ process: row.Process, material: row.Material || part?.Material, thickness: part?.["Cross section"], askThickness: !part || isCustom(part) });
   // The few things every request needs; the rest can wait or be left blank.
   const grid = h(
     "div",
@@ -211,8 +210,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
       h(
         "div",
         { class: "form-grid", style: { "margin-top": "12px" } },
-        field("Process", inputs.Process),
-        h("div", { class: "field" }, h("label", { for: "fab-material" }, "Material"), Object.assign(inputs.Material.input, { id: "fab-material" }), inputs.Material.querySelector("datalist")),
+        making.fields,
         field("Subsystem", inputs.Subsystem),
         field("Who's making it?", inputs["Assigned to"]),
         field("Files link", inputs["Files link"], { wide: true }),
@@ -221,14 +219,22 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
   );
   const read = () => {
     const values = {};
-    for (const [column, el] of Object.entries(inputs)) values[column] = (el.input || el).value;
+    for (const [column, el] of Object.entries(inputs)) values[column] = el.value;
+    const { thickness, ...made } = making.read();
+    Object.assign(values, made);
     values.Quantity = Math.max(1, Math.round(Number(values.Quantity) || 1));
     for (const column of ["Onshape link", "Files link"]) {
       if (values[column] && !safeFile(values[column])) throw new Error(`The ${column.toLowerCase()} has to start with https://`);
     }
-    return values;
+    return { values, thickness };
   };
   return { grid, read };
+}
+
+/** Thickness belongs to the part, not the request. */
+function thicknessChange(part, thickness) {
+  if (!thickness || !part?.PartID || thickness === part["Cross section"] || !can("Parts")) return [];
+  return [{ tab: "Parts", action: "update", id: part.PartID, values: { "Cross section": thickness } }];
 }
 
 /**
@@ -299,8 +305,8 @@ export function openFabRequest({ part = null } = {}) {
         primary: true,
         run: async (m) => {
           try {
-            const values = fields.read();
-            const changes = [];
+            const { values, thickness } = fields.read();
+            const changes = thicknessChange(chosen, thickness);
             let partId = chosen?.PartID;
             if (!partId) {
               if (!makingNew) throw new Error("Pick a part first.");
@@ -310,7 +316,7 @@ export function openFabRequest({ part = null } = {}) {
               changes.push({
                 tab: "Parts",
                 action: "add",
-                values: { PartID: partId, Name: newName.value, Type: "Custom part", Photo: photo, Material: values.Material, "Onshape link": values["Onshape link"], "Track by": "Count" },
+                values: { PartID: partId, Name: newName.value, Type: "Custom part", Photo: photo, Material: values.Material, "Cross section": thickness, "Onshape link": values["Onshape link"], "Track by": "Count" },
               });
             }
             values.Status = values["Files link"] ? "Ready" : "Needs files";
@@ -342,11 +348,12 @@ function editRequest(row) {
         primary: true,
         run: async (m) => {
           try {
-            const values = { ...fields.read(), Status: status.value };
+            const { values: typed, thickness } = fields.read();
+            const values = { ...typed, Status: status.value };
             const bom = bomForFab(row.FabID);
             if (bom && needsStep(bom) && !["Needs files", "Cancelled"].includes(status.value)) throw new Error("It needs its STEP file first. Use “Add the STEP file”.");
             if (status.value === "Done" && !row["Done on"]) values["Done on"] = todayText();
-            await save([{ tab: "Fab Queue", action: "update", id: row.FabID, values }]);
+            await save([...thicknessChange(getPart(row.PartID), thickness), { tab: "Fab Queue", action: "update", id: row.FabID, values }]);
             m.close();
             if (status.value === "Done" && row.Status !== "Done") putAway(row);
             refresh();

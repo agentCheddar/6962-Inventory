@@ -10,7 +10,7 @@
  */
 import { h, icon, field, openModal, plural, select, toast } from "./ui.js";
 import { newId } from "./api.js";
-import { partPhoto, stepper, stockBadge } from "./components.js";
+import { makingFields, partPhoto, stepper, stockBadge } from "./components.js";
 import { locationChooser } from "./picker.js";
 import { navigate, refresh } from "./router.js";
 import { cutEditor, isCuttable, joinCuts } from "./cut-list.js";
@@ -129,7 +129,7 @@ export function editSubsystem(subsystem = null, { onDone = null } = {}) {
  * STEP file. Adds to the request this BOM row already has if nobody has
  * started it; otherwise makes a new one. Returns { changes, fabId }.
  */
-function fabChanges({ part, subsystem, bom = null, make, step }) {
+function fabChanges({ part, subsystem, bom = null, make, step, process = "" }) {
   const fab = fabFor(bom);
   if (fab && (notStarted(fab) || !make)) {
     const values = {};
@@ -150,6 +150,7 @@ function fabChanges({ part, subsystem, bom = null, make, step }) {
           FabID: fabId,
           PartID: part.PartID,
           Quantity: make,
+          Process: process,
           Material: part.Material || "",
           Status: step ? "Ready" : "Needs files",
           Priority: list("Priority").find((p) => p.startsWith("P2")) || "",
@@ -169,13 +170,13 @@ function photoChanges(part, photo) {
 }
 
 /** The changes that reserve `count` of a part for a subsystem. */
-function reserveChanges({ part, subsystem, count, step = "", cuts = "" }) {
+function reserveChanges({ part, subsystem, count, step = "", cuts = "", process = "" }) {
   const custom = isCustom(part);
   const bom = bomFor(subsystem.SubsystemID).find((b) => b.PartID === part.PartID);
   const file = custom ? step || stepFileOf(part.PartID) : "";
   // Only the ones that aren't already made need making.
   const make = custom ? Math.max(0, count - stockSummary(part).free) : 0;
-  const fab = custom ? fabChanges({ part, subsystem, bom, make, step: file }) : { changes: [], fabId: "" };
+  const fab = custom ? fabChanges({ part, subsystem, bom, make, step: file, process }) : { changes: [], fabId: "" };
   const values = { Quantity: (Number(bom?.Quantity) || 0) + count };
   if (file) values["STEP file"] = file;
   if (cuts) values["Cut to"] = joinCuts(bom?.["Cut to"], cuts);
@@ -296,7 +297,7 @@ export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
 export function reserveNewCustomPart(subsystem) {
   const name = h("input", { type: "text", placeholder: "Intake side plate" });
   const count = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const material = select(["", ...list("Material")], "");
+  const making = makingFields();
   const step = stepField();
   openModal({
     title: "New custom part",
@@ -304,7 +305,7 @@ export function reserveNewCustomPart(subsystem) {
       "div",
       { class: "stack" },
       field("Name", name, { required: true }),
-      h("div", { class: "form-grid" }, field("How many?", count), field("Material", material)),
+      h("div", { class: "form-grid" }, field("How many?", count), making.fields),
       h("div", { class: "field" }, h("span", { class: "label" }, "STEP file"), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "The shop needs it to make the part. You can add it later.")),
     ),
     actions: [
@@ -315,10 +316,11 @@ export function reserveNewCustomPart(subsystem) {
         run: (m) =>
           busy(m, async () => {
             if (!name.value.trim()) throw new Error("Give the part a name.");
-            const part = { PartID: newId(), Name: name.value.trim(), Type: "Custom part", Material: material.value, "Track by": "Count" };
+            const { Process: process, Material: material, thickness } = making.read();
+            const part = { PartID: newId(), Name: name.value.trim(), Type: "Custom part", Material: material, "Cross section": thickness, "Track by": "Count" };
             const { step: link, photo } = await step.upload();
             if (photo) part.Photo = photo;
-            await save([{ tab: "Parts", action: "add", values: part }, ...reserveChanges({ part, subsystem, count: Math.max(1, Math.round(Number(count.value) || 1)), step: link })]);
+            await save([{ tab: "Parts", action: "add", values: part }, ...reserveChanges({ part, subsystem, count: Math.max(1, Math.round(Number(count.value) || 1)), step: link, process })]);
             m.close();
             toast("Added to the list and the fab queue.");
             refresh();

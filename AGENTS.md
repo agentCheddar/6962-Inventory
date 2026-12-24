@@ -29,6 +29,10 @@ to code, so keep changes small, plain and explained.
 - A BOM row's `Cut to` is a cut list in plain words: `2 x 18 1/2", 1 x 24"`.
   `Cut done` says which of those are ticked, the same way. `js/cut-list.js`
   reads and writes both. `Quantity` is still whole tubes.
+- A custom part's `Cross section` is its thickness, and the app calls it that.
+  It has to be filled in for the "CNC router" process (`makingFields` in
+  `js/components.js`), so renaming that process on the Lists tab means
+  changing it there too.
 - Part types, dropdown choices and settings are rows on the sheet. Prefer
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
