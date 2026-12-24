@@ -1,10 +1,10 @@
 /**
  * Bill of materials: the parts each subsystem needs. Designers reserve parts
  * here or from the Parts page; builders go down the list, fetch each part and
- * tap "Move it", which records it in the subsystem's place.
+ * tap "Move to bin", which records it in the subsystem's place.
  */
 import { h, icon, collator, field, openModal, plural, toast } from "../ui.js";
-import { locationCrumbs, pageBand, partFinder, partOrMissing, partPhoto, safeFile } from "../components.js";
+import { locationCrumbs, pageBand, partFinder, partOrMissing, partPhoto, safeFile, stepper } from "../components.js";
 import { bomFor, can, getLocation, getPart, getSubsystem, isCustom, locationPath, locationTitle, pickPlan, save, stillToMove, stockFor, subsystems, trackBy } from "../store.js";
 import { locationChooser } from "../picker.js";
 import { navigate, refresh } from "../router.js";
@@ -132,6 +132,14 @@ function bomRow(bom, { take, ready, short }) {
   const step = safeFile(bom["STEP file"]);
   const fab = fabFor(bom);
   const making = fab && fab.Status !== "Done";
+  // How many to move now. It starts at all of them.
+  const amount = ready > 1 ? stepper(ready, () => {}, { min: 1, max: ready, label: `How many ${part.Name} to move` }) : null;
+  const move = (event) => {
+    const count = amount ? Number(amount.querySelector("input").value) : 1;
+    if (!(count >= 1 && count <= ready)) return toast(`Pick a number from 1 to ${ready}.`, { error: true });
+    event.currentTarget.disabled = true;
+    moveToSubsystem(bom, Math.round(count));
+  };
   const line = (label, text) => h("span", {}, h("b", {}, label), " ", text);
 
   return h(
@@ -152,7 +160,8 @@ function bomRow(bom, { take, ready, short }) {
     h(
       "div",
       { class: "button-row" },
-      ready ? h("button", { type: "button", class: "button button-primary button-small", onclick: (event) => ((event.currentTarget.disabled = true), moveToSubsystem(bom)) }, icon("move"), ready < left ? `Move ${ready}` : "Move it") : null,
+      amount,
+      ready ? h("button", { type: "button", class: "button button-primary button-small", onclick: move }, icon("move"), "Move to bin") : null,
       needsStep(bom) ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, icon("plus"), "Add the STEP file") : null,
       custom && short && !making && !needsStep(bom) ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part: known }) }, icon("wrench"), "Make more") : null,
       step ? h("a", { class: "button button-quiet button-small", href: step, ...(step.startsWith("data:") ? { download: `${part.Name}.step` } : { target: "_blank", rel: "noopener noreferrer" }) }, "STEP file") : null,

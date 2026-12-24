@@ -226,12 +226,12 @@ export function locationCrumbs(id, { link = true, skipTop = false, onClick = nul
  * − 12 + for a count. Calls onChange once the person stops tapping, so ten
  * quick taps are one save.
  */
-export function stepper(value, onChange, { min = 0, label = "Quantity" } = {}) {
+export function stepper(value, onChange, { min = 0, max = Infinity, label = "Quantity" } = {}) {
   let current = Number(value) || 0;
   let timer = null;
-  const input = h("input", { type: "number", inputmode: "numeric", min, value: String(current), "aria-label": label });
+  const input = h("input", { type: "number", inputmode: "numeric", min, max: max === Infinity ? null : max, value: String(current), "aria-label": label });
   const commit = (next) => {
-    current = Math.max(min, Math.round(Number(next) || 0));
+    current = Math.min(max, Math.max(min, Math.round(Number(next) || 0)));
     input.value = String(current);
     clearTimeout(timer);
     timer = setTimeout(() => onChange(current), 600);

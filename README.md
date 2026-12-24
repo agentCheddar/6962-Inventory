@@ -13,8 +13,9 @@ where things are, run the fab queue and pack the pit cases.
   parts get put away into the inventory.
 - **Bill of materials (BOM):** the parts each subsystem needs. Designers
   reserve parts for a subsystem; the parts stay on their shelf. Builders go
-  down the list and tap "Move it" as they put each one in the subsystem's
-  place. Custom parts need a STEP file and go to the fab queue by themselves.
+  down the list and tap "Move to bin" as they put each one, or some of them,
+  in the subsystem's place. Custom parts need a STEP file and go to the fab
+  queue by themselves; the file also gives the part its picture.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 
@@ -98,6 +99,7 @@ Browser (this repo, any static host)        Google
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, pack, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
+| `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
@@ -106,7 +108,7 @@ Browser (this repo, any static host)        Google
 | `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
 | `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |
 | `apps-script/Code.gs` | The server, inside the Google Sheet. |
-| `js/vendor/` | Libraries copied in unchanged: jsQR, which scans QR labels on iPhones. |
+| `js/vendor/` | Libraries copied in unchanged: jsQR, which scans QR labels on iPhones, and occt-import-js, which reads STEP files. |
 | `dev-server.py` | Runs the app locally and fetches vendor pages for it. |
 
 ## Common changes

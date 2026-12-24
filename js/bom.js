@@ -14,6 +14,7 @@ import { partPhoto, stepper, stockBadge } from "./components.js";
 import { locationChooser } from "./picker.js";
 import { navigate, refresh } from "./router.js";
 import { stepField } from "./step-file.js";
+import { canReplacePhoto } from "./step-preview.js";
 import {
   bomFor,
   bomForPart,
@@ -160,6 +161,12 @@ function fabChanges({ part, subsystem, bom = null, make, step }) {
   };
 }
 
+/** Use the picture made from the STEP file as the part's photo. */
+function photoChanges(part, photo) {
+  if (!photo || !can("Parts") || !canReplacePhoto(part.Photo)) return [];
+  return [{ tab: "Parts", action: "update", id: part.PartID, values: { Photo: photo } }];
+}
+
 /** The changes that reserve `count` of a part for a subsystem. */
 function reserveChanges({ part, subsystem, count, step = "" }) {
   const custom = isCustom(part);
@@ -250,8 +257,8 @@ export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
             if (!subsystem) throw new Error("Pick a subsystem first.");
             const changes = [];
             for (const row of rowsShown) {
-              const step = row.step ? await row.step.upload() : "";
-              changes.push(...reserveChanges({ part: row.part, subsystem, count: row.read(), step }));
+              const { step, photo } = row.step ? await row.step.upload() : { step: "", photo: "" };
+              changes.push(...photoChanges(row.part, photo), ...reserveChanges({ part: row.part, subsystem, count: row.read(), step }));
             }
             await save(changes);
             lastSubsystem = subsystem.SubsystemID;
@@ -289,7 +296,8 @@ export function reserveNewCustomPart(subsystem) {
           busy(m, async () => {
             if (!name.value.trim()) throw new Error("Give the part a name.");
             const part = { PartID: newId(), Name: name.value.trim(), Type: "Custom part", Material: material.value, "Track by": "Count" };
-            const link = await step.upload();
+            const { step: link, photo } = await step.upload();
+            if (photo) part.Photo = photo;
             await save([{ tab: "Parts", action: "add", values: part }, ...reserveChanges({ part, subsystem, count: Math.max(1, Math.round(Number(count.value) || 1)), step: link })]);
             m.close();
             toast("Added to the list and the fab queue.");
@@ -315,11 +323,11 @@ export function addStepFile(bom) {
         run: (m) =>
           busy(m, async () => {
             if (!step.chosen) throw new Error("Choose the STEP file first.");
-            const link = await step.upload();
+            const { step: link, photo } = await step.upload();
             const now = getBom(bom.BOMID) || bom;
             const make = fabFor(now) ? 0 : pickPlan(now).short;
             const fab = fabChanges({ part, subsystem: getSubsystem(now.SubsystemID), bom: now, make, step: link });
-            await save([...fab.changes, { tab: "BOM", action: "update", id: now.BOMID, values: { "STEP file": link, ...(fab.fabId ? { FabID: fab.fabId } : {}) } }]);
+            await save([...photoChanges(getPart(bom.PartID) || part, photo), ...fab.changes, { tab: "BOM", action: "update", id: now.BOMID, values: { "STEP file": link, ...(fab.fabId ? { FabID: fab.fabId } : {}) } }]);
             m.close();
             toast(fab.fabId ? "Uploaded. The fab queue has it." : "Uploaded.");
             refresh();
@@ -371,11 +379,24 @@ export function movedChange(bom, count, place) {
   };
 }
 
-/** Move what's ready for this BOM row into its subsystem's place. */
-export async function moveToSubsystem(bom) {
+/** The first `count` of the parts in a plan's take list. */
+function takeSome(take, count) {
+  const some = [];
+  for (const t of take) {
+    const part = Math.min(t.count, count);
+    if (part > 0) some.push({ stock: t.stock, count: part });
+    count -= part;
+  }
+  return some;
+}
+
+/** Move `count` of what's ready for this BOM row into its subsystem's place. */
+export async function moveToSubsystem(bom, count = Infinity) {
   const part = getPart(bom.PartID);
   const place = bomPlace(bom);
-  const { take, ready } = pickPlan(bom);
+  const plan = pickPlan(bom);
+  const ready = Math.min(plan.ready, count);
+  const take = takeSome(plan.take, ready);
   if (!ready) return;
   if (!getLocation(place)) return toast("This subsystem has no place yet. Ask a lead to pick one.", { error: true });
 
@@ -394,7 +415,7 @@ export async function moveToSubsystem(bom) {
   const from = take.map((t) => ({ to: t.stock.LocationID, count: t.count }));
   try {
     await save(changes);
-    toast(`Moved to ${locationTitle(getLocation(place))}.`, { action: { label: "Undo", run: () => putBack(bom.BOMID, from) } });
+    toast(`Moved ${ready} to ${locationTitle(getLocation(place))}.`, { action: { label: "Undo", run: () => putBack(bom.BOMID, from) } });
     refresh();
   } catch (error) {
     toast(error.message, { error: true });

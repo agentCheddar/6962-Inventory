@@ -1095,6 +1095,18 @@ summary {
   gap: 8px 12px;
 }
 
+/* The picture made from the file, once one is chosen. */
+.step-preview {
+  flex-basis: 100%;
+}
+
+.step-preview img {
+  display: block;
+  width: min(100%, 260px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+
 .step-field .muted {
   overflow-wrap: anywhere;
 }

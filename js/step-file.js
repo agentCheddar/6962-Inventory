@@ -4,6 +4,7 @@
  */
 import { h, icon } from "./ui.js";
 import { call } from "./api.js";
+import { markPicture, stepPicture } from "./step-preview.js";
 
 const MAX_BYTES = 25 * 1024 * 1024; // keep in step with STEP_MAX_BYTES in Code.gs
 
@@ -19,15 +20,18 @@ async function checkStep(file) {
 /**
  * A "Choose the STEP file" button that shows the file's name once picked.
  * alreadyHave: the part's STEP file was uploaded before.
- * A wrong file shows a message here. upload() sends the chosen one to the
- * team's Drive and gives back its link ("" if none was chosen).
+ * A wrong file shows a message here, and a right one shows a picture of the
+ * part, so people can see they picked the right file. upload() sends both to
+ * the team's Drive and gives back { step, photo }: their links ("" for none).
  */
 export function stepField({ alreadyHave = false, onChange = null } = {}) {
   let file = null;
-  let link = ""; // kept, so trying again after a problem doesn't upload twice
+  let sent = null; // kept, so trying again after a problem doesn't upload twice
+  let picture = null; // a promise: big parts take a few seconds to draw
   const input = h("input", { type: "file", class: "visually-hidden", accept: ".step,.stp", "aria-label": "STEP file" });
   const buttonText = h("span", {});
   const note = h("span", { class: "small muted" });
+  const preview = h("div", { class: "step-preview", hidden: true });
   const problem = h("span", { class: "error-text", role: "alert" });
 
   const draw = () => {
@@ -43,14 +47,25 @@ export function stepField({ alreadyHave = false, onChange = null } = {}) {
     try {
       await checkStep(chosen);
       file = chosen;
-      link = "";
+      sent = null;
       draw();
+      showPicture();
       if (onChange) onChange();
     } catch (error) {
       problem.textContent = error.message;
     }
   });
   draw();
+
+  async function showPicture() {
+    const mine = (picture = stepPicture(file).catch(() => ""));
+    preview.hidden = false;
+    preview.replaceChildren(h("span", { class: "small muted" }, "Drawing the part…"));
+    const src = await mine;
+    if (mine !== picture) return; // they picked another file meanwhile
+    if (src) preview.replaceChildren(h("img", { src, alt: "The part in this file" }));
+    else preview.replaceChildren(h("span", { class: "small muted" }, "No picture for this one. The file is still fine to upload."));
+  }
 
   return {
     el: h(
@@ -59,14 +74,23 @@ export function stepField({ alreadyHave = false, onChange = null } = {}) {
       h("label", { class: "button button-ghost button-small", role: "button", tabindex: "0", onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), input.click()) }, icon("box"), buttonText, input),
       note,
       problem,
+      preview,
     ),
     get chosen() {
       return Boolean(file);
     },
     async upload() {
-      if (!file) return "";
-      if (!link) link = (await call("uploadStep", { name: file.name, data: await toBase64(file) })).url;
-      return link;
+      if (!file) return { step: "", photo: "" };
+      if (!sent) {
+        const step = (await call("uploadStep", { name: file.name, data: await toBase64(file) })).url;
+        sent = { step, photo: null };
+      }
+      if (sent.photo === null) {
+        const src = await picture;
+        const name = file.name.replace(/\.(step|stp)$/i, "");
+        sent.photo = src ? markPicture((await call("uploadPhoto", { dataUrl: src, name })).url) : "";
+      }
+      return sent;
     },
   };
 }
