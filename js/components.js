@@ -81,13 +81,20 @@ export function safeLink(value) {
  */
 export function stockBadge(part) {
   const summary = stockSummary(part);
+  if (!summary.reserved) return amountChip(part, summary);
+  // Some are spoken for by a subsystem: say what's free and what isn't.
+  return h("span", { class: "chip-row stock-chips" }, amountChip(part, summary), h("span", { class: "chip" }, h("span", {}, h("strong", {}, String(summary.reserved)), " reserved")));
+}
+
+function amountChip(part, summary) {
   if (summary.kind === "level") {
     if (!summary.level) return h("span", { class: "chip" }, "Not stocked");
     return levelChip(summary.level);
   }
-  if (!isLow(part)) return countChip(summary.total, "in stock");
+  if (!isLow(part)) return countChip(summary.free, summary.reserved ? "free" : "in stock");
   if (summary.total === 0) return levelChip("Out");
-  return h("span", { class: "chip chip-fill" }, h("span", {}, "Only ", h("strong", {}, String(summary.total)), " left"));
+  if (summary.free === 0) return h("span", { class: "chip chip-fill" }, "None free");
+  return h("span", { class: "chip chip-fill" }, h("span", {}, "Only ", h("strong", {}, String(summary.free)), " left"));
 }
 
 /** A number with the word that says what it counts: "4 here". */
@@ -98,6 +105,15 @@ export function countChip(count, word) {
 export function levelChip(level) {
   const cls = level === "Out" ? "chip chip-out" : level === "Low" ? "chip chip-fill" : "chip chip-tint";
   return h("span", { class: cls }, level);
+}
+
+/**
+ * A link to a file: a web address, or (in the prototype only) a STEP file kept
+ * in this browser. Never a script: link.
+ */
+export function safeFile(value) {
+  const text = String(value || "").trim();
+  return safeLink(text) || (/^data:application\/step;base64,/i.test(text) ? text : "");
 }
 
 /** Where a part is, in a few words: "Rack-B › SB-30 Hex Hubs", "+2 more". */

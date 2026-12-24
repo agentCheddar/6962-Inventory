@@ -6,7 +6,7 @@
  * the pit case layout (also from the old sheet), the WCP parts (names,
  * prices, photos), and the Part Types and Lists tabs of the new sheet.
  * Made up: stock counts, the floor-plan positions, the test people, and
- * everything named "Sample" (events, custom parts, fab requests).
+ * everything named "Sample" (events, custom parts, fab requests, subsystems).
  */
 export const SAMPLE = {
  "headers": {
@@ -133,6 +133,27 @@ export const SAMPLE = {
    "Name",
    "Role",
    "Active",
+   "Notes"
+  ],
+  "Subsystems": [
+   "SubsystemID",
+   "Name",
+   "Location",
+   "Notes"
+  ],
+  "BOM": [
+   "BOMID",
+   "SubsystemID",
+   "PartID",
+   "Quantity",
+   "Moved",
+   "Moved to",
+   "Moved by",
+   "Moved on",
+   "STEP file",
+   "FabID",
+   "Requested by",
+   "Requested on",
    "Notes"
   ]
  },
@@ -8260,6 +8281,82 @@ export const SAMPLE = {
     "Role": "Member",
     "Active": "",
     "Notes": "Prototype test account, turned off."
+   }
+  ],
+  "Subsystems": [
+   {
+    "SubsystemID": "5a3e0001",
+    "Name": "Sample intake",
+    "Location": "354225ee",
+    "Notes": ""
+   },
+   {
+    "SubsystemID": "5a3e0002",
+    "Name": "Sample shooter",
+    "Location": "360fb60a",
+    "Notes": ""
+   }
+  ],
+  "BOM": [
+   {
+    "BOMID": "b0a00001",
+    "SubsystemID": "5a3e0001",
+    "PartID": "bf274197",
+    "Quantity": 2,
+    "Moved": "",
+    "Moved to": "",
+    "Moved by": "",
+    "Moved on": "",
+    "STEP file": "",
+    "FabID": "",
+    "Requested by": "Test Lead",
+    "Requested on": "2026-12-15T18:00:00Z",
+    "Notes": ""
+   },
+   {
+    "BOMID": "b0a00002",
+    "SubsystemID": "5a3e0001",
+    "PartID": "db9fbf93",
+    "Quantity": 12,
+    "Moved": "",
+    "Moved to": "",
+    "Moved by": "",
+    "Moved on": "",
+    "STEP file": "",
+    "FabID": "",
+    "Requested by": "Test Lead",
+    "Requested on": "2026-12-15T18:00:00Z",
+    "Notes": ""
+   },
+   {
+    "BOMID": "b0a00003",
+    "SubsystemID": "5a3e0001",
+    "PartID": "d3042cce",
+    "Quantity": 2,
+    "Moved": "",
+    "Moved to": "",
+    "Moved by": "",
+    "Moved on": "",
+    "STEP file": "",
+    "FabID": "5a5b3220",
+    "Requested by": "Test Lead",
+    "Requested on": "2026-12-15T18:00:00Z",
+    "Notes": ""
+   },
+   {
+    "BOMID": "b0a00004",
+    "SubsystemID": "5a3e0002",
+    "PartID": "08495cd5",
+    "Quantity": 8,
+    "Moved": "",
+    "Moved to": "",
+    "Moved by": "",
+    "Moved on": "",
+    "STEP file": "",
+    "FabID": "",
+    "Requested by": "Test Lead",
+    "Requested on": "2026-12-15T18:00:00Z",
+    "Notes": ""
    }
   ]
  },

@@ -1,7 +1,7 @@
 /**
  * All parts: search, filter by group, and a grid of photo cards. "Select"
- * lets leads and mentors pick several parts and move them all to one place
- * or delete them together.
+ * picks several parts at once, to reserve them for a subsystem, move them all
+ * to one place, or delete them.
  */
 import { h, icon, plural, collator, debounce, confirmDialog, mount, toast } from "../ui.js";
 import { focusOnComputer, pageBand, partCard, placeResults } from "../components.js";
@@ -17,10 +17,12 @@ import {
   partHaystack,
   partType,
   save,
+  setAside,
   stockFor,
   trackBy,
 } from "../store.js";
 import { pickLocation } from "../picker.js";
+import { reserveParts } from "../bom.js";
 import { newId } from "../api.js";
 
 const PAGE_SIZE = 120;
@@ -188,7 +190,8 @@ export default function partsPage(main, { query }) {
         },
         allShown ? "Select none" : `Select all ${shown.length}`,
       ),
-      can("Stock") ? h("button", { type: "button", class: "button button-primary button-small", disabled: !n, onclick: moveSelected }, icon("move"), "Move to…") : null,
+      can("BOM") ? h("button", { type: "button", class: "button button-primary button-small", disabled: !n, onclick: () => reserveParts([...state.selected].map(getPart).filter(Boolean), { onDone: () => setSelecting(false) }) }, icon("list"), "Reserve") : null,
+      can("Stock") ? h("button", { type: "button", class: "button button-ghost button-small", disabled: !n, onclick: moveSelected }, icon("move"), "Move to…") : null,
       can("Parts") ? h("button", { type: "button", class: "button button-danger button-small", disabled: !n, onclick: deleteSelected }, icon("trash"), "Delete") : null,
       h("button", { type: "button", class: "button button-quiet button-small", onclick: () => setSelecting(false) }, "Done"),
     );
@@ -198,6 +201,7 @@ export default function partsPage(main, { query }) {
    * Move every selected part to one place. All of a part's stock goes
    * there: if the part is already in that place, the amounts are added
    * together (or the better level kept). The place becomes its home too.
+   * Parts already moved to a subsystem stay with it.
    */
   async function moveSelected() {
     const parts = [...state.selected].map(getPart).filter(Boolean);
@@ -208,7 +212,7 @@ export default function partsPage(main, { query }) {
     for (const part of parts) {
       const rows = stockFor(part.PartID);
       const staying = rows.find((r) => r.LocationID === to);
-      const moving = rows.filter((r) => r !== staying);
+      const moving = rows.filter((r) => r !== staying && !setAside(r));
       if (moving.length) {
         // One row ends up in the new place: the one already there, or the
         // first moving row. The others are folded into it.
@@ -219,7 +223,7 @@ export default function partsPage(main, { query }) {
         else values.Quantity = all.reduce((sum, r) => sum + (Number(r.Quantity) || 0), 0);
         changes.push({ tab: "Stock", action: "update", id: keep.StockID, values });
         for (const r of all) if (r !== keep) changes.push({ tab: "Stock", action: "delete", id: r.StockID });
-      } else if (!staying) {
+      } else if (!rows.length) {
         // Not anywhere yet: list it there with nothing counted.
         changes.push({ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: to, ...(trackBy(part) === "Level" ? { Level: "Out" } : { Quantity: 0 }) } });
       }

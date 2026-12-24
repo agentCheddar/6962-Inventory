@@ -26,6 +26,8 @@ export const KEYS = {
   Events: "Event",
   "Part Types": "Type",
   Users: "Email",
+  Subsystems: "SubsystemID",
+  BOM: "BOMID",
 };
 
 /** The spec columns on Parts. Part Types says which ones each type uses. */
@@ -57,6 +59,8 @@ const index = {
   stockByPart: new Map(),
   stockByLocation: new Map(),
   types: new Map(),
+  subsystems: new Map(),
+  bomByPart: new Map(),
 };
 
 export async function loadAll() {
@@ -155,6 +159,11 @@ function reindex() {
     push(index.stockByPart, s.PartID, s);
     push(index.stockByLocation, s.LocationID, s);
   }
+
+  // Not rows(): an older server doesn't send these two tabs.
+  index.subsystems = new Map((store.tables.Subsystems || []).map((s) => [s.SubsystemID, s]));
+  index.bomByPart = new Map();
+  for (const b of store.tables.BOM || []) push(index.bomByPart, b.PartID, b);
 }
 
 function push(map, key, value) {
@@ -233,7 +242,7 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 /** Numbers stay numbers, ticks become "Yes", the rest is trimmed text. */
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
 function localValue(column, value) {
@@ -260,6 +269,7 @@ function copyValues(row, values) {
  */
 function checkLocally(changes) {
   const adding = new Set();
+  const offTheList = new Set(changes.filter((c) => c.tab === "BOM" && c.action === "delete").map((c) => c.id));
   for (const change of changes) {
     const { tab } = change;
     if (!can(tab)) throw new Error(`A ${store.user?.role || "Member"} can't change ${tab}. Ask a lead or mentor.`);
@@ -271,6 +281,12 @@ function checkLocally(changes) {
       adding.add(lower);
     } else if (change.action === "update") {
       if (findRow(tab, change.id) < 0) throw new Error(`${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+    } else if (change.action === "delete") {
+      // The same rules as stillUsed_ in Code.gs, for the bill of materials.
+      const bom = (store.tables.BOM || []).filter((b) => !offTheList.has(b.BOMID));
+      if (tab === "Parts" && bom.some((b) => b.PartID === change.id)) throw new Error(`${getPart(change.id)?.Name || "A part"} is reserved for a subsystem. Take it off the bill of materials first.`);
+      if (tab === "Subsystems" && bom.some((b) => b.SubsystemID === change.id)) throw new Error("Take the parts off this subsystem's list first.");
+      if (tab === "Locations" && subsystems().some((s) => s.Location === change.id)) throw new Error("A subsystem's parts go here. Give the subsystem another place first.");
     }
   }
 }
@@ -323,6 +339,8 @@ function track(keys, delta) {
 /**
  * Save a list of changes, in the order they were made:
  *   { tab: "Stock", action: "update", id: "1a2b3c4d", values: { Quantity: 4 } }
+ * Add expect: { Quantity: 6 } to have the sheet turn it down if someone else
+ * changed that number first.
  * Changes in one call succeed or fail together.
  *
  * The app's copy changes at once and this returns without waiting for the
@@ -445,30 +463,38 @@ export function stockFor(partId) {
   return list.slice().sort((a, b) => (b.LocationID === home) - (a.LocationID === home) || compareByPath(a.LocationID, b.LocationID));
 }
 
-/** { kind: "count", total } or { kind: "level", level } for one part. */
+/**
+ * How much of a part there is:
+ *   { kind: "count", total, free, reserved } or { kind: "level", level, reserved }
+ * "reserved" is spoken for by subsystems, whether or not it has been moved to
+ * them yet; "free" is what's left for anyone.
+ */
 export function stockSummary(part) {
   const list = index.stockByPart.get(part.PartID) || [];
+  const reserved = bomForPart(part.PartID).reduce((sum, b) => sum + (Number(b.Quantity) || 0), 0);
   if (trackBy(part) === "Level") {
     // The best level anywhere: if one bin has plenty, the team has plenty.
+    // What's already with a subsystem doesn't count.
     let best = list.length ? "Out" : "";
-    for (const s of list) if (levelRank(s.Level) > levelRank(best)) best = s.Level;
-    return { kind: "level", level: best };
+    for (const s of list) if (!setAside(s) && levelRank(s.Level) > levelRank(best)) best = s.Level;
+    return { kind: "level", level: best, reserved };
   }
   const total = list.reduce((sum, s) => sum + (Number(s.Quantity) || 0), 0);
-  return { kind: "count", total, places: list.length };
+  const free = Math.max(0, looseCount(part.PartID) - bomForPart(part.PartID).reduce((sum, b) => sum + stillToMove(b), 0));
+  return { kind: "count", total, free, reserved, places: list.length };
 }
 
 function levelRank(level) {
   return { Out: 0, Low: 1, Plenty: 2 }[level] ?? -1;
 }
 
-/** Running low: at or under "Reorder at", or a level of Low or Out. */
+/** Running low: what's free is at or under "Reorder at", or a level of Low or Out. */
 export function isLow(part) {
   const summary = stockSummary(part);
   if (summary.kind === "level") return summary.level === "Low" || summary.level === "Out";
   const reorder = Number(part["Reorder at"]);
   if (part["Reorder at"] === "" || part["Reorder at"] === undefined || Number.isNaN(reorder)) return false;
-  return summary.total <= reorder;
+  return summary.free <= reorder;
 }
 
 /** Text to search a part by: names, numbers, specs and where it is. */
@@ -627,6 +653,108 @@ export function compareLocations(a, b) {
 
 function compareByPath(a, b) {
   return collator.compare(locationPathText(a), locationPathText(b));
+}
+
+/* ------------------------------------------------------------------------ */
+/* Bill of materials                                                         */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * A row on the BOM tab reserves some of a part for a subsystem. Nothing on
+ * the Stock tab changes until a builder moves the parts to the subsystem's
+ * place; "Moved" counts how many have been, and "Moved to" says where.
+ */
+
+export function subsystems() {
+  return [...index.subsystems.values()].sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
+}
+
+export function getSubsystem(id) {
+  return index.subsystems.get(id);
+}
+
+export function bomFor(subsystemId) {
+  return (store.tables.BOM || []).filter((b) => b.SubsystemID === subsystemId);
+}
+
+export function bomForPart(partId) {
+  return index.bomByPart.get(partId) || [];
+}
+
+export function getBom(id) {
+  return (store.tables.BOM || []).find((b) => b.BOMID === id);
+}
+
+/** The bill-of-materials row a fab request was made for, if there is one. */
+export function bomForFab(fabId) {
+  return fabId ? (store.tables.BOM || []).find((b) => b.FabID === fabId) : undefined;
+}
+
+export function getFab(id) {
+  return id ? fabQueue().find((f) => f.FabID === id) : undefined;
+}
+
+/** Parts the team makes, which need a STEP file. */
+export function isCustom(part) {
+  return part?.Type === "Custom part";
+}
+
+export function stillToMove(bom) {
+  return Math.max(0, (Number(bom.Quantity) || 0) - (Number(bom.Moved) || 0));
+}
+
+/** Where a BOM row's parts go. Once some have moved, the rest follow them. */
+export function bomPlace(bom) {
+  if (Number(bom.Moved) > 0 && getLocation(bom["Moved to"])) return bom["Moved to"];
+  return getSubsystem(bom.SubsystemID)?.Location || "";
+}
+
+/** How many of a Stock row have already been moved there for a subsystem. */
+export function setAside(stock) {
+  const moved = bomForPart(stock.PartID)
+    .filter((b) => b["Moved to"] === stock.LocationID)
+    .reduce((sum, b) => sum + (Number(b.Moved) || 0), 0);
+  // Level parts have no count: the whole entry belongs to the subsystem.
+  const part = getPart(stock.PartID);
+  if (part && trackBy(part) === "Level") return moved;
+  return Math.min(moved, Number(stock.Quantity) || 0);
+}
+
+/** How many of a part haven't been moved to any subsystem. */
+function looseCount(partId) {
+  return (index.stockByPart.get(partId) || []).reduce((sum, s) => sum + (Number(s.Quantity) || 0) - setAside(s), 0);
+}
+
+/**
+ * Where to get the parts a BOM row still needs:
+ *   { take: [{ stock, count }], ready, short }
+ * Whoever reserved first is first in line, so a row only gets what earlier
+ * rows for the same part haven't asked for.
+ */
+export function pickPlan(bom) {
+  const part = getPart(bom.PartID);
+  const need = stillToMove(bom);
+  if (!part || !need) return { take: [], ready: 0, short: need };
+  const place = bomPlace(bom);
+  // Any already sitting in the subsystem's place come first: no trip needed.
+  const rowsHere = stockFor(part.PartID).sort((a, b) => (b.LocationID === place) - (a.LocationID === place));
+
+  if (trackBy(part) === "Level") {
+    const stock = rowsHere.find((s) => !setAside(s) && s.Level !== "Out");
+    return stock ? { take: [{ stock, count: need }], ready: need, short: 0 } : { take: [], ready: 0, short: need };
+  }
+
+  const line = bomForPart(part.PartID);
+  const ahead = line.slice(0, line.indexOf(bom)).reduce((sum, b) => sum + stillToMove(b), 0);
+  let left = Math.min(need, Math.max(0, looseCount(part.PartID) - ahead));
+  const ready = left;
+  const take = [];
+  for (const stock of rowsHere) {
+    const count = Math.min(left, (Number(stock.Quantity) || 0) - setAside(stock));
+    if (count > 0) take.push({ stock, count });
+    left -= Math.max(0, count);
+  }
+  return { take, ready, short: need - ready };
 }
 
 /* ------------------------------------------------------------------------ */

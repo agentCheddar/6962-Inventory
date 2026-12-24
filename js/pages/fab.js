@@ -4,11 +4,12 @@
  * where the finished parts went, so they land in the inventory.
  */
 import { h, icon, field, select, suggestInput, openModal, toast, todayText } from "../ui.js";
-import { pageBand, partFinder, partOrMissing, partPhoto, photoField, safeLink } from "../components.js";
-import { can, fabQueue, getPart, list, save, stockFor, store } from "../store.js";
+import { pageBand, partFinder, partOrMissing, partPhoto, photoField, safeFile, safeLink } from "../components.js";
+import { bomForFab, bomPlace, can, fabQueue, getLocation, getPart, getSubsystem, list, save, stillToMove, stockFor, store } from "../store.js";
 import { locationChooser } from "../picker.js";
 import { photoToLink } from "../photos.js";
 import { newId } from "../api.js";
+import { addStepFile, movedChange, needsStep } from "../bom.js";
 import { refresh } from "../router.js";
 
 /** What each status's main button does. */
@@ -59,8 +60,11 @@ function byPriority(a, b) {
 function fabCard(row) {
   const part = partOrMissing(row.PartID);
   const onshape = safeLink(row["Onshape link"] || part["Onshape link"]);
-  const files = safeLink(row["Files link"]);
+  const files = safeFile(row["Files link"]);
+  const bom = bomForFab(row.FabID); // asked for from a bill of materials
   const next = NEXT[row.Status];
+  // A custom part can't leave "Needs files" without its STEP file.
+  const wantsStep = row.Status === "Needs files" && bom && needsStep(bom) && can("BOM");
   const priority = String(row.Priority || "").slice(0, 2);
   return h(
     "article",
@@ -95,14 +99,18 @@ function fabCard(row) {
           "div",
           { class: "button-row" },
           onshape ? h("a", { class: "button button-quiet button-small", href: onshape, target: "_blank", rel: "noopener noreferrer" }, "Onshape ", icon("external")) : null,
-          files ? h("a", { class: "button button-quiet button-small", href: files, target: "_blank", rel: "noopener noreferrer" }, "Files ", icon("external")) : null,
+          files ? h("a", { class: "button button-quiet button-small", href: files, ...(files.startsWith("data:") ? { download: "part.step" } : { target: "_blank", rel: "noopener noreferrer" }) }, files === bom?.["STEP file"] ? "STEP file " : "Files ", icon("external")) : null,
         )
       : null,
     can("Fab Queue")
       ? h(
           "div",
           { class: "button-row" },
-          next ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => advance(row, next.to) }, next.label) : null,
+          wantsStep
+            ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, "Add the STEP file")
+            : next
+              ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => advance(row, next.to) }, next.label)
+              : null,
           h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editRequest(row) }, "Edit"),
         )
       : null,
@@ -123,16 +131,22 @@ async function advance(row, status) {
   }
 }
 
-/** Finished parts go somewhere: record it so they show up in the inventory. */
+/**
+ * Finished parts go somewhere: record it so they show up in the inventory.
+ * Parts made for a subsystem start on its place; put there, they're ticked
+ * off its bill of materials too.
+ */
 function putAway(row) {
   const part = getPart(row.PartID);
   if (!part || !can("Stock")) return;
-  const start = part["Home location"] || stockFor(part.PartID)[0]?.LocationID || "";
+  const bom = bomForFab(row.FabID);
+  const bomSpot = bom && stillToMove(bom) && getLocation(bomPlace(bom)) ? bomPlace(bom) : "";
+  const start = bomSpot || part["Home location"] || stockFor(part.PartID)[0]?.LocationID || "";
   const place = locationChooser({ value: start, title: "Where did they go?" });
   const qty = h("input", { type: "number", min: "0", value: String(row.Quantity || 1), inputmode: "numeric" });
   openModal({
     title: "Where did they go?",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), place.el, field("How many?", qty)),
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, bomSpot ? `${part.Name}, for ${getSubsystem(bom.SubsystemID).Name}` : part.Name), place.el, field("How many?", qty)),
     actions: [
       { label: "Skip", run: (m) => m.close() },
       {
@@ -145,7 +159,9 @@ function putAway(row) {
           const changes = existing
             ? [{ tab: "Stock", action: "update", id: existing.StockID, values: { Quantity: (Number(existing.Quantity) || 0) + count } }]
             : [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: place.value, Quantity: count } }];
-          if (!part["Home location"] && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": place.value } });
+          const forBom = bomSpot && place.value === bomSpot ? Math.min(count, stillToMove(bom)) : 0;
+          if (forBom) changes.push(movedChange(bom, forBom, bomSpot));
+          if (!forBom && !part["Home location"] && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": place.value } });
           try {
             await save(changes);
             m.close();
@@ -173,7 +189,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     Subsystem: h("input", { type: "text", value: row.Subsystem || "", placeholder: "Intake, drivetrain…" }),
     "Assigned to": h("input", { type: "text", value: row["Assigned to"] || "" }),
     "Onshape link": h("input", { type: "url", value: row["Onshape link"] || part?.["Onshape link"] || "", placeholder: "https://cad.onshape.com/…" }),
-    "Files link": h("input", { type: "url", value: row["Files link"] || "", placeholder: "DXF, STL or drawing" }),
+    "Files link": h("input", { type: "text", inputmode: "url", value: row["Files link"] || "", placeholder: "DXF, STL or drawing" }),
     Notes: h("textarea", { rows: "2" }, row.Notes || ""),
   };
   // The few things every request needs; the rest can wait or be left blank.
@@ -208,7 +224,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     for (const [column, el] of Object.entries(inputs)) values[column] = (el.input || el).value;
     values.Quantity = Math.max(1, Math.round(Number(values.Quantity) || 1));
     for (const column of ["Onshape link", "Files link"]) {
-      if (values[column] && !safeLink(values[column])) throw new Error(`The ${column.toLowerCase()} has to start with https://`);
+      if (values[column] && !safeFile(values[column])) throw new Error(`The ${column.toLowerCase()} has to start with https://`);
     }
     return values;
   };
@@ -327,6 +343,8 @@ function editRequest(row) {
         run: async (m) => {
           try {
             const values = { ...fields.read(), Status: status.value };
+            const bom = bomForFab(row.FabID);
+            if (bom && needsStep(bom) && !["Needs files", "Cancelled"].includes(status.value)) throw new Error("It needs its STEP file first. Use “Add the STEP file”.");
             if (status.value === "Done" && !row["Done on"]) values["Done on"] = todayText();
             await save([{ tab: "Fab Queue", action: "update", id: row.FabID, values }]);
             m.close();

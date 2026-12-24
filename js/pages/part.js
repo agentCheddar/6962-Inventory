@@ -12,10 +12,12 @@ import {
 } from "../components.js";
 import {
   SPEC_FIELDS,
+  bomForPart,
   can,
   events,
   getLocation,
   getPart,
+  getSubsystem,
   partType,
   pitCaseIds,
   save,
@@ -29,6 +31,7 @@ import { locationChooser, locationMap, pickLocation } from "../picker.js";
 import { newId } from "../api.js";
 import { navigate, refresh } from "../router.js";
 import { openFabRequest } from "./fab.js";
+import { reserveParts } from "../bom.js";
 
 export default function partPage(main, { params: [id] }) {
   const part = getPart(id);
@@ -96,6 +99,7 @@ function whereCard(part) {
                 { class: "stock-place" },
                 locationCrumbs(row.LocationID, { skipTop: true }),
                 row.LocationID === home ? h("span", { class: "home-mark" }, "★ Home") : null,
+                setAsideFor(row),
                 row.Notes ? h("div", { class: "small muted" }, row.Notes) : null,
               ),
               h(
@@ -113,6 +117,7 @@ function whereCard(part) {
           ),
         )
       : h("p", { class: "muted" }, "No location yet."),
+    reservedList(part),
     editable
       ? h(
           "div",
@@ -120,6 +125,28 @@ function whereCard(part) {
           h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add a place" : "Pick a place"),
         )
       : null,
+  );
+}
+
+/** "For Intake" on a place where parts were moved for a subsystem. */
+function setAsideFor(row) {
+  const names = bomForPart(row.PartID)
+    .filter((b) => b["Moved to"] === row.LocationID && Number(b.Moved) > 0)
+    .map((b) => `${b.Moved} for ${getSubsystem(b.SubsystemID)?.Name || "a subsystem"}`);
+  return names.length ? h("div", { class: "small muted" }, names.join(", ")) : null;
+}
+
+/** Which subsystems have some of this part reserved. */
+function reservedList(part) {
+  const rows = bomForPart(part.PartID);
+  if (!rows.length) return null;
+  return h(
+    "div",
+    { class: "reserved-list" },
+    h("strong", {}, "Reserved"),
+    rows.map((b) =>
+      h("div", {}, `${b.Quantity} for `, h("a", { href: `#/bom/${b.SubsystemID}` }, getSubsystem(b.SubsystemID)?.Name || "a subsystem"), Number(b.Moved) > 0 ? ` (${Number(b.Moved) >= Number(b.Quantity) ? "all" : b.Moved} moved)` : ""),
+    ),
   );
 }
 
@@ -244,6 +271,12 @@ function moveStock(part, row) {
           }
           // All of it left its home: the new place is home now.
           if (row.LocationID === part["Home location"] && (isLevel || moving >= total) && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": to } });
+          // Parts set aside for a subsystem are still its parts in the new place.
+          if ((isLevel || moving >= total) && can("BOM")) {
+            for (const b of bomForPart(part.PartID)) {
+              if (b["Moved to"] === row.LocationID) changes.push({ tab: "BOM", action: "update", id: b.BOMID, values: { "Moved to": to } });
+            }
+          }
           try {
             await save(changes);
             m.close();
@@ -301,6 +334,9 @@ function actionsCard(part) {
   const link = safeLink(part.Link);
   const buttons = [];
   const remove = []; // kept behind "Remove this part", away from stray taps
+  if (can("BOM") && part.Archived !== "Yes") {
+    buttons.push(h("button", { type: "button", class: "button button-primary button-small", onclick: () => reserveParts([part]) }, icon("list"), "Reserve for a subsystem"));
+  }
   if (can("Pack List") && events().some((e) => e.Status !== "Done")) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addToPackList(part) }, icon("case"), "Add to a pack list"));
   }

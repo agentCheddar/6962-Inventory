@@ -19,10 +19,13 @@ to code, so keep changes small, plain and explained.
 - Column names in the code are the sheet's headers **exactly**. Renaming a
   header on the sheet means searching `js/` and `apps-script/` for the old
   name.
-- The first column of every tab is its ID. Parts, Locations, Stock, Fab Queue
-  and Pack List use 8-character codes (the ones printed on the QR labels).
+- The first column of every tab is its ID. Parts, Locations, Stock, Fab Queue,
+  Pack List, Subsystems and BOM use 8-character codes (the ones printed on the QR labels).
 - Columns whose header ends in "(auto)" are formulas. The app never writes
   them.
+- Reserving a part adds a **BOM** row; **Stock** doesn't change until the part
+  is really moved. `Moved` counts how many have been, `Moved to` says where.
+  What's free is worked out from those (`stockSummary` in `js/store.js`).
 - Part types, dropdown choices and settings are rows on the sheet. Prefer
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
@@ -37,7 +40,11 @@ The prototype (`js/local-backend.js`) answers exactly like the server
 
 - `ROLES`, `DELETABLE`, `CODE_ID_TABS`, `NUMBER_COLUMNS`, `STAMPS`
 - `checkRules` / `checkRules_` (the Users-tab rules)
-- `stillUsed` / `stillUsed_` (when a part or location can be deleted)
+- `stillUsed` / `stillUsed_` (when a part, location or subsystem can be
+  deleted), and `checkLocally` in `js/store.js` for the BOM ones
+- `checkExpected` / `checkExpected_` (turning down a save when someone else
+  changed the same thing first)
+- The STEP file checks: `uploadStep` in both, and `js/step-file.js`
 - `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 
 `js/store.js` also has `NUMBER_COLUMNS` and `STAMPS`: it shows a change on

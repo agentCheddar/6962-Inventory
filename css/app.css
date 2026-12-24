@@ -641,7 +641,8 @@ button {
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr); /* 5 or 6 buttons, all the same width */
     /* The iPhone's home-indicator strip (safe-area-inset-bottom) is 0 while
        Chrome's toolbar covers it and about 34px once the toolbar hides on
        scroll. Adding all of it made the bar grow as it moved down, so the
@@ -1032,6 +1033,80 @@ summary {
 /* A list that is its own card: keep the rows off the card's edges. */
 .list.card {
   padding: 4px 16px;
+}
+
+/* Bill of materials ------------------------------------------------------ */
+
+/* "8 free" and "4 reserved", side by side, or stacked where it's tight. */
+.stock-chips {
+  justify-content: flex-start;
+}
+
+.list-item > .stock-chips {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* The place and progress bar at the top of a subsystem's list. */
+.bom-progress {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+  margin-top: 16px;
+}
+
+.bom-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.bom-place .crumbs {
+  margin: 0;
+}
+
+/* One part in the "Reserve" window. */
+.reserve-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.reserve-info {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.reserve-extra {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.step-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.step-field .muted {
+  overflow-wrap: anywhere;
+}
+
+/* "Reserved: 4 for Intake" on a part's page. */
+.reserved-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--card-sunken);
 }
 
 /* "Remove this part", under the part page's buttons. */
@@ -2639,6 +2714,7 @@ dialog.modal::backdrop {
   margin-bottom: 22px;
 }
 
+.pack-group > h2,
 .pack-group > h3 {
   display: flex;
   flex-wrap: wrap;

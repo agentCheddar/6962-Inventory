@@ -11,6 +11,10 @@ where things are, run the fab queue and pack the pit cases.
   with its shelves and bins. The pit cases work the same way.
 - **Fab queue:** custom parts to make, from "Needs files" to "Done". Finished
   parts get put away into the inventory.
+- **Bill of materials (BOM):** the parts each subsystem needs. Designers
+  reserve parts for a subsystem; the parts stay on their shelf. Builders go
+  down the list and tap "Move it" as they put each one in the subsystem's
+  place. Custom parts need a STEP file and go to the fab queue by themselves.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 
@@ -92,7 +96,8 @@ Browser (this repo, any static host)        Google
 | `css/app.css` | All the styles. Brand colours and fonts are at the top. |
 | `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
-| `js/pages/*.js` | One file per page: parts, part, part form, locations, fab, pack, users, scan. |
+| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, pack, users, scan. |
+| `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
@@ -122,6 +127,7 @@ Browser (this repo, any static host)        Google
 | Make a bin draw wider or narrower | Labels starting SB, MB and LB are drawn small, medium and large. Any bin's **Layout W** on the Locations tab overrides that (1 small, 1.5 medium, 2 large). |
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
 | Add a store people can look up by part number | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
+| Add a subsystem, or change where its parts go | As a Lead or Mentor: **BOM** → "New subsystem", or "Edit" on its page. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

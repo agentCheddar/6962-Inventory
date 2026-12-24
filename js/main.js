@@ -17,6 +17,7 @@ import partFormPage from "./pages/part-form.js";
 import locationsPage from "./pages/locations.js";
 import fabPage from "./pages/fab.js";
 import packPage, { eventPage, pitKitPage } from "./pages/pack.js";
+import bomPage, { subsystemPage } from "./pages/bom.js";
 import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import settingsPage from "./pages/settings.js";
@@ -38,14 +39,19 @@ const ROUTES = [
   { pattern: /^\/pack$/, page: packPage, nav: "pack", title: "Pack lists" },
   { pattern: /^\/pack\/kit$/, page: pitKitPage, nav: "pack", title: "Pit kit" },
   { pattern: /^\/pack\/event\/(.+)$/, page: eventPage, nav: "pack", title: "Pack list" },
+  { pattern: /^\/bom$/, page: bomPage, nav: "bom", title: "Bill of materials" },
+  { pattern: /^\/bom\/([^/]+)$/, page: subsystemPage, nav: "bom", title: "Bill of materials" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
   { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Text size" },
 ];
 
+/** needs: only shown to people who can change that tab (and only once the
+ *  sheet has it: see NEW_TABS in Code.gs). */
 const NAV = [
   { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
   { id: "locations", href: "#/locations", label: "Map", icon: "map" },
+  { id: "bom", href: "#/bom", label: "BOM", icon: "list", needs: "BOM" },
   { id: "fab", href: "#/fab", label: "Fab queue", icon: "wrench" },
   { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
 ];
@@ -332,7 +338,7 @@ let navLinks = [];
 
 function showApp() {
   const user = store.user;
-  const nav = [...NAV, ...(can("Users") ? [{ id: "users", href: "#/users", label: "Users", icon: "users" }] : [])];
+  const nav = [...NAV.filter((item) => !item.needs || can(item.needs)), ...(can("Users") ? [{ id: "users", href: "#/users", label: "Users", icon: "users" }] : [])];
   const saving = h("span", { class: "saving", hidden: true, "aria-live": "polite" }, h("span", { class: "spinner" }), "Saving");
   onSaving((busy) => (saving.hidden = !busy));
 
@@ -376,9 +382,10 @@ function showApp() {
     { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
     { id: "locations", href: "#/locations", label: "Map", icon: "map" },
     { id: "add", href: "#/add", label: "Add", icon: "plus", add: true },
+    can("BOM") ? { id: "bom", href: "#/bom", label: "BOM", icon: "list" } : null,
     { id: "fab", href: "#/fab", label: "Fab", icon: "wrench" },
     { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
-  ].map((item) =>
+  ].filter(Boolean).map((item) =>
     h(
       "a",
       { href: item.href, "data-nav": item.id, class: item.add ? "bottom-add" : "" },

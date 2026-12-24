@@ -27,7 +27,8 @@ You'll need:
    next to **Photo folder ID**.
 
 Photos people take in the app go here, shared so that anyone with the link can
-view them (that's how they show up in the app).
+view them (that's how they show up in the app). STEP files for custom parts go
+in a `STEP files` folder inside it, shared the same way.
 
 ## 2. Add the server to the sheet
 
@@ -45,7 +46,8 @@ view them (that's how they show up in the app).
 4. Back in the editor, choose the `setUp` function in the toolbar and click
    **Run**. Google asks you to approve what the script can do (this sheet,
    Drive for photos, and fetching vendor pages). Approve it. The log should
-   say "All tabs found".
+   say "All tabs found". This also adds the **Subsystems** and **BOM** tabs if
+   the sheet doesn't have them.
 
 **The passcode is the only lock.** Keep it out of the sheet, this repo and
 anywhere public. A longer one is much harder to guess than four digits; the
@@ -130,7 +132,10 @@ Screen" makes it open like an app.
 After changing `apps-script/Code.gs` in this repo:
 
 1. Paste the new file into the sheet's Apps Script editor and save.
-2. **Deploy → Manage deployments** → pencil icon → **Version: New version** →
+2. Choose `setUp` in the toolbar and click **Run**. It adds any tab the new
+   version needs (such as **Subsystems** and **BOM**) and leaves the others
+   alone.
+3. **Deploy → Manage deployments** → pencil icon → **Version: New version** →
    **Deploy**.
 
 The web app address stays the same, so `js/config.js` doesn't change.
@@ -144,7 +149,8 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "TEAM_PASSCODE isn't set" | Add it in Script Properties (step 2). |
 | Your name isn't on the sign-in list | Add it on the Users tab with Active `Yes`, or use "I'm not on the list". |
 | "… has been turned off on the Users tab" | Set Active to `Yes` on their row. |
-| "Photos need a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
+| "Photos and files need a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
+| The BOM page says "Not set up yet" | Do all three steps in "Updating the server", then reload the app. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
 | A vendor link says the store "isn't answering right now" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |

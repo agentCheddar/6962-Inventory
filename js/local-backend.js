@@ -13,23 +13,23 @@ const STORAGE_KEY = "antares-inventory-prototype-v1";
 
 /* ---- Rules: keep in step with Code.gs ---------------------------------- */
 
-const ALL_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Pit Kit", "Events", "Part Types", "Users"];
+const ALL_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Pit Kit", "Events", "Part Types", "Users", "Subsystems", "BOM"];
 
 /** Which tabs each role can change. */
 const ROLES = {
-  Member: ["Parts", "Stock", "Fab Queue", "Pack List"],
-  Lead: ["Parts", "Stock", "Fab Queue", "Pack List", "Locations", "Events", "Pit Kit", "Part Types"],
+  Member: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM"],
+  Lead: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM", "Locations", "Events", "Pit Kit", "Part Types", "Subsystems"],
   Mentor: ALL_TABS,
   Admin: ALL_TABS,
 };
 
 /** Tabs where a row can be deleted. Everything else is archived instead. */
-const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations"];
+const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations", "Subsystems", "BOM"];
 
 /** Tabs whose IDs are 8-character codes (the rest use a name or email). */
-const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List"];
+const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Subsystems", "BOM"];
 
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 
 /** Columns only the server writes. */
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
@@ -41,11 +41,21 @@ let db = readDb();
 function readDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return withNewTabs(JSON.parse(raw));
   } catch {
     // Unreadable storage: start again from the sample.
   }
   return structuredClone(SAMPLE);
+}
+
+/** Data saved in this browser before a tab was added gets the sample one. */
+function withNewTabs(saved) {
+  for (const tab of ALL_TABS) {
+    if (saved.headers[tab]) continue;
+    saved.headers[tab] = structuredClone(SAMPLE.headers[tab]);
+    saved.tables[tab] = structuredClone(SAMPLE.tables[tab]);
+  }
+  return saved;
 }
 
 function writeDb(next) {
@@ -181,6 +191,7 @@ const ACTIONS = {
       } else if (change.action === "update") {
         const row = rows.find((r) => sameKey(r[keyColumn], change.id));
         if (!row) throw fail("missing", `${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+        checkExpected(row, change.expect);
         checkRules(tab, row, values, user);
         assign(row, values, headers, keyColumn);
         stamp(row, headers, user, now, false);
@@ -190,7 +201,10 @@ const ACTIONS = {
         const inUse = stillUsed(next, tab, change.id);
         if (inUse) throw fail("in-use", inUse);
         const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
-        if (index >= 0) rows.splice(index, 1);
+        if (index >= 0) {
+          checkExpected(rows[index], change.expect);
+          rows.splice(index, 1);
+        }
         records.push({ tab, deleted: change.id });
       } else {
         throw fail("error", `Unknown change “${change.action}”.`);
@@ -207,6 +221,16 @@ const ACTIONS = {
     // The prototype keeps the (already shrunk) photo itself in place of a
     // Drive link.
     return { url: dataUrl };
+  },
+
+  uploadStep(request) {
+    if (!/\.(step|stp)$/i.test(String(request.name || ""))) throw fail("error", "That isn't a STEP file. Its name should end in .step or .stp.");
+    const data = String(request.data || "");
+    if (!atob(data.slice(0, 268)).includes("ISO-10303-21")) throw fail("error", "That isn't a STEP file. Export it again as STEP.");
+    // The prototype keeps the file itself in place of a Drive link, and a
+    // browser only has room for small ones.
+    if (data.length > 700000) throw fail("storage", "The prototype only has room for STEP files up to 500 KB. The real app takes 25 MB.");
+    return { url: `data:application/step;base64,${data}` };
   },
 
   async fetchPage(request) {
@@ -231,6 +255,13 @@ const ACTIONS = {
     return { status: data.status, text: data.text };
   },
 };
+
+/** Stop if a row isn't how the person saw it (checkExpected_ in Code.gs). */
+function checkExpected(row, expect) {
+  for (const [column, value] of Object.entries(expect || {})) {
+    if (String(row[column] ?? "") !== String(coerce(column, value))) throw fail("changed", "Someone else just changed this part. Look again, then retry.");
+  }
+}
 
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules(tab, row, values, user) {
@@ -264,6 +295,9 @@ function uniqueId(rows, keyColumn) {
 /** Why a part or location can't be deleted yet, or "" (stillUsed_ in Code.gs). */
 function stillUsed(db, tab, id) {
   const uses = (other, column) => db.tables[other].some((row) => sameKey(row[column], id) && row.Archived !== "Yes");
+  if (tab === "Parts" && uses("BOM", "PartID")) return "This part is reserved for a subsystem. Take it off the bill of materials first.";
+  if (tab === "Locations" && uses("Subsystems", "Location")) return "A subsystem's parts go here. Give the subsystem another place first.";
+  if (tab === "Subsystems" && uses("BOM", "SubsystemID")) return "Take the parts off this subsystem's list first.";
   if (tab === "Parts" && uses("Stock", "PartID")) return "Take this part out of its locations first.";
   if (tab === "Locations" && uses("Locations", "Parent")) return "Empty this location first: there are other locations inside it.";
   if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts out of this location first.";

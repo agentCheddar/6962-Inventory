@@ -4,6 +4,7 @@
  *   load        → everything the app shows: parts, locations, stock, ...
  *   save        → a list of changes to rows, applied together
  *   uploadPhoto → a photo, saved to the team's Drive folder
+ *   uploadStep  → a custom part's STEP file, saved in the same place
  *   fetchPage   → a vendor's product page, for filling in a new part
  *
  * In "sheet" mode those go to Apps Script (apps-script/Code.gs). In "local"
