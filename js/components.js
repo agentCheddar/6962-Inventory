@@ -129,7 +129,12 @@ export function safeFile(value) {
 export function makingFields({ process = "", material = "", thickness = "", askThickness = true } = {}) {
   const processBox = select(["", ...list("Fab process")], process);
   const materialBox = suggestInput(list("Material"), material);
-  const thicknessBox = h("input", { type: "text", value: thickness, placeholder: '1/4"', autocomplete: "off" });
+  // The choices are the Thickness column of the Lists tab. A sheet without
+  // that column yet gets a box to type in.
+  const choices = list("Thickness");
+  const picking = choices.length > 0;
+  if (thickness && !choices.includes(thickness)) choices.push(thickness);
+  const thicknessBox = picking ? select(["", ...choices], thickness) : h("input", { type: "text", value: thickness, placeholder: '1/4"', autocomplete: "off" });
   const thicknessField = field("Thickness", thicknessBox, { required: true });
   // "CNC router" is on the Lists tab, under Fab process.
   const needsThickness = () => askThickness && processBox.value === "CNC router";
@@ -142,9 +147,9 @@ export function makingFields({ process = "", material = "", thickness = "", askT
     fields: [field("Process", processBox), materialField, thicknessField],
     read() {
       const typed = thicknessBox.value.trim();
-      if (needsThickness() && !typed) throw new Error("The CNC router needs the material's thickness.");
-      if (needsThickness() && parseLength(typed) === null) throw new Error(`“${typed}” isn't a thickness. Type it like 1/4 or 0.125.`);
-      return { Process: processBox.value, Material: materialBox.input.value.trim(), thickness: needsThickness() ? tidyLength(typed) : "" };
+      if (needsThickness() && !typed) throw new Error("Pick the material's thickness for the CNC router.");
+      if (needsThickness() && !picking && parseLength(typed) === null) throw new Error(`“${typed}” isn't a thickness. Type it like 1/4 or 0.125.`);
+      return { Process: processBox.value, Material: materialBox.input.value.trim(), thickness: !needsThickness() ? "" : picking ? typed : tidyLength(typed) };
     },
   };
 }

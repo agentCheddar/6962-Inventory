@@ -62,6 +62,14 @@ const NEW_TABS = {
   },
 };
 
+/**
+ * Dropdowns added after the sheet was first made: setUp() puts each on the
+ * Lists tab with these to start with. After that, change them on the sheet.
+ */
+const NEW_LISTS = {
+  Thickness: ['1/16"', '0.09"', '1/8"', '3/16"', '1/4"', '3/8"', '1/2"'],
+};
+
 /** Stores the app will read product pages from. Keep in step with dev-server.py. */
 const VENDOR_SITES = [
   "wcproducts.com",
@@ -783,11 +791,13 @@ function fetchPage_(request) {
 
 /**
  * Run after pasting this file: it approves the permissions the app needs and
- * adds any tab in NEW_TABS the sheet doesn't have, or any column missing from
- * one. Safe to run again: it never changes what's already there.
+ * adds any tab in NEW_TABS and any dropdown in NEW_LISTS the sheet doesn't
+ * have, or any column missing from a new tab. Safe to run again: it never
+ * changes what's already there.
  */
 function setUp() {
   addNewTabs_();
+  addNewLists_();
   const sheet = SpreadsheetApp.getActive();
   ALL_TABS.concat(["Lists", "Settings", "Log"]).forEach((tab) => sheet_(tab));
   DriveApp.getRootFolder();
@@ -832,5 +842,20 @@ function addNewColumns_(name) {
     grid.sheet.getRange(1, column).setValues([[header]]).setFontWeight("bold").setBackground("#d9e1f3");
     if (NEW_TABS[name].text.indexOf(header) >= 0) grid.sheet.getRange(2, column, grid.sheet.getMaxRows() - 1, 1).setNumberFormat("@");
     console.log("Added the " + header + " column to " + name + ".");
+  });
+}
+
+/** Each dropdown is a column on the Lists tab: its name, then its choices. */
+function addNewLists_() {
+  Object.keys(NEW_LISTS).forEach((name) => {
+    const grid = readGrid_("Lists");
+    if (grid.headers.indexOf(name) >= 0) return;
+    const column = grid.headers.length + 1;
+    if (column > grid.sheet.getMaxColumns()) grid.sheet.insertColumnAfter(column - 1);
+    const cells = [name].concat(NEW_LISTS[name]).map((value) => [value]);
+    // Kept as text, or a choice like 1/8 would turn into a date.
+    grid.sheet.getRange(1, column, cells.length, 1).setNumberFormat("@").setValues(cells);
+    grid.sheet.getRange(1, column).setFontWeight("bold").setBackground("#d9e1f3");
+    console.log("Added " + name + " to the Lists tab.");
   });
 }

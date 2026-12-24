@@ -275,17 +275,18 @@ export default function partFormPage(main, { params: [id], query }) {
     const extra = SPEC_FIELDS.filter((f) => !fields.includes(f) && values[f] !== "" && values[f] !== undefined);
     specsWrap.replaceChildren(
       ...[...fields, ...extra].map((column) => {
-        if (SPEC_LISTS.includes(column)) {
+        const label = specLabel(values.Type, column); // a custom part's Cross section is its Thickness
+        if (SPEC_LISTS.includes(column) || label === "Thickness") {
           // A box that suggests the choices on the Lists tab but accepts anything.
-          const wrap = suggestInput(list(column), values[column] ?? "");
+          const wrap = suggestInput(list(label), values[column] ?? "");
           wrap.input.addEventListener("input", () => setSpec(column, wrap.input.value));
-          const el = field(specLabel(values.Type, column), wrap.input);
+          const el = field(label, wrap.input);
           el.appendChild(wrap.querySelector("datalist"));
           return el;
         }
         const control = h("input", { type: column === "Teeth" ? "number" : "text", inputmode: column === "Teeth" ? "numeric" : undefined, value: values[column] ?? "" });
         control.addEventListener("input", () => setSpec(column, control.value));
-        return field(specLabel(values.Type, column), control);
+        return field(label, control);
       }),
     );
     specsWrap.hidden = !fields.length && !extra.length;

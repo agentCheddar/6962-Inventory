@@ -120,7 +120,7 @@ Browser (this repo, any static host)        Google
 | To… | Do this |
 | --- | --- |
 | Add a part type, or change its spec fields or name template | Edit the **Part Types** tab. No code. |
-| Add a dropdown choice (a material, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
+| Add a dropdown choice (a material, a thickness, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
 | Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
 | Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
 | Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add a spot" and "Edit". Drag racks with "Edit layout". |
