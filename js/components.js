@@ -75,22 +75,24 @@ export function safeLink(value) {
   return /^https?:\/\//i.test(text) ? text : "";
 }
 
-/** How much there is, as a number or a level chip. */
-/** The part's count (or level) with Low/Out. totalLabel adds "Total"
- *  in front, for the part page, where it sits beside the list of places. */
-export function stockBadge(part, { totalLabel = false } = {}) {
+/**
+ * How much of a part there is, always with a word beside the number
+ * ("10 in stock", "Only 2 left"), because part names are full of numbers.
+ */
+export function stockBadge(part) {
   const summary = stockSummary(part);
   if (summary.kind === "level") {
     if (!summary.level) return h("span", { class: "chip" }, "Not stocked");
     return levelChip(summary.level);
   }
-  return h(
-    "span",
-    { class: "chip-row", style: { "align-items": "center" } },
-    totalLabel ? h("span", { class: "small muted" }, "Total") : null,
-    h("span", { class: "qty" }, String(summary.total)),
-    isLow(part) ? h("span", { class: summary.total === 0 ? "chip chip-out" : "chip chip-fill" }, summary.total === 0 ? "Out" : "Low") : null,
-  );
+  if (!isLow(part)) return countChip(summary.total, "in stock");
+  if (summary.total === 0) return levelChip("Out");
+  return h("span", { class: "chip chip-fill" }, h("span", {}, "Only ", h("strong", {}, String(summary.total)), " left"));
+}
+
+/** A number with the word that says what it counts: "4 here". */
+export function countChip(count, word) {
+  return h("span", { class: "chip chip-tint" }, h("span", {}, h("strong", {}, String(count)), ` ${word}`));
 }
 
 export function levelChip(level) {

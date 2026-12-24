@@ -82,7 +82,7 @@ function whereCard(part) {
   return h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Where it is"), stockBadge(part, { totalLabel: true })),
+    h("div", { class: "card-head" }, h("h2", {}, "Where it is"), stockBadge(part)),
     rows.length
       ? h(
           "div",

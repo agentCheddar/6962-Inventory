@@ -4,7 +4,7 @@
  * starred.
  */
 import { h, icon, field, select, openModal, toast, plural, confirmDialog } from "../ui.js";
-import { pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
+import { countChip, pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
 import {
   can,
   childView,
@@ -105,7 +105,7 @@ export default function locationsPage(main, { params: [id], query }) {
       { class: "list" },
       rows.map((row) => {
         const p = partOrMissing(row.PartID);
-        const amount = trackBy(p) === "Level" ? levelChip(row.Level || "Plenty") : h("span", { class: "qty" }, String(row.Quantity || 0));
+        const amount = trackBy(p) === "Level" ? levelChip(row.Level || "Plenty") : countChip(row.Quantity || 0, "here");
         return h(
           "li",
           {},
