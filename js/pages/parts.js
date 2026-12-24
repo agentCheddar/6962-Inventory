@@ -3,7 +3,7 @@
  * lets leads and mentors pick several parts and move them all to one place
  * or delete them together.
  */
-import { h, icon, plural, collator, debounce, confirmDialog, toast } from "../ui.js";
+import { h, icon, plural, collator, debounce, confirmDialog, mount, toast } from "../ui.js";
 import { focusOnComputer, pageBand, partCard, placeResults } from "../components.js";
 import {
   allParts,
@@ -172,7 +172,9 @@ export default function partsPage(main, { query }) {
     if (!state.selecting) return;
     const n = state.selected.size;
     const allShown = shown.length > 0 && shown.every((p) => state.selected.has(p.PartID));
-    selectBar.replaceChildren(
+    // mount() skips the buttons this person can't use.
+    mount(
+      selectBar,
       h("strong", { class: "grow" }, n ? `${plural(n, "part")} selected` : "Tap parts to select them"),
       h(
         "button",

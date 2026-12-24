@@ -230,7 +230,9 @@ async function passcodeSignIn(slot) {
     input,
     h("button", { type: "submit", class: "button button-primary" }, "Continue"),
   );
-  slot.replaceChildren(
+  // mount(), not replaceChildren(): it skips a null instead of printing "null".
+  mount(
+    slot,
     form,
     status,
     BACKEND === "local" ? h("p", { class: "small" }, "Local prototype: the passcode is “sample”.") : null,
