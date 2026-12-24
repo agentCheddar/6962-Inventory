@@ -21,10 +21,12 @@ import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import settingsPage from "./pages/settings.js";
 import { applyTextSizes } from "./text-size.js";
+import { applyRounding } from "./rounding.js"; // temporary: rounding
 import { VERSION } from "./version.js";
 
 // Text sizes picked on the Settings page, before anything is drawn.
 applyTextSizes();
+applyRounding(); // temporary: rounding
 
 /** Every page: its address pattern, the nav item it belongs to, and its title. */
 const ROUTES = [

@@ -71,6 +71,14 @@
 
   --radius: 14px;
   --radius-small: 9px;
+
+  /* Buttons, search boxes, chips and the like: how round their corners are.
+     Small things (chips, ticks) take a share of it, or they'd turn into
+     pills long before a button does. Something drawn just inside another
+     (the + and − in a counter) takes off the gap, so the corners line up.
+     The temporary slider on the Settings page changes it (js/rounding.js). */
+  --round: 10px;
+  --round-small: calc(var(--round) * 0.6);
 }
 
 [data-scheme="dark"] {
@@ -242,7 +250,7 @@ button {
   top: 8px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--accent);
   color: var(--accent-ink);
   text-decoration: none;
@@ -264,7 +272,7 @@ button {
   min-height: 42px;
   padding: 0.6em 1.3em;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: transparent;
   font-family: var(--font-display-stack);
   font-size: 0.98rem;
@@ -352,7 +360,7 @@ button {
   height: 40px;
   padding: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--card);
   color: var(--text);
   cursor: pointer;
@@ -486,7 +494,7 @@ button {
   gap: 8px;
   padding: 4px 4px 4px 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--card);
   cursor: pointer;
 }
@@ -500,7 +508,7 @@ button {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: max(0px, calc(var(--round) - 5px));
   background: var(--brand-blue);
   color: var(--brand-yellow);
   font-family: var(--font-display-stack);
@@ -688,7 +696,7 @@ button {
     width: 44px;
     height: 44px;
     margin-top: -18px;
-    border-radius: 999px;
+    border-radius: var(--round);
     background: var(--accent);
     color: var(--accent-ink);
     box-shadow: 0 8px 20px rgba(37, 46, 69, 0.22);
@@ -815,7 +823,7 @@ main {
   min-height: 50px;
   padding: 0 18px 0 46px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: #fff;
   color: #2c3448;
   font: inherit;
@@ -840,7 +848,7 @@ main {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: max(0px, calc(var(--round) - 3px));
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -877,7 +885,7 @@ main {
   gap: 5px;
   padding: 3px 10px 2px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round-small);
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.5;
@@ -1192,7 +1200,7 @@ a.list-item:hover {
   width: 28px;
   height: 28px;
   border: 2px solid var(--brand-blue);
-  border-radius: 50%;
+  border-radius: var(--round-small);
   background: #fff;
   color: var(--accent-ink);
 }
@@ -1423,7 +1431,7 @@ a.list-item:hover {
   justify-self: start;
   align-items: center;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--card);
 }
 
@@ -1433,7 +1441,7 @@ a.list-item:hover {
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: max(0px, calc(var(--round) - 1px));
   background: none;
   font-size: 1.3rem;
   line-height: 1;
@@ -1469,13 +1477,13 @@ a.list-item:hover {
   justify-self: start;
   padding: 3px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
 }
 
 .segmented button {
   padding: 6px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: max(0px, calc(var(--round) - 4px));
   background: none;
   font-size: 0.88rem;
   font-weight: 500;
@@ -1573,7 +1581,7 @@ a.list-item:hover {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--round-small);
   background: var(--brand-blue);
   color: var(--brand-yellow);
   font-size: 0.9rem;
@@ -2632,7 +2640,7 @@ dialog.modal::backdrop {
 .progress {
   height: 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: calc(var(--round) * 0.25);
   background: var(--line);
 }
 
@@ -2726,7 +2734,7 @@ dialog.modal::backdrop {
   min-height: 40px;
   padding: 6px 12px 6px 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: #fff;
   font-size: 0.88rem;
   font-weight: 600;
