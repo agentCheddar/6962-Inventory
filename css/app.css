@@ -75,8 +75,7 @@
   /* Buttons, search boxes, chips and the like: how round their corners are.
      Small things (chips, ticks) take a share of it, or they'd turn into
      pills long before a button does. Something drawn just inside another
-     (the + and − in a counter) takes off the gap, so the corners line up.
-     The temporary slider on the Settings page changes it (js/rounding.js). */
+     (the + and − in a counter) takes off the gap, so the corners line up. */
   --round: 10px;
   --round-small: calc(var(--round) * 0.6);
 }

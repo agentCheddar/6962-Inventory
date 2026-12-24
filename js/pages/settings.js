@@ -5,7 +5,6 @@
 import { h } from "../ui.js";
 import { pageBand } from "../components.js";
 import { SIZE_MAX, SIZE_MIN, TEXT_KINDS, getTextSizes, saveTextSizes } from "../text-size.js";
-import { ROUND_MAX, ROUND_NORMAL, getRounding, saveRounding } from "../rounding.js"; // temporary: rounding
 
 /** What each kind of text looks like, drawn with the app's own styles. */
 function sample(id) {
@@ -20,66 +19,6 @@ function sample(id) {
     );
   }
   return h("div", { class: "button-row" }, h("span", {}, "60t x 9mm Wide Plastic Pulley"), h("span", { class: "button button-ghost button-small" }, "Edit"));
-}
-
-/** Temporary: rounding. A slider for trying out how round the buttons are. */
-function roundingCard() {
-  const value = h("output", { class: "settings-value" });
-  const slider = h("input", {
-    type: "range",
-    min: "0",
-    max: String(ROUND_MAX),
-    step: "1",
-    value: String(getRounding()),
-    "aria-label": "Corner rounding",
-    oninput: () => {
-      saveRounding(Number(slider.value));
-      show();
-    },
-  });
-  const show = () => (value.textContent = `${slider.value}px`);
-  show();
-  const reset = h(
-    "button",
-    {
-      type: "button",
-      class: "button button-ghost",
-      onclick: () => {
-        slider.value = String(ROUND_NORMAL);
-        saveRounding(ROUND_NORMAL);
-        show();
-      },
-    },
-    `Reset to ${ROUND_NORMAL}px`,
-  );
-  return h(
-    "section",
-    { class: "card stack", style: { "margin-top": "20px" } },
-    h("h2", {}, "Corner rounding"),
-    h(
-      "div",
-      { class: "settings-row" },
-      h(
-        "div",
-        { class: "settings-row-head" },
-        h("div", {}, h("strong", {}, "Buttons, search boxes and chips"), h("span", { class: "small muted" }, "Temporary, for picking a look. 0 is square; all the way up is fully round.")),
-        value,
-      ),
-      slider,
-      h(
-        "div",
-        { class: "settings-sample" },
-        h(
-          "div",
-          { class: "button-row" },
-          h("span", { class: "button button-primary" }, "Add a part"),
-          h("span", { class: "button button-ghost button-small" }, "Edit"),
-          h("span", { class: "chip" }, "Pulley"),
-        ),
-      ),
-    ),
-    h("div", { class: "button-row" }, reset),
-  );
 }
 
 const percent = (n) => `${Math.round(n * 100)}%`;
@@ -136,7 +75,6 @@ export default function settingsPage(main) {
       "div",
       { class: "shell page", style: { "max-width": "720px" } },
       h("section", { class: "card stack" }, h("h2", {}, "Text size"), ...rows, h("div", { class: "button-row" }, reset)),
-      roundingCard(), // temporary: rounding
     ),
   );
 }
