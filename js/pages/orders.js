@@ -1,6 +1,7 @@
 /**
  * Orders: what the team is buying, straight from the order sheet (the
- * purchasing tracker). Three groups: to order, on the way, and here.
+ * purchasing tracker). Three groups: to order, on the way, and here, each a
+ * table that scrolls sideways, with the part staying put.
  * The dialogs and the reading and saving are in js/orders.js.
  */
 import { h, icon, formatDate, formatMoney, debounce, plural } from "../ui.js";
@@ -24,7 +25,7 @@ export default function ordersPage(main) {
     return;
   }
 
-  const body = h("div", { class: "stack" });
+  const body = h("div", { class: "order-stages" });
   const sheetLink = h("a", { class: "button button-ghost", target: "_blank", rel: "noopener noreferrer", hidden: true }, icon("external"), "Open the sheet");
   const search = h("input", { type: "search", placeholder: "Search orders", "aria-label": "Search orders", autocomplete: "off", value: query });
   search.addEventListener(
@@ -53,14 +54,14 @@ export default function ordersPage(main) {
     const here = found.filter((o) => orderStage(o) === "here").reverse();
     const shown = showAllHere || query.trim() ? here : here.slice(0, HERE_AT_FIRST);
     return [
-      stage("To order", wait, byStore(wait).map((orders) => storeGroup(orders, "ordered"))),
-      stage("On the way", coming, byStore(coming, "Order Number").map((orders) => storeGroup(orders, "delivered"))),
-      stage("Here", here, [
-        h("div", {}, shown.map(orderRow)),
-        shown.length < here.length
-          ? h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => ((showAllHere = true), draw()) }, `Show all ${here.length}`)
-          : null,
-      ]),
+      stage("wait", wait.length, byStore(wait).map((orders) => storePile(orders, "ordered"))),
+      stage("coming", coming.length, byStore(coming, "Order Number").map((orders) => storePile(orders, "delivered"))),
+      stage(
+        "here",
+        here.length,
+        [{ orders: shown }],
+        shown.length < here.length ? h("div", { class: "order-foot" }, h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((showAllHere = true), draw()) }, `Show all ${here.length}`)) : null,
+      ),
     ].filter(Boolean);
   }
 
@@ -77,9 +78,10 @@ export default function ordersPage(main) {
   draw();
   if (Date.now() - loadedAt < 5000 && orderSheet.orders) return;
   loadOrders().then(
-    () => {
+    (changed) => {
       loadedAt = Date.now();
-      draw();
+      // Drawing again would scroll the tables back to the left.
+      if (changed) draw();
     },
     (error) => {
       const note = h("div", { class: "notice notice-danger", role: "alert" }, icon("info"), h("div", {}, orderSheet.orders ? "These may be out of date. " : "", error.message));
@@ -108,54 +110,113 @@ function byStore(orders, also = "") {
 const urgency = (orders) => (orders.some(isUrgent) ? 0 : 1);
 const isUrgent = (order) => /^P[O01]\b/i.test(String(order.Priority || "").trim());
 
-function stage(title, orders, content) {
-  if (!orders.length) return null;
-  return h("section", { class: "order-stage" }, h("h2", {}, title, " ", h("span", { class: "chip chip-tint" }, String(orders.length))), content);
+const cell = (column) => (order) => String(order[column] ?? "").trim();
+const day = (column) => (order) => formatDate(order[column]);
+const money = (column) => (order) => formatMoney(order[column]);
+
+/**
+ * The columns. Each is a heading, what goes in it, and its look in css/app.css
+ * (order-col-…). The first ones are the same in all three groups, so they line
+ * up down the page; the rest are what matters for that group.
+ */
+const START = [
+  { head: "How many", show: howMany, look: "number" },
+  { head: "Status", show: statusChip, look: "medium" },
+  { head: "For", show: cell("Subsystem"), look: "medium" },
+  { head: "Asked by", show: cell("Request Person"), look: "person" },
+  { head: "Asked on", show: day("Request Date"), look: "medium" },
+];
+const TOTAL = { head: "Total", show: money("Estimated Total"), look: "number", title: "With tax and shipping" };
+const ORDER_NUMBER = { head: "Order number", show: cell("Order Number"), look: "person" };
+const END = [
+  { head: "Price", show: money("purchase unit price"), look: "number" },
+  { head: "Part number", show: cell("part number"), look: "person" },
+  { head: "Specs", show: cell("Specs"), look: "long" },
+  { head: "Notes", show: cell("Notes"), look: "long" },
+];
+const COLUMNS = {
+  wait: [...START, { head: "How soon", show: howSoon, look: "medium" }, TOTAL, { head: "Need it by", show: day("Desired Delivery Date"), look: "medium" }, ...END],
+  coming: [...START, { head: "Should arrive", show: day("Expected Delivery"), look: "medium" }, TOTAL, ORDER_NUMBER, { head: "Tracking", show: cell("Tracking"), look: "person" }, ...END],
+  here: [...START, { head: "Came on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
+};
+
+/** "100", and under it "2 packs of 50" when it comes in packs. */
+function howMany(order) {
+  const packs = Number(order["qty/box"]) > 1 && Number(order["box order"]);
+  return [String(order.qty ?? ""), packs ? h("span", { class: "order-packs" }, `${plural(packs, "pack")} of ${order["qty/box"]}`) : null];
 }
 
-/** One store's pile, with a button to mark it all ordered, or here. */
-function storeGroup(orders, next) {
-  const total = orders.reduce((sum, order) => sum + (Number(order["Estimated Total"]) || 0), 0);
-  const number = next === "delivered" ? String(orders[0]["Order Number"] ?? "").trim() : "";
+/** The team leaves Status blank until something is ordered. */
+function statusChip(order) {
+  const status = cell("Status")(order).toLowerCase() || "requested";
+  const look = { "out of stock": "chip-out", requested: "", ordered: "chip-tint", shipped: "chip-tint" }[status] ?? "";
+  return h("span", { class: `chip ${look}` }, status[0].toUpperCase() + status.slice(1));
+}
+
+/** "P2 - Standard (Within 1-2 weeks)" is just "Standard" here. */
+function howSoon(order) {
+  const full = cell("Priority")(order);
+  const short = full.replace(/^P\w\s*-\s*/i, "").replace(/\s*\(.*\)\s*$/, "");
+  return h("span", { class: isUrgent(order) ? "chip chip-fill" : "", title: full }, short);
+}
+
+const STAGES = {
+  wait: { title: "To order", icon: "cart" },
+  coming: { title: "On the way", icon: "truck" },
+  here: { title: "Here", icon: "check" },
+};
+
+/**
+ * One of the three groups: a coloured bar with its name, then a table.
+ * piles is a list of { orders, heading }: rows under a store's name, if any.
+ */
+function stage(name, count, piles, foot = null) {
+  if (!count) return null;
+  const columns = COLUMNS[name];
   return h(
     "section",
-    { class: "pack-group" },
+    { class: "order-stage", "data-stage": name },
+    h("h2", {}, icon(STAGES[name].icon), STAGES[name].title, h("span", { class: "order-count" }, String(count))),
     h(
-      "h3",
-      {},
-      String(orders[0].vendor || "").trim() || "No store",
-      number ? h("span", { class: "small muted" }, `Order ${number}`) : null,
-      total && next === "ordered" ? h("span", { class: "small muted", title: "With tax and shipping, from the sheet" }, `about ${formatMoney(total)}`) : null,
-      can("Order status")
-        ? h("button", { type: "button", class: "button button-ghost button-small group-action", onclick: () => openMark(orders, next) }, icon("check"), next === "ordered" ? "I ordered these" : "It's here")
-        : null,
+      "div",
+      { class: "order-scroll" },
+      h(
+        "table",
+        { class: "order-table" },
+        h("thead", {}, h("tr", {}, h("th", { class: "order-col-part" }, "Part"), columns.map((c) => h("th", { class: `order-col-${c.look}`, title: c.title }, c.head)))),
+        piles.map(({ orders, heading }) =>
+          h("tbody", {}, heading ? h("tr", { class: "order-store" }, h("th", { colspan: String(columns.length + 1), scope: "rowgroup" }, h("div", {}, heading))) : null, orders.map((order) => orderRow(order, columns))),
+        ),
+      ),
     ),
-    orders.map(orderRow),
+    foot,
   );
 }
 
-function orderRow(order) {
-  const part = partForOrder(order);
-  const stageNow = orderStage(order);
-  const status = String(order.Status || "").trim().toLowerCase();
-  const packs = Number(order["qty/box"]) > 1 && order["box order"] ? `${plural(Number(order["box order"]), "pack")} of ${order["qty/box"]}` : "";
-  const arrives = stageNow === "coming" && order["Expected Delivery"] ? `Should arrive ${formatDate(order["Expected Delivery"])}` : "";
+/** One store's name and total, with a button to mark it all ordered, or here. */
+function storePile(orders, next) {
+  const total = orders.reduce((sum, order) => sum + (Number(order["Estimated Total"]) || 0), 0);
+  const number = next === "delivered" ? cell("Order Number")(orders[0]) : "";
+  return {
+    orders,
+    heading: [
+      h("strong", {}, cell("vendor")(orders[0]) || "No store"),
+      number ? h("span", { class: "small muted" }, `Order ${number}`) : null,
+      total && next === "ordered" ? h("span", { class: "small muted", title: "With tax and shipping, from the sheet" }, `about ${formatMoney(total)}`) : null,
+      can("Order status")
+        ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openMark(orders, next) }, icon("check"), next === "ordered" ? "I ordered these" : "It's here")
+        : null,
+    ],
+  };
+}
+
+/** Tapping anywhere on the row opens the order. The name is a real button, so
+ *  the keyboard can open it too. */
+function orderRow(order, columns) {
   return h(
-    "button",
-    { type: "button", class: "pack-row order-row", onclick: () => openOrder(order) },
-    partPhoto(part || {}, "thumb"),
-    h(
-      "span",
-      { class: "pack-meta" },
-      h("span", { class: "pack-name" }, order.Item, ` ×${order.qty}`),
-      h("span", {}, [order.Subsystem, order["Request Person"], packs].filter(Boolean).join(" · ")),
-      arrives ? h("span", {}, arrives) : null,
-    ),
-    h(
-      "span",
-      { class: "order-chips" },
-      stageNow === "wait" && isUrgent(order) ? h("span", { class: "chip chip-fill" }, "Urgent") : null,
-      ["out of stock", "shipped"].includes(status) ? h("span", { class: "chip" }, status === "shipped" ? "Shipped" : "Out of stock") : null,
-    ),
+    "tr",
+    { onclick: () => openOrder(order) },
+    h("td", { class: "order-col-part" }, h("div", {}, partPhoto(partForOrder(order) || {}, "thumb"), h("button", { type: "button", class: "pack-name" }, order.Item))),
+    columns.map((c) => h("td", { class: `order-col-${c.look}` }, c.look === "long" ? h("span", { title: c.show(order) }, c.show(order)) : c.show(order))),
   );
 }

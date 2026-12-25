@@ -2810,31 +2810,6 @@ dialog.modal::backdrop {
   color: var(--text-soft);
 }
 
-/* Orders: the same rows as a pack list, but the whole row opens the order. */
-.order-stage + .order-stage {
-  margin-top: 18px;
-}
-
-.order-stage > h2 {
-  margin-bottom: 12px;
-}
-
-.pack-group > h3 .group-action {
-  margin-left: auto;
-}
-
-.order-row {
-  width: 100%;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.order-row:hover {
-  border-color: var(--line-strong);
-}
-
 /* A list of things to tick. */
 .check-lines {
   display: grid;
@@ -2853,13 +2828,6 @@ dialog.modal::backdrop {
   flex: none;
   width: 22px;
   height: 22px;
-}
-
-.order-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
 }
 
 .pack-meta b {
@@ -2920,20 +2888,254 @@ dialog.modal::backdrop {
   .pack-row .button-row {
     grid-column: 1 / -1;
   }
-
-  .order-chips {
-    grid-column: 2;
-    justify-content: flex-start;
-  }
-
-  .order-chips:empty {
-    display: none;
-  }
 }
 
 /* ======================================================================== */
 /* Tables                                                                   */
 /* ======================================================================== */
+
+/* Orders: three tables, one for each stage. Each has its own coloured bar, so
+   it's clear at a glance which one you're in. */
+.order-stages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+.order-stage {
+  overflow: hidden;
+  border: 2px solid var(--stage);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.order-stage[data-stage="wait"] {
+  --stage: var(--accent);
+  --stage-ink: var(--accent-ink);
+}
+
+.order-stage[data-stage="coming"] {
+  --stage: var(--brand-light-blue);
+  --stage-ink: #fff;
+}
+
+.order-stage[data-stage="here"] {
+  --stage: #dfe3ec;
+  --stage-ink: var(--text);
+}
+
+.order-stage > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--stage);
+  color: var(--stage-ink);
+  font-size: var(--step-2);
+}
+
+.order-stage > h2 svg {
+  width: 24px;
+  height: 24px;
+}
+
+.order-count {
+  margin-left: auto;
+  font-size: var(--step-1);
+}
+
+/* Wide tables scroll sideways inside their own box. */
+.order-scroll {
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+.order-table {
+  width: 100%;
+  min-width: max-content;
+  border-collapse: separate; /* "collapse" loses the lines of a sticky column */
+  border-spacing: 0;
+  font-size: var(--step--1);
+}
+
+.order-table th,
+.order-table td {
+  padding: 8px 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.order-table tr > :last-child {
+  border-right: 0;
+}
+
+.order-table tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+.order-table thead th {
+  background: var(--tint);
+  color: var(--text-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.order-table td {
+  background: #fff;
+}
+
+.order-table tbody tr:not(.order-store) {
+  cursor: pointer;
+}
+
+.order-table tbody tr:not(.order-store):hover td {
+  background: var(--card-sunken);
+}
+
+/* Set widths, so the columns line up from one table to the next. */
+.order-table .order-col-number {
+  width: 120px;
+  min-width: 120px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-table .order-col-medium {
+  width: 124px;
+  min-width: 124px;
+}
+
+.order-table .order-col-person {
+  width: 140px;
+  min-width: 140px;
+  max-width: 140px;
+  overflow-wrap: anywhere;
+}
+
+.order-table .order-col-long {
+  min-width: 240px;
+}
+
+.order-col-long span {
+  display: -webkit-box;
+  max-width: 420px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The part stays in view while the rest scrolls under it. */
+.order-table .order-col-part {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 320px;
+  min-width: 320px;
+  max-width: 320px;
+  border-right: 2px solid var(--line);
+}
+
+.order-col-part > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-col-part .pack-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.order-packs {
+  display: block;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+/* A store's name, over its orders. It stays put sideways too. */
+.order-table .order-store th {
+  padding: 0;
+  background: var(--card-sunken);
+  font-weight: 400;
+}
+
+.order-store div {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100cqw;
+  min-height: 48px;
+  padding: 6px 12px;
+}
+
+.order-store strong {
+  font-family: var(--font-display-stack);
+  font-size: var(--step-1);
+  color: var(--heading);
+}
+
+.order-store .button {
+  margin-left: auto;
+}
+
+.order-foot {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .order-table .order-col-part {
+    width: 184px;
+    min-width: 184px;
+    max-width: 184px;
+  }
+
+  .order-table .order-col-number {
+    width: 84px;
+    min-width: 84px;
+  }
+
+  .order-packs {
+    white-space: normal;
+  }
+
+  .order-table .order-col-medium {
+    width: 112px;
+    min-width: 112px;
+  }
+
+  .order-col-part > div {
+    gap: 8px;
+  }
+
+  .order-col-part .thumb {
+    width: 36px;
+    height: 36px;
+  }
+
+  .order-col-part .pack-name {
+    font-size: var(--step--1);
+  }
+
+  .order-table th,
+  .order-table td {
+    padding: 8px;
+  }
+}
 
 .table-wrap {
   overflow-x: auto;
