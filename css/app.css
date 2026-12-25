@@ -2011,6 +2011,39 @@ dialog.modal::backdrop {
   gap: 14px;
 }
 
+/* The way to a location, in pictures (locationGuide): the storeroom, then
+   the rack beside it. On a phone the rack goes underneath. */
+.location-guide {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .location-guide:has(> :nth-child(2)) {
+    --plan-tall: max(56svh, 500px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+/* The pictures are small here: short labels on the floor plan, and the way
+   is filled in rather than starred, so a star can't cover a name. */
+.location-guide .plan-item strong {
+  font-size: calc(0.7rem * var(--size-map, 1));
+}
+
+.location-guide .plan-item span,
+.location-guide .plan-item::after,
+.location-guide .cell::after {
+  display: none;
+}
+
+.location-guide .plan-item[data-highlight],
+.location-guide .cell[data-highlight] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 .picker-top {
   display: flex;
   flex-wrap: wrap;

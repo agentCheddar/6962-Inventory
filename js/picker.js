@@ -81,6 +81,8 @@ export function binSize(loc) {
  *   onChange   called with the selected ID whenever it changes (browse mode)
  *   compact    true hides the "Find a bin" box and the edit buttons, for a
  *              map shown on another page
+ *   still      a location ID: only a picture of that place, with "start"
+ *              marked in it and nothing to press (see locationGuide)
  *
  * With highlight and no start, the map opens at the top (the storeroom
  * floor plan) with the racks and pit cases that hold them starred.
@@ -97,13 +99,15 @@ function wholeFront(id) {
   return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
 }
 
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false, still = "" } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
-  let current = selected
-    ? wholeFront(hasChildren(selected) ? selected : getLocation(selected).Parent || selected)
-    : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "";
+  let current =
+    still ||
+    (selected
+      ? wholeFront(hasChildren(selected) ? selected : getLocation(selected).Parent || selected)
+      : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "");
   let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
   // "Swap locations": null when off, otherwise the first spot tapped ("" until then).
   let swapping = null;
@@ -193,10 +197,13 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     requestAnimationFrame(revealBins);
   }
 
-  /** Shelves scroll sideways: bring a selected or starred bin into view. */
+  /**
+   * Shelves scroll sideways, and so do a pit case's columns on a phone: bring
+   * a selected or starred bin into view.
+   */
   function revealBins() {
-    for (const row of el.querySelectorAll(".row-cells")) {
-      const bin = row.querySelector(".cell[data-selected]") || row.querySelector(".cell[data-highlight]");
+    for (const row of el.querySelectorAll(".row-cells, .front-columns")) {
+      const bin = row.querySelector("[data-selected]") || row.querySelector(".cell[data-highlight]");
       if (!bin) continue;
       const offset = bin.getBoundingClientRect().left - row.getBoundingClientRect().left;
       if (offset < 0 || offset + bin.offsetWidth > row.clientWidth) row.scrollLeft += offset - 12;
@@ -206,6 +213,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   /* ---- Tabs and search ------------------------------------------------- */
 
   function top() {
+    if (still) return null;
     // Back goes up one level (bin → shelf → rack → storeroom). A map limited
     // to a few places (roots) doesn't go above them; the full map goes all
     // the way up, pit cases to the storeroom they sit in.
@@ -334,7 +342,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           "div",
           {},
           // At the top, the crumbs would just repeat the title.
-          loc.Parent ? locationCrumbs(loc.LocationID, { onClick: (id) => go(id) }) : null,
+          loc.Parent && !still ? locationCrumbs(loc.LocationID, { onClick: (id) => go(id) }) : null,
           h("h3", {}, locationTitle(loc), loc.Nickname ? h("span", { class: "muted" }, ` · ${loc.Nickname}`) : null),
         ),
         actions.length ? h("div", { class: "button-row" }, actions) : null,
@@ -372,14 +380,14 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "aspect-ratio": `${cols} / ${rows}`,
         "background-size": `${100 / cols}% ${100 / rows}%`,
         // A tall room shouldn't be taller than the screen.
-        width: `min(100%, calc(72svh * ${(cols / rows).toFixed(4)}))`,
+        width: `min(100%, calc(var(--plan-tall, 72svh) * ${(cols / rows).toFixed(4)}))`,
       },
     });
 
     for (const kid of placed) plan.appendChild(planItem(kid, plan, cols, rows));
 
     const wrap = h("div", {}, plan);
-    if (unplaced.length) {
+    if (unplaced.length && !still) {
       wrap.appendChild(
         h(
           "div",
@@ -933,6 +941,29 @@ export function pickLocation({ title = "Select location", start = "", roots = nu
   });
   modal = openModal({ title, content: map.el, wide: true });
   return modal.closed.then((id) => id || null);
+}
+
+/**
+ * Pictures of how to get to a location: the storeroom with the rack marked,
+ * then the rack with the bin marked. It stops at the first picture that shows
+ * the location itself, and leaves out any that can't show the way (a rack
+ * that isn't on the floor plan). Null if there's nothing to show.
+ *
+ * They're only to look at. The location is in words beside them, so a screen
+ * reader skips the pictures ("inert").
+ */
+export function locationGuide(id) {
+  const views = [];
+  const shown = new Set();
+  for (const { LocationID } of locationPath(id).slice(0, -1)) {
+    const place = wholeFront(LocationID);
+    if (shown.has(place)) continue;
+    shown.add(place);
+    const { el } = locationMap({ mode: "browse", start: id, highlight: [id], compact: true, still: place });
+    if (el.querySelector("[data-highlight], [data-selected]")) views.push(el);
+    if (el.querySelector("[data-selected]")) break;
+  }
+  return views.length ? h("div", { class: "location-guide", inert: true }, views) : null;
 }
 
 /** A row showing the chosen location, with a button to change it. */

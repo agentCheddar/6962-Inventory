@@ -20,7 +20,7 @@ import { ORDERS_COPY_KEY, call, newId } from "./api.js";
 import { CONFIG } from "./config.js";
 import { partFinder, partPhoto, safeLink } from "./components.js";
 import { stockChange } from "./bom.js";
-import { locationChooser } from "./picker.js";
+import { locationChooser, locationGuide } from "./picker.js";
 import { allParts, can, getLocation, getPart, list, locationTitle, receivingId, saveTogether, stockAt, stockFor, store, trackBy, typeFields } from "./store.js";
 import { linkKey, lookupVendor, vendorFromHost } from "./vendors.js";
 import { currentHash, navigate, refresh } from "./router.js";
@@ -668,7 +668,16 @@ export function openHome(order, part = partForOrder(order)) {
   const count = orderCount(order);
   // Start on where the part is already kept.
   const usual = [part["Home location"], ...stockFor(part.PartID).map((s) => s.LocationID)].find((id) => id && id !== receiving && getLocation(id)) || "";
-  const place = locationChooser({ title: "Select location", value: usual });
+  const place = locationChooser({ title: "Select location", value: usual, onChange: () => showMap() });
+  // The way there on the map, so it's easy to find. It follows the location
+  // when that changes. Two pictures side by side need a wider dialog.
+  const mapArea = h("div", {});
+  const showMap = () => {
+    const guide = locationGuide(place.value);
+    mapArea.hidden = !guide;
+    mapArea.replaceChildren(...(guide ? [guide] : []));
+    modal.dialog.classList.toggle("modal-wide", guide?.childElementCount > 1);
+  };
 
   // Someone may have moved them already, or typed "received" on the order
   // sheet itself, which adds nothing to stock.
@@ -676,7 +685,7 @@ export function openHome(order, part = partForOrder(order)) {
   const missing = count - here;
   const addMissing = h("input", { type: "checkbox", checked: true });
 
-  openModal({
+  const modal = openModal({
     title: "Home part",
     content: h(
       "div",
@@ -688,6 +697,7 @@ export function openHome(order, part = partForOrder(order)) {
         h("div", { class: "grow" }, h("strong", {}, part.Name), h("div", { class: "small muted" }, `Quantity: ${count}`)),
       ),
       h("div", { class: "field" }, h("span", { class: "label" }, "Location"), place.el),
+      mapArea,
       missing
         ? h(
             "div",
@@ -714,6 +724,7 @@ export function openHome(order, part = partForOrder(order)) {
       },
     ],
   });
+  showMap();
 }
 
 function homeChanges(order, part, to, count) {
