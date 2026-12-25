@@ -140,7 +140,14 @@ Google Sheet. To connect it:
 3. In the inventory sheet, on the **Settings** tab, paste it next to **Order
    sheet ID**. Next to **Order tab**, type the name of the tab with this
    season's orders, exactly.
-4. Run `setUp` in Apps Script. The log should say "Found the order sheet".
+4. On the tracker, edit the **Status** column's dropdown so its choices
+   include `received` and `homed`, spelled exactly like that with no spaces
+   after them. Remove `delivered` from the choices: orders that already say it
+   keep it, and the app lists them under **Past orders**.
+5. Run `setUp` in Apps Script. The log should say "Found the order sheet". It
+   also adds a location called **Receiving**, for parts that have arrived but
+   aren't put away, and puts its ID next to **Receiving location ID** on the
+   **Settings** tab. Rename the location to whatever the team calls that room.
 
 The tab needs its headers in row 1. The app adds new orders under the last one
 and leaves the formula columns alone. Changes show up on both sides: people can
@@ -174,6 +181,8 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | The BOM page says "Not set up" | Do all three steps in "Updating the server", then reload the app. |
 | The Orders page is missing | Fill in **Order sheet ID** on the Settings tab, and do "Updating the server". |
 | "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
+| "The order sheet has no status “homed”" | Add it to the Status dropdown on the tracker (see "Orders"). |
+| "No receiving location is set" | Run `setUp`, or put a location's ID next to **Receiving location ID** on the Settings tab. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
 | A vendor link says the store "is not responding" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |

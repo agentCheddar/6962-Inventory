@@ -381,7 +381,7 @@ async function busy(modal, work) {
 /* ------------------------------------------------------------------------ */
 
 /** Change a place's count of a part by `by`, adding or removing its row. */
-function stockChange(partId, locationId, by) {
+export function stockChange(partId, locationId, by) {
   const row = stockAt(locationId).find((s) => s.PartID === partId);
   if (!row) return by > 0 ? [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: partId, LocationID: locationId, Quantity: by } }] : [];
   const expect = { Quantity: row.Quantity ?? "" };

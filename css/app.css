@@ -2894,7 +2894,7 @@ dialog.modal::backdrop {
 /* Tables                                                                   */
 /* ======================================================================== */
 
-/* Orders: three tables, one for each stage. Each has its own coloured bar, so
+/* Orders: a table for each stage. Each has its own coloured bar, so
    it's clear at a glance which one you're in. */
 .order-stages {
   display: grid;
@@ -2919,7 +2919,12 @@ dialog.modal::backdrop {
   --stage-ink: #fff;
 }
 
-.order-stage[data-stage="here"] {
+.order-stage[data-stage="received"] {
+  --stage: color-mix(in srgb, var(--brand-light-blue) 38%, #fff);
+  --stage-ink: var(--brand-blue);
+}
+
+.order-stage[data-stage="past"] {
   --stage: #dfe3ec;
   --stage-ink: var(--text);
 }
@@ -2997,8 +3002,8 @@ dialog.modal::backdrop {
 
 /* Set widths, so the columns line up from one table to the next. */
 .order-table .order-col-number {
-  width: 120px;
-  min-width: 120px;
+  width: 132px;
+  min-width: 132px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -3092,12 +3097,23 @@ dialog.modal::backdrop {
   margin-left: auto;
 }
 
+/* Small enough for its column, so the tables stay lined up. */
+.order-table td .button {
+  padding-inline: 8px;
+  box-shadow: none;
+}
+
 .order-foot {
   padding: 12px;
   border-top: 1px solid var(--line);
 }
 
 @media (max-width: 640px) {
+  /* "Home part" is just "Home", so it fits beside the part. */
+  .order-table .wide-only {
+    display: none;
+  }
+
   .order-table .order-col-part {
     width: 184px;
     min-width: 184px;

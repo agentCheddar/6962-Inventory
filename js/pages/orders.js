@@ -1,20 +1,21 @@
 /**
  * Orders: what the team is buying, straight from the order sheet (the
- * purchasing tracker). Three groups: to order, ordered, and delivered, each a
- * table that scrolls sideways, with the part staying put.
+ * purchasing tracker). Four groups: to order, ordered, received (waiting to be
+ * put away) and past orders, each a table that scrolls sideways, with the part
+ * staying put.
  * The dialogs and the reading and saving are in js/orders.js.
  */
 import { h, icon, formatDate, formatMoney, debounce, plural } from "../ui.js";
 import { pageBand, partPhoto, safeLink } from "../components.js";
-import { LINK, loadOrders, openMark, openOrder, openOrderForm, orderSheet, orderStage, partForOrder, useSavedOrders } from "../orders.js";
-import { can, matches } from "../store.js";
+import { loadOrders, openHome, openMark, openOrder, openOrderForm, orderSheet, orderStage, partForOrder, statusText, useSavedOrders } from "../orders.js";
+import { can, getLocation, locationTitle, matches, receivingId } from "../store.js";
 
 let query = ""; // remembered while the app is open
-let showAllHere = false;
+let showAllPast = false;
 let loadedAt = 0;
 
 /** How many finished orders to show before "Show all". */
-const HERE_AT_FIRST = 20;
+const PAST_AT_FIRST = 20;
 
 export default function ordersPage(main) {
   if (!can("Orders")) {
@@ -51,16 +52,19 @@ export default function ordersPage(main) {
     const wait = found.filter((o) => orderStage(o) === "wait");
     const coming = found.filter((o) => orderStage(o) === "coming");
     // Newest first: the sheet adds new ones at the bottom.
-    const here = found.filter((o) => orderStage(o) === "here").reverse();
-    const shown = showAllHere || query.trim() ? here : here.slice(0, HERE_AT_FIRST);
+    const past = found.filter((o) => orderStage(o) === "past").reverse();
+    const shown = showAllPast || query.trim() ? past : past.slice(0, PAST_AT_FIRST);
+    const received = found.filter((o) => orderStage(o) === "received");
+    const place = getLocation(receivingId());
     return [
       stage("wait", wait.length, byStore(wait).map((orders) => storePile(orders, "ordered"))),
-      stage("coming", coming.length, byStore(coming, "Order Number").map((orders) => storePile(orders, "delivered"))),
+      stage("coming", coming.length, byStore(coming, "Order Number").map((orders) => storePile(orders, "received"))),
+      stage("received", received.length, [{ orders: received }], place ? h("div", { class: "order-foot" }, h("a", { class: "button button-ghost button-small", href: `#/locations/${place.LocationID}` }, icon("map"), `View ${locationTitle(place)}`)) : null),
       stage(
-        "here",
-        here.length,
+        "past",
+        past.length,
         [{ orders: shown }],
-        shown.length < here.length ? h("div", { class: "order-foot" }, h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((showAllHere = true), draw()) }, `Show all ${here.length}`)) : null,
+        shown.length < past.length ? h("div", { class: "order-foot" }, h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((showAllPast = true), draw()) }, `Show all ${past.length}`)) : null,
       ),
     ].filter(Boolean);
   }
@@ -116,7 +120,7 @@ const money = (column) => (order) => formatMoney(order[column]);
 
 /**
  * The columns. Each is a heading, what goes in it, and its look in css/app.css
- * (order-col-…). The first ones are the same in all three groups, so they line
+ * (order-col-…). The first ones are the same in every group, so they line
  * up down the page; the rest are what matters for that group.
  */
 const START = [
@@ -137,7 +141,9 @@ const END = [
 const COLUMNS = {
   wait: [...START, { head: "Priority", show: howSoon, look: "medium" }, TOTAL, { head: "Needed by", show: day("Desired Delivery Date"), look: "medium" }, ...END],
   coming: [...START, { head: "Expected delivery", show: day("Expected Delivery"), look: "medium" }, TOTAL, ORDER_NUMBER, { head: "Tracking", show: cell("Tracking"), look: "person" }, ...END],
-  here: [...START, { head: "Delivered on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
+  // Everything in this group has the same status, so a button takes its place.
+  received: [...START.map((c) => (c.head === "Status" ? { head: "Action", show: homeButton, look: "medium" } : c)), { head: "Received on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
+  past: [...START, { head: "Completed on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
 };
 
 /** "100", and under it "2 packs of 50" when it comes in packs. */
@@ -148,9 +154,14 @@ function howMany(order) {
 
 /** The team leaves Status blank until something is ordered. */
 function statusChip(order) {
-  const status = cell("Status")(order).toLowerCase() || "requested";
-  const look = { "out of stock": "chip-out", requested: "", ordered: "chip-tint", shipped: "chip-tint" }[status] ?? "";
-  return h("span", { class: `chip ${look}` }, status[0].toUpperCase() + status.slice(1));
+  const text = statusText(order);
+  const look = { "Out of stock": "chip-out", Ordered: "chip-tint", Shipped: "chip-tint" }[text] ?? "";
+  return h("span", { class: `chip ${look}` }, text);
+}
+
+/** Pressing the row itself opens the order, so the button keeps its press. */
+function homeButton(order) {
+  return h("button", { type: "button", class: "button button-primary button-small", onclick: (event) => (event.stopPropagation(), openHome(order)), "aria-label": "Home part" }, h("span", {}, "Home", h("span", { class: "wide-only" }, " part")));
 }
 
 /** "P2 - Standard (Within 1-2 weeks)" is just "Standard" here. */
@@ -163,11 +174,12 @@ function howSoon(order) {
 const STAGES = {
   wait: { title: "To order", icon: "cart" },
   coming: { title: "Ordered", icon: "truck" },
-  here: { title: "Delivered", icon: "check" },
+  received: { title: "Received", icon: "box" },
+  past: { title: "Past orders", icon: "archive" },
 };
 
 /**
- * One of the three groups: a coloured bar with its name, then a table.
+ * One of the groups: a coloured bar with its name, then a table.
  * piles is a list of { orders, heading }: rows under a store's name, if any.
  */
 function stage(name, count, piles, foot = null) {
@@ -193,10 +205,10 @@ function stage(name, count, piles, foot = null) {
   );
 }
 
-/** One store's name and total, with a button to mark it all ordered, or delivered. */
+/** One store's name and total, with a button to mark it all ordered, or received. */
 function storePile(orders, next) {
   const total = orders.reduce((sum, order) => sum + (Number(order["Estimated Total"]) || 0), 0);
-  const number = next === "delivered" ? cell("Order Number")(orders[0]) : "";
+  const number = next === "received" ? cell("Order Number")(orders[0]) : "";
   return {
     orders,
     heading: [
@@ -204,7 +216,7 @@ function storePile(orders, next) {
       number ? h("span", { class: "small muted" }, `Order ${number}`) : null,
       total && next === "ordered" ? h("span", { class: "small muted", title: "With tax and shipping, from the sheet" }, `Estimated total ${formatMoney(total)}`) : null,
       can("Order status")
-        ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openMark(orders, next) }, icon("check"), next === "ordered" ? "Mark as ordered" : "Mark as delivered")
+        ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openMark(orders, next) }, icon("check"), `Mark as ${next}`)
         : null,
     ],
   };

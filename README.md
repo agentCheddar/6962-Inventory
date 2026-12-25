@@ -22,7 +22,9 @@ where things are, run the fab queue and pack the pit cases.
 - **Orders:** the team's purchasing tracker, shown in the app. Pick a part from
   the inventory (by name, part number or ID) and its link, part number, specs
   and price fill themselves in. Leads and mentors mark orders as ordered and
-  delivered. The tracker is still a normal Google Sheet: "Open the sheet" goes to it.
+  received. Received parts are added to the Receiving location. Once someone
+  homes them (puts them where they're kept), the order moves to Past orders.
+  The tracker is still a normal Google Sheet: "Open the sheet" goes to it.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 
@@ -151,8 +153,6 @@ editor and deploy a new version (docs/setup.md, "Updating the server").
 
 ## Not done yet
 
-- **Orders into stock.** Marking an order as delivered doesn't add it to the
-  inventory's counts; someone still does that when they put it away.
 - **Onshape.** Fab requests hold an Onshape link; nothing reads the robot
   assembly automatically yet.
 - **Printing QR labels** for new parts and bins.

@@ -45,7 +45,8 @@ const DATE_COLUMNS = ["Created on", "Updated on", "Requested on", "Done on", "St
  * What each role can do with the order sheet (the purchasing tracker, a
  * separate Google Sheet named on the Settings tab). "Orders" is asking for
  * parts, and changing a request until it's ordered. "Order status" is for
- * whoever does the buying: marking things ordered, shipped or delivered.
+ * whoever does the buying: marking things ordered, shipped or received.
+ * Anyone with "Orders" can also mark something received as homed.
  */
 const ORDER_ROLES = {
   Member: ["Orders"],
@@ -97,7 +98,7 @@ const NEW_LISTS = {
   "Order vendor": ["Andymark", "WCP", "VEX", "REV", "Amazon", "Industrial Metal Supply", "McMaster Carr", "SDS", "Oriental Trading", "AliExpress", "CTRE", "Michaels", "Home Depot", "Swyft Robotics", "Bambulab", "ULine", "Foam Factory", "Fabworks", "VBeltGuys", "Little Machine Shop"],
   "Order subsystem": ["Pit Case", "Robot Cart", "Inventory", "Intake", "Indexer", "Shooter", "Climb", "Chassis", "Bumper", "Fabrication", "Electronics", "Outreach", "Marketing", "Code"],
   "Order priority": ["PO - Urgent (ASAP/Today)", "P1 - High (Within 3 days)", "P2 - Standard (Within 1-2 weeks)", "P3 - Low (Flexible)", "P4 - Tentative (TBD)"],
-  "Order status": ["requested", "ordered", "shipped", "delivered", "out of stock"],
+  "Order status": ["requested", "ordered", "shipped", "received", "homed", "out of stock"],
 };
 
 /** Stores the app will read product pages from. Keep in step with dev-server.py. */
@@ -400,85 +401,98 @@ function save_(request, user) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw fail_("busy", "The inventory is busy. Try again in a moment.");
   try {
-    const now = new Date();
-    const tz = timeZone_();
-    const tabs = {};
-    const records = [];
-    const log = [];
+    return checkSave_(changes, user)();
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-    const open = (tab) => {
-      if (tabs[tab]) return tabs[tab];
-      if (ALL_TABS.indexOf(tab) < 0) throw fail_("error", "There is no tab called “" + tab + "”.");
-      const grid = readGrid_(tab);
-      const keyIndex = 0;
-      const byKey = {};
-      let lastKeyRow = 0;
-      grid.rows.forEach((row, i) => {
-        const key = String(row[keyIndex]).trim().toLowerCase();
-        if (!key) return;
-        byKey[key] = i;
-        lastKeyRow = i + 1;
-      });
-      tabs[tab] = { tab: tab, sheet: grid.sheet, headers: grid.headers, rows: grid.rows, byKey: byKey, lastKeyRow: lastKeyRow, changed: {}, added: [], deleted: [] };
-      return tabs[tab];
-    };
+/**
+ * The two halves of a save. Calling this checks every change and writes
+ * nothing; it gives back a function that does the writing. saveOrders_ uses
+ * the gap between them to be sure the order can be saved too.
+ */
+function checkSave_(changes, user) {
+  const now = new Date();
+  const tz = timeZone_();
+  const tabs = {};
+  const records = [];
+  const log = [];
 
-    // 1. Check every change and apply it to the copy in memory.
-    changes.forEach((change) => {
-      const tab = change.tab;
-      if (!canEdit_(user, tab)) throw fail_("forbidden", "A " + user.role + " cannot change " + tab + ". Contact a lead or mentor.");
-      const t = open(tab);
-      const keyColumn = t.headers[0];
-      const values = change.values || {};
-
-      if (change.action === "add") {
-        let key = normaliseKey_(tab, values[keyColumn] !== undefined ? values[keyColumn] : change.id);
-        if (!key) key = uniqueId_(t);
-        if (CODE_ID_TABS.indexOf(tab) >= 0 && !/^[0-9a-f]{8}$/.test(key)) throw fail_("error", "“" + key + "” is not an 8-character ID.");
-        if (t.byKey[key.toLowerCase()] !== undefined) throw fail_("exists", tab + " already has “" + key + "”.");
-        checkRules_(tab, null, values, user);
-        const row = t.headers.map(() => "");
-        row[0] = key;
-        assign_(t, row, values, null, tz);
-        stamp_(t, row, user, now, true);
-        t.rows.push(row);
-        const index = t.rows.length - 1;
-        t.byKey[key.toLowerCase()] = index;
-        t.added.push(index);
-        records.push({ tab: tab, index: index });
-        log.push([now, user.email || user.name, "add", tab, key, "(new)", "", summary_(t.headers, row, tz)]);
-      } else if (change.action === "update") {
-        const index = t.byKey[String(change.id || "").trim().toLowerCase()];
-        if (index === undefined || t.deleted.indexOf(index) >= 0) {
-          throw fail_("missing", tab + " has no row “" + change.id + "”. It may have been deleted. Reload the page.");
-        }
-        const row = t.rows[index];
-        checkExpected_(t, row, change.expect, tz);
-        checkRules_(tab, row, values, user);
-        const changedColumns = {};
-        assign_(t, row, values, changedColumns, tz, (column, before, after) =>
-          log.push([now, user.email || user.name, "update", tab, row[0], column, text_(before, tz), text_(after, tz)]),
-        );
-        if (Object.keys(changedColumns).length) stamp_(t, row, user, now, false, changedColumns);
-        t.changed[index] = Object.assign(t.changed[index] || {}, changedColumns);
-        records.push({ tab: tab, index: index });
-      } else if (change.action === "delete") {
-        if (DELETABLE.indexOf(tab) < 0) throw fail_("forbidden", "Rows on " + tab + " are archived, not deleted.");
-        const stillUsed = stillUsed_(open, tab, change.id);
-        if (stillUsed) throw fail_("in-use", stillUsed);
-        const index = t.byKey[String(change.id || "").trim().toLowerCase()];
-        if (index !== undefined && t.deleted.indexOf(index) < 0) {
-          checkExpected_(t, t.rows[index], change.expect, tz);
-          t.deleted.push(index);
-          log.push([now, user.email || user.name, "delete", tab, t.rows[index][0], "(deleted)", summary_(t.headers, t.rows[index], tz), ""]);
-        }
-        records.push({ tab: tab, deleted: change.id });
-      } else {
-        throw fail_("error", "Unknown change “" + change.action + "”.");
-      }
+  const open = (tab) => {
+    if (tabs[tab]) return tabs[tab];
+    if (ALL_TABS.indexOf(tab) < 0) throw fail_("error", "There is no tab called “" + tab + "”.");
+    const grid = readGrid_(tab);
+    const keyIndex = 0;
+    const byKey = {};
+    let lastKeyRow = 0;
+    grid.rows.forEach((row, i) => {
+      const key = String(row[keyIndex]).trim().toLowerCase();
+      if (!key) return;
+      byKey[key] = i;
+      lastKeyRow = i + 1;
     });
+    tabs[tab] = { tab: tab, sheet: grid.sheet, headers: grid.headers, rows: grid.rows, byKey: byKey, lastKeyRow: lastKeyRow, changed: {}, added: [], deleted: [] };
+    return tabs[tab];
+  };
 
-    // 2. Write: changed cells, then new rows, then deletions (bottom up).
+  // 1. Check every change and apply it to the copy in memory.
+  changes.forEach((change) => {
+    const tab = change.tab;
+    if (!canEdit_(user, tab)) throw fail_("forbidden", "A " + user.role + " cannot change " + tab + ". Contact a lead or mentor.");
+    const t = open(tab);
+    const keyColumn = t.headers[0];
+    const values = change.values || {};
+
+    if (change.action === "add") {
+      let key = normaliseKey_(tab, values[keyColumn] !== undefined ? values[keyColumn] : change.id);
+      if (!key) key = uniqueId_(t);
+      if (CODE_ID_TABS.indexOf(tab) >= 0 && !/^[0-9a-f]{8}$/.test(key)) throw fail_("error", "“" + key + "” is not an 8-character ID.");
+      if (t.byKey[key.toLowerCase()] !== undefined) throw fail_("exists", tab + " already has “" + key + "”.");
+      checkRules_(tab, null, values, user);
+      const row = t.headers.map(() => "");
+      row[0] = key;
+      assign_(t, row, values, null, tz);
+      stamp_(t, row, user, now, true);
+      t.rows.push(row);
+      const index = t.rows.length - 1;
+      t.byKey[key.toLowerCase()] = index;
+      t.added.push(index);
+      records.push({ tab: tab, index: index });
+      log.push([now, user.email || user.name, "add", tab, key, "(new)", "", summary_(t.headers, row, tz)]);
+    } else if (change.action === "update") {
+      const index = t.byKey[String(change.id || "").trim().toLowerCase()];
+      if (index === undefined || t.deleted.indexOf(index) >= 0) {
+        throw fail_("missing", tab + " has no row “" + change.id + "”. It may have been deleted. Reload the page.");
+      }
+      const row = t.rows[index];
+      checkExpected_(t, row, change.expect, tz);
+      checkRules_(tab, row, values, user);
+      const changedColumns = {};
+      assign_(t, row, values, changedColumns, tz, (column, before, after) =>
+        log.push([now, user.email || user.name, "update", tab, row[0], column, text_(before, tz), text_(after, tz)]),
+      );
+      if (Object.keys(changedColumns).length) stamp_(t, row, user, now, false, changedColumns);
+      t.changed[index] = Object.assign(t.changed[index] || {}, changedColumns);
+      records.push({ tab: tab, index: index });
+    } else if (change.action === "delete") {
+      if (DELETABLE.indexOf(tab) < 0) throw fail_("forbidden", "Rows on " + tab + " are archived, not deleted.");
+      const stillUsed = stillUsed_(open, tab, change.id);
+      if (stillUsed) throw fail_("in-use", stillUsed);
+      const index = t.byKey[String(change.id || "").trim().toLowerCase()];
+      if (index !== undefined && t.deleted.indexOf(index) < 0) {
+        checkExpected_(t, t.rows[index], change.expect, tz);
+        t.deleted.push(index);
+        log.push([now, user.email || user.name, "delete", tab, t.rows[index][0], "(deleted)", summary_(t.headers, t.rows[index], tz), ""]);
+      }
+      records.push({ tab: tab, deleted: change.id });
+    } else {
+      throw fail_("error", "Unknown change “" + change.action + "”.");
+    }
+  });
+
+  // 2. Write: changed cells, then new rows, then deletions (bottom up).
+  return () => {
     Object.keys(tabs).forEach((name) => writeTab_(tabs[name]));
     writeLog_(log);
     SpreadsheetApp.flush();
@@ -491,9 +505,7 @@ function save_(request, user) {
         return { tab: r.tab, record: toRecord_(t.headers, t.rows[r.index], tz) };
       }),
     };
-  } finally {
-    lock.releaseLock();
-  }
+  };
 }
 
 /** Stop if a row isn't how the person saw it when they pressed the button. */
@@ -762,9 +774,14 @@ function isOrderColumn_(header) {
  * expect is the order as the person saw it. People sort the sheet and add
  * rows by hand, so if row 57 is something else now, the app looks for where
  * that order went. Everything is checked before anything is written.
+ *
+ * request.inventory is a list of changes for save_, for when parts move at the
+ * same time: into Receiving when an order is received, and out when it's homed.
  */
 function saveOrders_(request, user) {
   const changes = request.changes;
+  const inventory = request.inventory || [];
+  if (!Array.isArray(inventory) || inventory.length > 500) throw fail_("error", "Too many changes at once.");
   if (!Array.isArray(changes) || !changes.length) throw fail_("error", "No changes to save.");
   if (changes.length > 200) throw fail_("error", "Too many orders at once.");
   if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role cannot change orders.");
@@ -808,10 +825,13 @@ function saveOrders_(request, user) {
       if (change.action !== "update") throw fail_("error", "Unknown change “" + change.action + "”.");
       const cells = orderCells_(t, change.values, user, row);
       const statusAt = t.headers.indexOf("Status");
+      if (cells[statusAt]) cells[statusAt] = sheetStatus_(t, index + 2, cells[statusAt]);
       if (cells[statusAt] !== undefined && t.headers.indexOf("Status Date") >= 0) cells[t.headers.indexOf("Status Date")] = today;
       Object.keys(cells).forEach((i) => log.push([now, who, "update", "Orders", name, t.headers[i], text_(row[i], t.tz), text_(cells[i], t.tz)]));
       return { kind: "update", row: index + 2, cells: cells };
     });
+
+    const writeInventory = inventory.length ? checkSave_(inventory, user) : null;
 
     // 2. Write: cells first, then rows to remove, from the bottom up.
     const modelRow = lastOrderRow_(t);
@@ -827,7 +847,8 @@ function saveOrders_(request, user) {
     work.filter((w) => w.kind === "delete").map((w) => w.row).sort((a, b) => b - a).forEach((row) => t.sheet.deleteRow(row));
     writeLog_(log);
     SpreadsheetApp.flush();
-    return orders_({}, user);
+    const records = writeInventory ? writeInventory().records : [];
+    return Object.assign(orders_({}, user), { records: records });
   } finally {
     lock.releaseLock();
   }
@@ -836,6 +857,24 @@ function saveOrders_(request, user) {
 /** Not bought yet. The team mostly leaves Status blank until it's ordered. */
 function isWaiting_(status) {
   return ["", "requested", "out of stock"].indexOf(String(status).trim().toLowerCase()) >= 0;
+}
+
+/** Arrived at the school, but not put away yet. */
+function isReceived_(status) {
+  return String(status).trim().toLowerCase() === "received";
+}
+
+/**
+ * A status the way the order sheet's own dropdown spells it ("received " with
+ * a space, say). Stops if the dropdown would turn it away.
+ */
+function sheetStatus_(t, rowNumber, status) {
+  const rule = t.sheet.getRange(rowNumber, t.headers.indexOf("Status") + 1).getDataValidation();
+  const choices = rule ? rule.getCriteriaValues()[0] : null;
+  if (!Array.isArray(choices)) return status;
+  const match = choices.filter((choice) => String(choice).trim().toLowerCase() === status.toLowerCase())[0];
+  if (match === undefined && !rule.getAllowInvalid()) throw fail_("setup", "The order sheet has no status “" + status + "”. Add it to the Status dropdown on the order sheet.");
+  return match === undefined ? status : match;
 }
 
 /** The row number of the last order. Below it, only the formulas are filled in. */
@@ -877,7 +916,8 @@ function orderCells_(t, values, user, row) {
     if (i < 0) return; // this season's tab doesn't have that column
     const value = orderValue_(header, values[header], t.tz);
     if (text_(row ? row[i] : "", t.tz) === text_(value, t.tz)) return;
-    if (!canOrder_(user, "Order status")) {
+    const homing = header === "Status" && value === "homed" && row && isReceived_(row[i]);
+    if (!canOrder_(user, "Order status") && !homing) {
       if (!isRequest) throw fail_("forbidden", "Only a lead or mentor can change this field.");
       if (row && !isWaiting_(row[t.headers.indexOf("Status")])) throw fail_("forbidden", "This item has been ordered. Only a lead or mentor can change it.");
     }
@@ -1065,6 +1105,7 @@ function setUp() {
     } catch (error) {
       console.log("Orders are not connected. " + error.message);
     }
+    addReceiving_();
   }
   UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });
   console.log("All tabs found. Next: set TEAM_PASSCODE (or GOOGLE_CLIENT_ID) in Project Settings > Script properties, then Deploy > New deployment.");
@@ -1096,6 +1137,26 @@ function addNewTabs_() {
     sheet.setFrozenRows(1);
     console.log("Added the " + name + " tab.");
   });
+}
+
+/**
+ * Where received parts wait to be homed: a location called Receiving, named
+ * on the Settings tab. Rename the location freely; the setting has its ID.
+ */
+function addReceiving_() {
+  const name = "Receiving location ID";
+  if (setting_(name)) return;
+  // One someone already made by hand is used as it is.
+  const own = readTable_("Locations").filter((l) => String(l.Name).trim().toLowerCase() === "receiving" && l.Archived !== "Yes")[0];
+  const add = { tab: "Locations", action: "add", values: { Name: "Receiving", Kind: "Area", "Child view": "List" } };
+  const id = own ? own.LocationID : save_({ changes: [add] }, { name: "setUp", email: "", role: "Admin" }).records[0].record.LocationID;
+  const grid = readGrid_("Settings");
+  const at = grid.rows.map((row) => String(row[0]).trim()).indexOf(name);
+  const rowNumber = at < 0 ? grid.sheet.getLastRow() + 1 : at + 2;
+  if (rowNumber > grid.sheet.getMaxRows()) grid.sheet.insertRowsAfter(grid.sheet.getMaxRows(), 10);
+  // Kept as text, or a code like 1234e567 would turn into a number.
+  grid.sheet.getRange(rowNumber, 1, 1, 3).setNumberFormat("@").setValues([[name, id, "Location where received parts wait to be homed."]]);
+  console.log("Received parts go to the Receiving location.");
 }
 
 /** Columns added to NEW_TABS after the tab was made go on its right-hand end. */

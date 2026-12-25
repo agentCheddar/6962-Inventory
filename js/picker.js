@@ -311,7 +311,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
     let body;
     if (!kids.length) {
-      body = h("div", { class: "empty" }, h("strong", {}, "Empty"), "");
+      body = h("div", { class: "empty" }, h("strong", {}, "No locations inside"));
     } else if (view === "Floor plan") {
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {

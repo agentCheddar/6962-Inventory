@@ -384,6 +384,30 @@ async function send(changes, keys) {
   }
 }
 
+/**
+ * Save changes that go to the sheet along with something else (an order, say),
+ * so both happen or neither does. sendIt() does the asking; the answer's
+ * records are the rows that changed. Unlike save(), this waits for the sheet.
+ */
+export async function saveTogether(changes, sendIt) {
+  checkLocally(changes);
+  await queue; // anything still on its way goes first
+  savesStarted += 1;
+  setPending(1);
+  try {
+    const response = await sendIt();
+    applyRecords(response.records || []);
+    keepCopy(store);
+    return response;
+  } catch (error) {
+    // Someone else changed something first: get the sheet's copy.
+    if (error.code === "changed") failed = true;
+    throw error;
+  } finally {
+    setPending(-1);
+  }
+}
+
 /** After a save was turned down: show what the sheet really has. */
 async function reloadAfterFailure() {
   failed = false;
@@ -617,6 +641,12 @@ export function storeroomId() {
   const set = String(store.settings["Storeroom location ID"] || "").trim();
   if (set && index.locations.has(set)) return set;
   return allLocations().find((l) => l.Kind === "Room")?.LocationID || childrenOf("")[0]?.LocationID || "";
+}
+
+/** Where received parts wait to be homed, or "" if it isn't set up. */
+export function receivingId() {
+  const id = String(store.settings["Receiving location ID"] || "").trim();
+  return index.locations.has(id) ? id : "";
 }
 
 /** The pit cases' top locations. */

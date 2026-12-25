@@ -74,6 +74,13 @@ function withNewTabs(saved) {
   }
   saved.orders ||= structuredClone(SAMPLE.orders);
   saved.lists = { ...structuredClone(SAMPLE.lists), ...saved.lists };
+  // Added with receiving. Its location comes with it.
+  const receiving = "Receiving location ID";
+  if (saved.settings[receiving] === undefined) {
+    saved.settings[receiving] = SAMPLE.settings[receiving];
+    saved.lists["Order status"] = structuredClone(SAMPLE.lists["Order status"]);
+    saved.tables.Locations.push(structuredClone(SAMPLE.tables.Locations.find((l) => l.LocationID === SAMPLE.settings[receiving])));
+  }
   return saved;
 }
 
@@ -180,56 +187,9 @@ const ACTIONS = {
   },
 
   save(request, user) {
-    const changes = request.changes || [];
     // Work on a copy so a failed change leaves nothing half-done.
     const next = structuredClone(db);
-    const now = new Date().toISOString();
-    const records = [];
-
-    for (const change of changes) {
-      const { tab } = change;
-      const headers = next.headers[tab];
-      if (!headers) throw fail("error", `There is no tab called “${tab}”.`);
-      if (!canEdit(user, tab)) throw fail("forbidden", `A ${user.role} cannot change ${tab}. Contact a lead or mentor.`);
-      const keyColumn = headers[0];
-      const rows = next.tables[tab];
-      const values = change.values || {};
-
-      if (change.action === "add") {
-        let key = normaliseKey(tab, values[keyColumn] ?? change.id ?? "");
-        if (!key) key = uniqueId(rows, keyColumn);
-        if (CODE_ID_TABS.includes(tab) && !/^[0-9a-f]{8}$/.test(key)) throw fail("error", `“${key}” is not an 8-character ID.`);
-        if (rows.some((r) => sameKey(r[keyColumn], key))) throw fail("exists", `${tab} already has “${key}”.`);
-        checkRules(tab, null, values, user);
-        const row = Object.fromEntries(headers.map((h) => [h, ""]));
-        assign(row, values, headers, keyColumn);
-        row[keyColumn] = key;
-        stamp(row, headers, user, now, true);
-        rows.push(row);
-        records.push({ tab, record: row });
-      } else if (change.action === "update") {
-        const row = rows.find((r) => sameKey(r[keyColumn], change.id));
-        if (!row) throw fail("missing", `${tab} has no row “${change.id}”. It may have been deleted. Reload the page.`);
-        checkExpected(row, change.expect);
-        checkRules(tab, row, values, user);
-        assign(row, values, headers, keyColumn);
-        stamp(row, headers, user, now, false);
-        records.push({ tab, record: row });
-      } else if (change.action === "delete") {
-        if (!DELETABLE.includes(tab)) throw fail("forbidden", `Rows on ${tab} are archived, not deleted.`);
-        const inUse = stillUsed(next, tab, change.id);
-        if (inUse) throw fail("in-use", inUse);
-        const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
-        if (index >= 0) {
-          checkExpected(rows[index], change.expect);
-          rows.splice(index, 1);
-        }
-        records.push({ tab, deleted: change.id });
-      } else {
-        throw fail("error", `Unknown change “${change.action}”.`);
-      }
-    }
-
+    const records = saveInto(next, request.changes || [], user);
     writeDb(next);
     return structuredClone({ records });
   },
@@ -269,8 +229,10 @@ const ACTIONS = {
       }
     }
     next.orders = [...next.orders.filter((order) => !removed.has(order)), ...added];
+    // Parts that move at the same time: into Receiving, or out of it.
+    const records = saveInto(next, request.inventory || [], user);
     writeDb(next);
-    return ACTIONS.orders();
+    return structuredClone({ ...ACTIONS.orders(), records });
   },
 
   uploadPhoto(request) {
@@ -313,6 +275,57 @@ const ACTIONS = {
     return { status: data.status, text: data.text };
   },
 };
+
+/** Make a list of changes to a copy of the data. Returns the rows they touched. */
+function saveInto(next, changes, user) {
+  const now = new Date().toISOString();
+  const records = [];
+
+  for (const change of changes) {
+    const { tab } = change;
+    const headers = next.headers[tab];
+    if (!headers) throw fail("error", `There is no tab called “${tab}”.`);
+    if (!canEdit(user, tab)) throw fail("forbidden", `A ${user.role} cannot change ${tab}. Contact a lead or mentor.`);
+    const keyColumn = headers[0];
+    const rows = next.tables[tab];
+    const values = change.values || {};
+
+    if (change.action === "add") {
+      let key = normaliseKey(tab, values[keyColumn] ?? change.id ?? "");
+      if (!key) key = uniqueId(rows, keyColumn);
+      if (CODE_ID_TABS.includes(tab) && !/^[0-9a-f]{8}$/.test(key)) throw fail("error", `“${key}” is not an 8-character ID.`);
+      if (rows.some((r) => sameKey(r[keyColumn], key))) throw fail("exists", `${tab} already has “${key}”.`);
+      checkRules(tab, null, values, user);
+      const row = Object.fromEntries(headers.map((h) => [h, ""]));
+      assign(row, values, headers, keyColumn);
+      row[keyColumn] = key;
+      stamp(row, headers, user, now, true);
+      rows.push(row);
+      records.push({ tab, record: row });
+    } else if (change.action === "update") {
+      const row = rows.find((r) => sameKey(r[keyColumn], change.id));
+      if (!row) throw fail("missing", `${tab} has no row “${change.id}”. It may have been deleted. Reload the page.`);
+      checkExpected(row, change.expect);
+      checkRules(tab, row, values, user);
+      assign(row, values, headers, keyColumn);
+      stamp(row, headers, user, now, false);
+      records.push({ tab, record: row });
+    } else if (change.action === "delete") {
+      if (!DELETABLE.includes(tab)) throw fail("forbidden", `Rows on ${tab} are archived, not deleted.`);
+      const inUse = stillUsed(next, tab, change.id);
+      if (inUse) throw fail("in-use", inUse);
+      const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
+      if (index >= 0) {
+        checkExpected(rows[index], change.expect);
+        rows.splice(index, 1);
+      }
+      records.push({ tab, deleted: change.id });
+    } else {
+      throw fail("error", `Unknown change “${change.action}”.`);
+    }
+  }
+  return records;
+}
 
 /* ---- Orders: keep in step with Code.gs ---------------------------------- */
 
@@ -362,6 +375,11 @@ function orderValues(values = {}, order, buys) {
       throw fail("error", "The link must start with https://");
     }
     if (String(order[header] ?? "") === String(value)) continue;
+    const homing = header === "Status" && value === "homed" && String(order.Status || "").trim().toLowerCase() === "received";
+    if (homing) {
+      out[header] = value;
+      continue;
+    }
     if (!buys && !isRequest) throw fail("forbidden", "Only a lead or mentor can change this field.");
     if (!buys && !isWaiting(order.Status)) throw fail("forbidden", "This item has been ordered. Only a lead or mentor can change it.");
     out[header] = value;

@@ -19,6 +19,7 @@ import fabPage from "./pages/fab.js";
 import packPage, { eventPage, pitKitPage } from "./pages/pack.js";
 import bomPage, { subsystemPage } from "./pages/bom.js";
 import ordersPage from "./pages/orders.js";
+import { loadOrders } from "./orders.js";
 import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import settingsPage from "./pages/settings.js";
@@ -438,6 +439,7 @@ function showApp() {
                 onclick: async () => {
                   await call("reset");
                   await loadAll();
+                  if (can("Orders")) await loadOrders();
                   toast("Sample data reset.");
                   navigate("/");
                 },

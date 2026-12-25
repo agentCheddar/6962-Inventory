@@ -6,17 +6,24 @@
  *   loadOrders()      reads the order sheet
  *   openOrderForm()   asks for a part; one from the inventory fills itself in
  *   openOrder()       shows one order, to look at or change
- *   openMark()        marks several ordered, shipped or delivered at once
+ *   openMark()        marks several ordered or received at once
+ *   openHome()        puts a received order away, which finishes it
+ *
+ * An order goes: requested → ordered (or shipped) → received → homed. Marking
+ * it received adds the parts to the Receiving location; homing moves them from
+ * there to where they're kept.
  *
  * The page itself is js/pages/orders.js.
  */
 import { h, icon, confirmDialog, field, formatDate, formatMoney, openModal, plural, select, suggestInput, toast } from "./ui.js";
-import { ORDERS_COPY_KEY, call } from "./api.js";
+import { ORDERS_COPY_KEY, call, newId } from "./api.js";
 import { CONFIG } from "./config.js";
 import { partFinder, partPhoto, safeLink } from "./components.js";
-import { allParts, can, getPart, list, store, typeFields } from "./store.js";
+import { stockChange } from "./bom.js";
+import { locationChooser } from "./picker.js";
+import { allParts, can, getLocation, getPart, list, locationTitle, receivingId, saveTogether, stockAt, stockFor, store, trackBy, typeFields } from "./store.js";
 import { linkKey, lookupVendor, vendorFromHost } from "./vendors.js";
-import { currentHash, refresh } from "./router.js";
+import { currentHash, navigate, refresh } from "./router.js";
 
 /** The two columns with long names. */
 export const LINK = "link (URL to specific item required)";
@@ -66,10 +73,11 @@ export async function loadOrders() {
   return JSON.stringify(data.orders) !== before;
 }
 
-async function saveOrders(changes) {
+/** inventory: changes to stock that belong with it, saved at the same time. */
+async function saveOrders(changes, inventory = []) {
   saves += 1;
   try {
-    use(await call("saveOrders", { changes }));
+    use(inventory.length ? await saveTogether(inventory, () => call("saveOrders", { changes, inventory })) : await call("saveOrders", { changes }));
   } catch (error) {
     // Someone else got there first: show what the sheet says now.
     if (error.code === "changed") loadOrders().then(refreshOrdersPage, () => {});
@@ -84,12 +92,24 @@ function refreshOrdersPage() {
 
 const statusOf = (order) => String(order.Status || "").trim().toLowerCase();
 
-/** Where an order is up to: "wait" (not bought yet), "coming" or "here". */
+/**
+ * Where an order is up to: "wait" (not bought yet), "coming", "received" (at
+ * the school, not put away yet) or "past". Older orders say "delivered": they
+ * came before homing did, so they're finished.
+ */
 export function orderStage(order) {
   const status = statusOf(order);
-  if (["delivered", "received"].includes(status)) return "here";
+  if (status === "received") return "received";
+  if (["homed", "delivered"].includes(status)) return "past";
   if (["ordered", "shipped"].includes(status)) return "coming";
   return "wait";
+}
+
+/** The status in words. A blank one is a request; "delivered" is the old word for received. */
+export function statusText(order) {
+  const status = statusOf(order) || "requested";
+  const word = status === "delivered" ? "received" : status;
+  return word[0].toUpperCase() + word.slice(1);
 }
 
 /** The inventory part an order is for: by its link to the part, or the same store page or number. */
@@ -260,7 +280,7 @@ function askFor(part, { quantity, subsystem }) {
 function alreadyAsked(part) {
   const note = h("div");
   const draw = () => {
-    const open = (orderSheet.orders || []).filter((order) => orderStage(order) !== "here" && partForOrder(order)?.PartID === part.PartID);
+    const open = (orderSheet.orders || []).filter((order) => ["wait", "coming"].includes(orderStage(order)) && partForOrder(order)?.PartID === part.PartID);
     note.replaceChildren(
       open.length
         ? h(
@@ -448,6 +468,7 @@ export function openOrder(order) {
     { class: "button-row" },
     storePage ? h("a", { class: "button button-ghost button-small", href: storePage, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Store page") : null,
     part ? h("a", { class: "button button-ghost button-small", href: `#/part/${part.PartID}`, onclick: () => modal.close() }, icon("box"), "View part") : null,
+    stage === "received" ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => (modal.close(), openHome(order)) }, icon("home"), "Home part") : null,
     stage === "wait" && (buys || (editable && mine)) ? h("button", { type: "button", class: "button button-quiet button-small button-delete", onclick: () => removeOrder(order, modal) }, icon("trash"), "Remove") : null,
   );
   const asked = [order["Request Person"] ? `Requested by ${order["Request Person"]}` : "", formatDate(order["Request Date"])].filter(Boolean).join(", ");
@@ -471,7 +492,7 @@ export function openOrder(order) {
             run: (m) =>
               saveFrom(m, async () => {
                 const values = { ...form.read(), ...(status ? status.read() : {}) };
-                if (Object.keys(values).length) await saveOrders([{ action: "update", row: order.row, expect: order, values }]);
+                if (Object.keys(values).length) await saveOrders([{ action: "update", row: order.row, expect: order, values }], movesFor(order, values));
               }),
           },
         ]
@@ -484,7 +505,7 @@ function orderDetails(order) {
   return h(
     "dl",
     { class: "specs" },
-    row("Status", order.Status || "requested"),
+    row("Status", statusText(order)),
     row("Quantity", order.qty),
     row("Packs", Number(order["qty/box"]) > 1 ? `${order["box order"]} of ${order["qty/box"]}` : ""),
     row("Price", formatMoney(order["purchase unit price"])),
@@ -506,8 +527,9 @@ function orderDetails(order) {
 /** The boxes for whoever does the buying. */
 function statusForm(order) {
   // The sheet's blank status means the same as "requested".
-  const known = choices("Order status", "Status");
   const now = String(order.Status || "").trim();
+  // "homed" isn't here, because homing also asks where the parts went.
+  const known = choices("Order status", "Status").filter((s) => s === now || !["homed", "delivered"].includes(s));
   const boxes = {
     Status: select([{ value: "", label: now ? "—" : "requested" }, ...known.filter((s) => now || s !== "requested").map((s) => ({ value: s, label: s }))], now),
     "Order Number": h("input", { type: "text", autocomplete: "off", value: String(order["Order Number"] ?? "") }),
@@ -537,7 +559,7 @@ async function removeOrder(order, modal) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * Mark a group of orders from one store. to is "ordered" or "delivered".
+ * Mark a group of orders from one store. to is "ordered" or "received".
  * Everything starts ticked; untick what wasn't in this order.
  */
 export function openMark(orders, to) {
@@ -550,17 +572,22 @@ export function openMark(orders, to) {
   const orderNumber = h("input", { type: "text", autocomplete: "off" });
   const arrives = h("input", { type: "date" });
   openModal({
-    title: ordering ? "Mark as ordered" : "Mark as delivered",
+    title: `Mark as ${to}`,
     content: h(
       "div",
       { class: "stack" },
       h("div", { class: "check-lines" }, ticks.map((t) => t.row)),
       ordering ? h("div", { class: "form-grid" }, field("Order number", orderNumber), field("Expected delivery", arrives)) : null,
+      ordering
+        ? null
+        : receivingId()
+          ? h("p", { class: "small muted", style: { margin: 0 } }, `Parts are added to ${locationTitle(getLocation(receivingId()))}.`)
+          : h("div", { class: "notice" }, icon("info"), h("span", {}, "No receiving location is set. See “Orders” in docs/setup.md.")),
     ),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: ordering ? "Mark as ordered" : "Mark as delivered",
+        label: `Mark as ${to}`,
         primary: true,
         run: (m) =>
           saveFrom(m, async () => {
@@ -569,10 +596,189 @@ export function openMark(orders, to) {
             const values = { Status: to };
             if (ordering && orderNumber.value.trim()) values["Order Number"] = orderNumber.value.trim();
             if (ordering && arrives.value) values["Expected Delivery"] = arrives.value;
-            await saveOrders(picked.map((order) => ({ action: "update", row: order.row, expect: order, values })));
+            await saveOrders(picked.map((order) => ({ action: "update", row: order.row, expect: order, values })), ordering ? [] : receiveChanges(picked));
             toast(`Marked ${plural(picked.length, "order")} as ${to}.`);
           }),
       },
     ],
   });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Receiving and homing                                                      */
+/* ------------------------------------------------------------------------ */
+
+const orderCount = (order) => Math.round(Number(order.qty) || 0);
+const receivedOf = (part) => stockAt(receivingId()).find((s) => s.PartID === part.PartID);
+
+/** Put orders' parts in Receiving. Items the inventory doesn't have are left out. */
+function receiveChanges(orders) {
+  const place = receivingId();
+  if (!place) return [];
+  // Two orders of the same part are one change to its stock.
+  const totals = new Map();
+  for (const order of orders) {
+    const part = partForOrder(order);
+    if (part) totals.set(part, (totals.get(part) || 0) + orderCount(order));
+  }
+  return [...totals].flatMap(([part, count]) => {
+    if (trackBy(part) !== "Level") return stockChange(part.PartID, place, count);
+    return receivedOf(part) ? [] : [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: place, Level: "Plenty" } }];
+  });
+}
+
+/** Take an order's parts out of Receiving, as many as are still there. */
+function leaveReceiving(order, part) {
+  const row = receivingId() && receivedOf(part);
+  if (!row) return [];
+  if (trackBy(part) !== "Level") return stockChange(part.PartID, receivingId(), -Math.min(orderCount(order), Number(row.Quantity) || 0));
+  const another = (orderSheet.orders || []).some((o) => o.row !== order.row && orderStage(o) === "received" && partForOrder(o)?.PartID === part.PartID);
+  return another ? [] : [{ tab: "Stock", action: "delete", id: row.StockID }];
+}
+
+/** The stock to move when someone changes an order's status in its dialog. */
+function movesFor(order, values) {
+  if (values.Status === undefined) return [];
+  const from = orderStage(order);
+  const to = orderStage(values);
+  if (to === "received" && ["wait", "coming"].includes(from)) return receiveChanges([{ ...order, ...values }]);
+  const part = partForOrder(order);
+  return from === "received" && ["wait", "coming"].includes(to) && part ? leaveReceiving(order, part) : [];
+}
+
+/**
+ * Mark an order as homed, along with the changes to stock that go with it.
+ * The add-a-part form uses this too, for something new to the inventory.
+ */
+export function saveHomed(order, inventory) {
+  return saveOrders([{ action: "update", row: order.row, expect: order, values: { Status: "homed" } }], inventory);
+}
+
+/** An order by its row, if it's still the one with that name. */
+export function findOrder(row, item) {
+  useSavedOrders();
+  return (orderSheet.orders || []).find((order) => String(order.row) === String(row) && order.Item === item) || null;
+}
+
+/** Ask where a received order was put, then move it there. */
+export function openHome(order, part = partForOrder(order)) {
+  if (!part) return homeUnknown(order);
+  const receiving = receivingId();
+  const isLevel = trackBy(part) === "Level";
+  const count = orderCount(order);
+  // Start on where the part is already kept.
+  const usual = [part["Home location"], ...stockFor(part.PartID).map((s) => s.LocationID)].find((id) => id && id !== receiving && getLocation(id)) || "";
+  const place = locationChooser({ title: "Select location", value: usual });
+
+  // Someone may have moved them already, or typed "received" on the order
+  // sheet itself, which adds nothing to stock.
+  const here = isLevel ? count : Math.min(count, Number((receiving && receivedOf(part)?.Quantity) || 0));
+  const missing = count - here;
+  const addMissing = h("input", { type: "checkbox", checked: true });
+
+  openModal({
+    title: "Home part",
+    content: h(
+      "div",
+      { class: "stack" },
+      h(
+        "div",
+        { class: "picked-location", style: { "flex-wrap": "nowrap" } },
+        partPhoto(part, "thumb"),
+        h("div", { class: "grow" }, h("strong", {}, part.Name), h("div", { class: "small muted" }, `Quantity: ${count}`)),
+      ),
+      h("div", { class: "field" }, h("span", { class: "label" }, "Location"), place.el),
+      missing
+        ? h(
+            "div",
+            { class: "stack" },
+            h("p", { class: "small muted", style: { margin: 0 } }, `${here} of ${count} are listed in the receiving location.`),
+            h("label", { class: "check-line" }, addMissing, h("span", {}, `Add the other ${missing} to stock. Clear this if they were already added.`)),
+          )
+        : null,
+    ),
+    actions: [
+      { label: "Cancel", run: (m) => m.close() },
+      {
+        label: "Mark as homed",
+        primary: true,
+        run: (m) =>
+          saveFrom(m, async () => {
+            const adding = here + (missing && addMissing.checked ? missing : 0);
+            const to = place.value;
+            if (adding && !to) throw new Error("Select a location.");
+            if (adding && to === receiving) throw new Error("Select a location other than the receiving location.");
+            await saveHomed(order, adding ? homeChanges(order, part, to, adding) : []);
+            toast(adding ? `Moved to ${locationTitle(getLocation(to))}.` : "Order marked as homed.");
+          }),
+      },
+    ],
+  });
+}
+
+function homeChanges(order, part, to, count) {
+  const changes = leaveReceiving(order, part);
+  if (trackBy(part) === "Level") {
+    const row = stockAt(to).find((s) => s.PartID === part.PartID);
+    if (!row) changes.push({ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: to, Level: "Plenty" } });
+    else if (row.Level !== "Plenty") changes.push({ tab: "Stock", action: "update", id: row.StockID, values: { Level: "Plenty" } });
+  } else {
+    changes.push(...stockChange(part.PartID, to, count));
+  }
+  if (!getLocation(part["Home location"]) && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": to } });
+  return changes;
+}
+
+/** Homing something the inventory doesn't have yet. Not everything belongs in it. */
+function homeUnknown(order) {
+  const finder = partFinder(
+    (part) => {
+      modal.close();
+      openHome(order, part);
+    },
+    { placeholder: "Name, part number or ID" },
+  );
+  const modal = openModal({
+    title: "Home part",
+    content: h(
+      "div",
+      { class: "stack" },
+      h("div", {}, h("strong", {}, order.Item), h("div", { class: "small muted" }, `Quantity: ${orderCount(order)}`)),
+      h("p", { style: { margin: 0 } }, "This item is not linked to a part in the inventory. Select the part, or add it."),
+      finder,
+      h(
+        "button",
+        {
+          type: "button",
+          class: "button button-primary button-small",
+          style: { "justify-self": "start" },
+          onclick: () => (modal.close(), navigate(`/add?${new URLSearchParams({ order: order.row, item: order.Item })}`)),
+        },
+        icon("plus"),
+        "Add to inventory",
+      ),
+    ),
+    actions: [
+      { label: "Cancel", run: (m) => m.close() },
+      {
+        label: "Mark as homed only",
+        run: (m) =>
+          saveFrom(m, async () => {
+            await saveHomed(order, []);
+            toast("Order marked as homed.");
+          }),
+      },
+    ],
+  });
+}
+
+/** What the add-a-part form can start with, from an order. */
+export function partFromOrder(order) {
+  return {
+    Name: order.Item,
+    Link: safeLink(order[LINK]) || "",
+    Vendor: order.vendor || "",
+    "Vendor part number": String(order["part number"] || "").length > 3 ? String(order["part number"]) : "",
+    "Unit price": order["purchase unit price"] ?? "",
+  };
 }

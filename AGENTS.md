@@ -12,7 +12,7 @@ to code, so keep changes small, plain and explained.
   reads QR labels on iPhones, occt-import-js reads STEP files). See `js/vendor/README.md`.
 - One page per file in `js/pages/`. Shared pieces go in `js/components.js`.
 - Text in the app is formal and simple: "Quantity", "Select location", "Mark as
-  delivered". No conversational phrases ("Where does it go?", "It's here").
+  received". No conversational phrases ("Where does it go?", "It's here").
 - Write comments for someone who has never seen the file: what it does and
   why, in plain words.
 
@@ -40,6 +40,11 @@ to code, so keep changes small, plain and explained.
   People use it directly too, so never move its columns or type over its
   formulas. It has no ID column: the app finds a row again by what's in it
   (`findOrder_` in `Code.gs`). Its email column never leaves the server.
+- An order's Status goes requested, ordered (or shipped), received, homed.
+  "received" adds the parts to the location in the "Receiving location ID"
+  setting, and "homed" moves them out of it. The order and the stock are saved
+  together (`saveTogether` in `js/store.js`, `request.inventory` in
+  `saveOrders_`). Older orders say "delivered", which counts as finished.
 - Part types, dropdown choices and settings are rows on the sheet. Prefer
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only

@@ -27,6 +27,7 @@ import { zoomedPhoto } from "../photo-zoom.js";
 import { locationChooser } from "../picker.js";
 import { newId } from "../api.js";
 import { navigate } from "../router.js";
+import { findOrder, partFromOrder, saveHomed } from "../orders.js";
 
 /** Columns on the "More details" part of the form. */
 const DETAIL_FIELDS = [
@@ -59,7 +60,10 @@ export default function partFormPage(main, { params: [id], query }) {
   // A part someone started adding, then left to look something up, is kept
   // as a draft in this browser and comes back when they open Add a part
   // again. A link in the address (from a scan or "Add another") starts fresh.
-  const draft = isNew && !query.get("link") ? readDraft() : null;
+  // A received order that's new to the inventory fills in what it can. Saving
+  // the part then marks that order as homed.
+  const order = isNew && query.get("order") ? findOrder(query.get("order"), query.get("item")) : null;
+  const draft = isNew && !query.get("link") && !order ? readDraft() : null;
   let finished = false; // saved or cancelled: don't keep a draft
 
   const values = existing ? { ...existing } : draft ? { ...draft.values } : { Type: query.get("type") || "", "Track by": "" };
@@ -67,8 +71,9 @@ export default function partFormPage(main, { params: [id], query }) {
   // follows the type's name template as the specs change. An existing part
   // whose name is still exactly what the template makes counts as untouched,
   // so changing its specs renames it too.
+  if (order) Object.assign(values, partFromOrder(order));
   let nameTouched = existing ? existing.Name !== fillTemplate(getType(existing.Type)?.["Name template"], existing) : Boolean(draft?.nameTouched);
-  let vendorName = "";
+  let vendorName = order ? order.Item : "";
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
 
@@ -82,7 +87,7 @@ export default function partFormPage(main, { params: [id], query }) {
     autocapitalize: "off",
     spellcheck: "false",
     placeholder: "Link or part number",
-    value: query.get("link") || existing?.Link || existing?.["Vendor part number"] || draft?.link || "",
+    value: query.get("link") || order && (values.Link || values["Vendor part number"]) || existing?.Link || existing?.["Vendor part number"] || draft?.link || "",
     "aria-label": "Store link or part number",
   });
   const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Load details");
@@ -360,8 +365,9 @@ export default function partFormPage(main, { params: [id], query }) {
       amount = { mode, value: "Plenty" };
       amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), levelPicker("Plenty", (v) => (amount.value = v))));
     } else {
-      amount = { mode, value: 1 };
-      const control = stepper(1, (v) => (amount.value = v), { label: "Quantity" });
+      const start = Math.round(Number(order?.qty) || 1);
+      amount = { mode, value: start };
+      const control = stepper(start, (v) => (amount.value = v), { label: "Quantity" });
       amount.read = () => Number(control.querySelector("input").value) || 0;
       amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), control));
     }
@@ -468,7 +474,7 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- Draft ----------------------------------------------------------- */
 
   function keepDraft() {
-    if (!isNew || finished) return;
+    if (!isNew || finished || order) return;
     values.Name = nameInput.value;
     const started = Object.entries(values).some(([k, v]) => k !== "Track by" && v !== "" && v != null) || linkInput.value || photo.value || place.value;
     if (!started) return localStorage.removeItem(DRAFT_KEY);
@@ -529,7 +535,8 @@ export default function partFormPage(main, { params: [id], query }) {
           const stock = amount.mode === "Level" ? { Level: amount.value } : { Quantity: amount.read ? amount.read() : amount.value };
           changes.push({ tab: "Stock", action: "add", values: { StockID: newId(), PartID: partId, LocationID: place.value, ...stock } });
         }
-        await save(changes);
+        if (order && changes.length > 1) await saveHomed(order, changes);
+        else await save(changes);
         forgetDraft();
         toast(`Added ${values.Name}.`, { action: { label: "Add another", run: () => navigate("/add") } });
         navigate(`/part/${partId}`);
