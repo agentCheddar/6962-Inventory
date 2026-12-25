@@ -60,7 +60,7 @@ export default function locationsPage(main, { params: [id], query }) {
   function drawPanel(locationId) {
     const loc = getLocation(locationId);
     if (!loc) {
-      panel.replaceChildren(h("div", { class: "empty" }, "Tap a place on the map."));
+      panel.replaceChildren(h("div", { class: "empty" }, "Select a location on the map."));
       return;
     }
     // Everything here, including in the bins and shelves inside it.
@@ -84,7 +84,7 @@ export default function locationsPage(main, { params: [id], query }) {
         h(
           "div",
           { class: "button-row", style: { "margin-top": "14px" } },
-          can("Parts") ? h("a", { class: "button button-primary button-small", href: `#/add?location=${loc.LocationID}` }, icon("plus"), "Add a part here") : null,
+          can("Parts") ? h("a", { class: "button button-primary button-small", href: `#/add?location=${loc.LocationID}` }, icon("plus"), "Add part") : null,
           can("Locations") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editLocation(loc) }, icon("edit"), "Edit") : null,
           can("Locations") && loc.Parent ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => moveLocation(loc) }, icon("move"), "Move") : null,
         ),
@@ -130,10 +130,10 @@ export default function locationsPage(main, { params: [id], query }) {
  * its ID, and so its QR label, stay the same.
  */
 async function moveLocation(loc) {
-  const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move it here" });
+  const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move here" });
   if (!to || to === loc.Parent) return;
   if (to === loc.LocationID || isInside(to, loc.LocationID)) {
-    toast("It can't go inside itself.", { error: true });
+    toast("A location cannot be moved inside itself.", { error: true });
     return;
   }
   const target = getLocation(to);
@@ -188,12 +188,12 @@ function editLocation(loc) {
       "div",
       { class: "form-grid" },
       field("Name", inputs.Name, { required: true }),
-      field("Label", inputs.Label, { hint: "Printed on it, like SB-30" }),
+      field("Label", inputs.Label, { hint: "Printed label. Example: SB-30" }),
       field("Nickname", inputs.Nickname),
       field("Notes", inputs.Notes, { wide: true }),
-      h("details", { class: "field-wide" }, h("summary", { class: "small" }, "More"), h("div", { class: "form-grid", style: { "margin-top": "12px" } },
+      h("details", { class: "field-wide" }, h("summary", { class: "small" }, "More details"), h("div", { class: "form-grid", style: { "margin-top": "12px" } },
       field("Kind", inputs.Kind),
-      field("How the map draws it", inputs["Child view"], { hint: "Blank picks for you" }),
+      field("Map view", inputs["Child view"], { hint: "Leave blank for automatic" }),
       isPlan ? field("Room width (squares)", inputs["Layout W"]) : null,
       isPlan ? field("Room length (squares)", inputs["Layout H"]) : null,
       h(
@@ -204,17 +204,17 @@ function editLocation(loc) {
           style: { "justify-self": "start" },
           onclick: async () => {
             if (stockWithin(loc.LocationID).length) {
-              toast("Move the parts out first.", { error: true });
+              toast("Move the parts to another location first.", { error: true });
               return;
             }
-            if (!(await confirmDialog("Hide this place?", "It won't show on the map. A mentor can bring it back on the sheet.", "Hide it"))) return;
+            if (!(await confirmDialog("Hide this location?", "It will not appear on the map. A mentor can restore it on the sheet.", "Hide"))) return;
             await save([{ tab: "Locations", action: "update", id: loc.LocationID, values: { Archived: "Yes" } }]);
             modal.close();
             location.hash = `#/locations/${loc.Parent || ""}`;
           },
         },
         icon("archive"),
-        "Hide it",
+        "Hide location",
       ),
       h(
         "button",
@@ -227,17 +227,17 @@ function editLocation(loc) {
             // would leave them pointing at nothing. The server checks too.
             const inside = childrenOf(loc.LocationID).length;
             if (inside) {
-              toast(`Empty it first. It has ${plural(inside, "place")} inside.`, { error: true });
+              toast(`This location contains ${plural(inside, "other location")}. Move them first.`, { error: true });
               return;
             }
             if (stockWithin(loc.LocationID).length) {
-              toast("Move the parts out first.", { error: true });
+              toast("Move the parts to another location first.", { error: true });
               return;
             }
             const ok = await confirmDialog(
               `Delete ${locationTitle(loc)}?`,
-              "This can't be undone.",
-              "Delete for good",
+              "This cannot be undone.",
+              "Delete",
               { danger: true },
             );
             if (!ok) return;
@@ -252,7 +252,7 @@ function editLocation(loc) {
           },
         },
         icon("trash"),
-        "Delete it",
+        "Delete location",
       ))),
     ),
     actions: [
@@ -266,7 +266,7 @@ function editLocation(loc) {
           try {
             await save([{ tab: "Locations", action: "update", id: loc.LocationID, values }]);
             m.close();
-            toast("Saved.");
+            toast("Changes saved.");
             refresh();
           } catch (error) {
             toast(error.message, { error: true });

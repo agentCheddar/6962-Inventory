@@ -75,7 +75,7 @@ export async function call(action, payload = {}) {
     data = await localBackend.handle(request);
   } else {
     if (!CONFIG.appsScriptUrl) {
-      throw new ApiError("setup", "The app isn't connected to the sheet yet. Set appsScriptUrl in js/config.js.");
+      throw new ApiError("setup", "The app is not connected to the sheet. Set appsScriptUrl in js/config.js.");
     }
     let response;
     try {
@@ -87,17 +87,17 @@ export async function call(action, payload = {}) {
         body: JSON.stringify(request),
       });
     } catch {
-      throw new ApiError("network", "Couldn't reach the inventory server. Check the internet connection and try again.");
+      throw new ApiError("network", "The inventory server could not be reached. Check the internet connection and try again.");
     }
-    if (!response.ok) throw new ApiError("network", `The inventory server answered ${response.status}.`);
+    if (!response.ok) throw new ApiError("network", `The inventory server returned error ${response.status}.`);
     try {
       data = await response.json();
     } catch {
-      throw new ApiError("network", "The inventory server sent back something unexpected.");
+      throw new ApiError("network", "The inventory server returned an invalid response.");
     }
   }
 
-  if (!data.ok) throw new ApiError(data.code || "error", data.error || "Something went wrong.");
+  if (!data.ok) throw new ApiError(data.code || "error", data.error || "An error occurred.");
   return data;
 }
 

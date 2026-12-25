@@ -83,7 +83,7 @@ async function boot() {
           setToken("");
           return showSignIn(error);
         }
-        toast(`Showing the copy saved on this device. ${error.message}`, { error: true, timeout: 9000 });
+        toast(`Showing the last saved copy. ${error.message}`, { error: true, timeout: 9000 });
       });
     return;
   }
@@ -148,7 +148,7 @@ async function showSignIn(error = null) {
           "div",
           {},
           error.message,
-          error.code === "not-allowed" ? " Ask a mentor to add you." : "",
+          error.code === "not-allowed" ? " Contact a mentor for access." : "",
         ),
       )
     : null;
@@ -167,7 +167,7 @@ async function showSignIn(error = null) {
           "p",
           { class: "sign-in-lede" },
           SIGN_IN === "passcode"
-            ? "Type the team passcode."
+            ? "Enter the team passcode."
             : "Sign in with your school Google account.",
         ),
         message,
@@ -179,7 +179,7 @@ async function showSignIn(error = null) {
   if (SIGN_IN === "passcode") return passcodeSignIn(slot);
 
   if (!CONFIG.googleClientId) {
-    slot.replaceChildren(h("p", { class: "small" }, "Sign-in isn't set up yet: add googleClientId to js/config.js. See docs/setup.md."));
+    slot.replaceChildren(h("p", { class: "small" }, "Sign-in is not set up. Add googleClientId to js/config.js. See docs/setup.md."));
     return;
   }
   try {
@@ -272,7 +272,7 @@ function pickName(slot, passcode, people) {
   if (lede) lede.textContent = "";
   mount(
     slot,
-    h("h2", { class: "sign-in-step" }, "Who are you?"),
+    h("h2", { class: "sign-in-step" }, "Select your name"),
     ...people
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((person) =>
@@ -285,8 +285,8 @@ function pickName(slot, passcode, people) {
     h(
       "details",
       { class: "sign-in-guest", open: !people.length },
-      h("summary", {}, people.length ? "I'm not on the list" : "Type your name"),
-      h("p", { class: "small" }, "You can still find and add parts."),
+      h("summary", {}, people.length ? "Name not listed" : "Enter your name"),
+      h("p", { class: "small" }, "You can search for and add parts."),
       guestForm,
     ),
   );
@@ -299,7 +299,7 @@ function loadGoogleSignIn() {
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Couldn't load Google sign-in. Check the internet connection."));
+    script.onerror = () => reject(new Error("Google sign-in could not be loaded. Check the internet connection."));
     document.head.appendChild(script);
   });
 }
@@ -320,7 +320,7 @@ function showFatal(error) {
       h(
         "div",
         { class: "sign-in-card" },
-        h("h1", {}, "The inventory didn't load"),
+        h("h1", {}, "The inventory could not be loaded"),
         h("p", {}, error.message),
         h("button", { type: "button", class: "button button-primary", onclick: () => boot() }, "Try again"),
       ),
@@ -430,7 +430,7 @@ function showApp() {
             "div",
             { class: "shell-wide" },
             h("strong", {}, "Local prototype."),
-            h("span", {}, "Sample data, saved only in this browser. Nothing here touches the real sheet."),
+            h("span", {}, "Sample data, saved only in this browser. The real sheet is not affected."),
             h(
               "button",
               {
@@ -472,7 +472,7 @@ function showApp() {
       return route.page(mainEl, context);
     } catch (error) {
       console.error(error);
-      mount(mainEl, h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "This page hit a problem"), error.message)));
+      mount(mainEl, h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "This page could not be displayed"), error.message)));
       return null;
     }
   });

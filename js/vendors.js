@@ -74,12 +74,12 @@ export function linkKey(link) {
  */
 export async function lookupVendor(rawLink) {
   const link = cleanLink(rawLink);
-  if (!link) throw new Error("That doesn't look like a web address.");
+  if (!link) throw new Error("This is not a valid web address.");
   const url = new URL(link);
   const vendor = vendorFromHost(url.hostname);
 
   if (/(^|\.)(mcmaster\.com|amazon\.com)$/i.test(url.hostname.replace(/^www\./, ""))) {
-    throw new Error(`${vendor} doesn't let us look parts up. Type the name yourself and take a photo.`);
+    throw new Error(`${vendor} does not support lookup. Enter the name manually and add a photo.`);
   }
 
   // 1. Shopify's JSON twin.
@@ -99,14 +99,14 @@ export async function lookupVendor(rawLink) {
 
   // 2. The page itself.
   const page = await call("fetchPage", { url: link });
-  if (page.status === 404) throw new Error(`${vendor} says that page doesn't exist. Check the link.`);
+  if (page.status === 404) throw new Error(`${vendor} has no page at this link. Check the link.`);
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${vendor} isn't answering right now. Wait a minute and try again, or fill it in yourself.`);
+    throw new Error(`${vendor} is not responding. Try again in a minute, or enter the details manually.`);
   }
-  if (page.status >= 400) throw new Error(`${vendor} answered with error ${page.status}. Try again, or fill it in yourself.`);
+  if (page.status >= 400) throw new Error(`${vendor} returned error ${page.status}. Try again, or enter the details manually.`);
   const result = fromHtml(page.text, url, vendor);
   if (!result.name && !result.photo) {
-    throw new Error(`Couldn't find product details on that ${vendor} page. Fill it in yourself.`);
+    throw new Error(`No product details were found on this ${vendor} page. Enter the details manually.`);
   }
   return result;
 }
@@ -161,16 +161,16 @@ const sameNumber = (a, b) => String(a || "").replace(/\s+/g, "").toLowerCase() =
  */
 export async function lookupByNumber(vendorName, rawNumber) {
   const store = PART_NUMBER_STORES.find((s) => s.vendor === vendorName);
-  if (!store) throw new Error("Pick a store.");
+  if (!store) throw new Error("Select a store.");
   const typed = String(rawNumber || "").trim();
-  if (!typed) throw new Error("Type the store's part number.");
+  if (!typed) throw new Error("Enter the store part number.");
   const number = store.tidy ? store.tidy(typed) : typed;
 
   if (store.search === "path") {
     try {
       return await lookupVendor(`${store.origin}/${encodeURIComponent(number.toLowerCase())}/`);
     } catch (error) {
-      if (!/doesn't exist/.test(error.message)) throw error;
+      if (!/has no page at this link/.test(error.message)) throw error;
     }
     // No page of its own: many REV parts are one choice on a shared page
     // ("20DP Gears - 1/2in Hex" sells every tooth count). Search the store.
@@ -204,7 +204,7 @@ export async function lookupByNumber(vendorName, rawNumber) {
   search.searchParams.set("resources[limit]", "5");
   const page = await call("fetchPage", { url: search.toString() });
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${store.vendor} isn't answering right now. Wait a minute, or paste the link instead.`);
+    throw new Error(`${store.vendor} is not responding. Try again in a minute, or paste the link instead.`);
   }
   let found = [];
   try {
@@ -217,7 +217,7 @@ export async function lookupByNumber(vendorName, rawNumber) {
     .filter(Boolean)
     .slice(0, 3);
   if (page.status >= 400 || !handles.length) {
-    throw new Error(`Couldn't find ${number} at ${store.vendor}. Check the number, or paste the link instead.`);
+    throw new Error(`${number} was not found at ${store.vendor}. Check the number, or paste the link instead.`);
   }
 
   let first = null;
@@ -239,7 +239,7 @@ export async function lookupByNumber(vendorName, rawNumber) {
       return { ...fromShopify(product, url, store.vendor), unpickedVersions: 0 };
     }
   }
-  if (!first) throw new Error(`Couldn't read ${store.vendor}'s product page. Paste the link instead.`);
+  if (!first) throw new Error(`The ${store.vendor} product page could not be read. Paste the link instead.`);
   return { ...fromShopify(first, new URL(`${store.origin}/products/${first.handle}`), store.vendor), notExact: true };
 }
 
@@ -256,7 +256,7 @@ async function findOnSharedPage(store, number) {
   search.searchParams.set("section", "product");
   const page = await call("fetchPage", { url: search.toString() });
   if (page.status === 429 || page.status === 403) {
-    throw new Error(`${store.vendor} isn't answering right now. Wait a minute, or paste the link instead.`);
+    throw new Error(`${store.vendor} is not responding. Try again in a minute, or paste the link instead.`);
   }
   if (page.status >= 400) return null;
 

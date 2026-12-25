@@ -89,7 +89,7 @@ export default function scanPage(main) {
   const status = h("p", { class: "muted", role: "status" });
   const video = h("video", { playsinline: true, muted: true, autoplay: true });
   const scanner = h("div", { class: "scanner", hidden: true }, video, h("div", { class: "scanner-frame" }));
-  const input = h("input", { type: "text", placeholder: "Like SB-30", autocomplete: "off", autocapitalize: "off", "aria-label": "Code" });
+  const input = h("input", { type: "text", placeholder: "Example: SB-30", autocomplete: "off", autocapitalize: "off", "aria-label": "Code" });
   const typed = h(
     "form",
     {
@@ -98,7 +98,7 @@ export default function scanPage(main) {
         event.preventDefault();
         const result = resolveCode(input.value);
         if (result) go(result);
-        else toast(`Nothing has the code “${input.value.trim()}”.`, { error: true });
+        else toast(`No match for the code “${input.value.trim()}”.`, { error: true });
       },
     },
     input,
@@ -107,7 +107,7 @@ export default function scanPage(main) {
 
   main.append(
     pageBand({ title: "Scan a label" }),
-    h("div", { class: "shell page stack", style: { "max-width": "640px" } }, scanner, status, h("div", { class: "card stack" }, h("h2", {}, "Or type it"), typed)),
+    h("div", { class: "shell page stack", style: { "max-width": "640px" } }, scanner, status, h("div", { class: "card stack" }, h("h2", {}, "Enter a code"), typed)),
   );
 
   let stream = null;
@@ -118,11 +118,11 @@ export default function scanPage(main) {
     if (!window.isSecureContext) {
       // Phones only allow the camera on https:// pages, like the live site.
       // The dev server opened over Wi-Fi is plain http://.
-      status.textContent = "The camera only works on the live site.";
+      status.textContent = "The camera is only available on the live site.";
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = "The camera doesn't work here.";
+      status.textContent = "The camera is not available on this device.";
       return;
     }
     let detector;
@@ -130,21 +130,21 @@ export default function scanPage(main) {
     try {
       ({ reader: detector, barcodes } = await makeDetector());
     } catch {
-      status.textContent = "The scanner didn't load. Reload the page to try again.";
+      status.textContent = "The scanner could not be loaded. Reload the page.";
       return;
     }
     if (stopped) return;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch {
-      status.textContent = "The camera is off. Allow it in your browser to scan.";
+      status.textContent = "Camera access is blocked. Allow it in the browser settings.";
       return;
     }
     if (stopped) return stop();
     video.srcObject = stream;
     scanner.hidden = false;
     video.play().catch(() => {});
-    status.textContent = barcodes ? "Point it at a label or barcode." : "Point it at a QR label. For a barcode, type the number.";
+    status.textContent = barcodes ? "Point the camera at a label or barcode." : "Point the camera at a QR label. For a barcode, enter the number.";
     const tick = async () => {
       if (stopped) return;
       try {
@@ -156,7 +156,7 @@ export default function scanPage(main) {
             go(result);
             return;
           }
-          status.textContent = `We don't have anything with the code “${code.rawValue}”.`;
+          status.textContent = `No match for the code “${code.rawValue}”.`;
         }
       } catch {
         // The video isn't ready yet; try again on the next tick.

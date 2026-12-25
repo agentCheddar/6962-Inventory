@@ -1157,7 +1157,7 @@ summary {
   background: var(--card-sunken);
 }
 
-/* "Remove this part", under the part page's buttons. */
+/* "Hide or delete", under the part page's buttons. */
 .part-remove {
   margin-top: 10px;
   color: var(--text-soft);

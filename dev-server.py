@@ -99,7 +99,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         url = (query.get("url") or [""])[0]
         if not allowed(url):
             sites = ", ".join(VENDOR_SITES)
-            return self.send_json(400, {"error": f"The app only reads links from these stores: {sites}."})
+            return self.send_json(400, {"error": f"Links are supported only from these stores: {sites}."})
         request = urllib.request.Request(
             url,
             headers={
@@ -110,7 +110,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try:
             with urllib.request.urlopen(request, timeout=15, context=TLS) as response:
                 if not allowed(response.geturl()):
-                    return self.send_json(400, {"error": "That link redirected to a site the app doesn't read."})
+                    return self.send_json(400, {"error": "The link redirected to an unsupported site."})
                 text = response.read(MAX_BYTES).decode("utf-8", errors="replace")
                 return self.send_json(200, {"status": response.status, "text": text})
         except urllib.error.HTTPError as error:
@@ -121,9 +121,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "This computer's Python can't check website certificates yet. On a Mac, open "
                     "Applications > Python 3.x and run “Install Certificates.command”, then restart the dev server."
                 )})
-            return self.send_json(400, {"error": f"Couldn't reach that page ({error.reason})."})
+            return self.send_json(400, {"error": f"The page could not be reached ({error.reason})."})
         except Exception as error:  # noqa: BLE001 - report anything to the page
-            return self.send_json(400, {"error": f"Couldn't read that page ({error.__class__.__name__})."})
+            return self.send_json(400, {"error": f"The page could not be read ({error.__class__.__name__})."})
 
     def log_message(self, format, *args):
         if "/api/fetch" in str(args[0] if args else ""):

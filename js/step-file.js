@@ -10,11 +10,11 @@ const MAX_BYTES = 25 * 1024 * 1024; // keep in step with STEP_MAX_BYTES in Code.
 
 /** Check a chosen file really is STEP, so mistakes show before uploading. */
 async function checkStep(file) {
-  if (!/\.(step|stp)$/i.test(file.name)) throw new Error("That isn't a STEP file. Its name should end in .step or .stp.");
-  if (file.size > MAX_BYTES) throw new Error("That file is too big (25 MB at most).");
+  if (!/\.(step|stp)$/i.test(file.name)) throw new Error("This is not a STEP file. The name must end in .step or .stp.");
+  if (file.size > MAX_BYTES) throw new Error("The file is too large. The limit is 25 MB.");
   // Every STEP file starts with this line, whatever program made it.
   const start = await file.slice(0, 200).text();
-  if (!start.includes("ISO-10303-21")) throw new Error("That isn't a STEP file. Export it again as STEP.");
+  if (!start.includes("ISO-10303-21")) throw new Error("This is not a valid STEP file. Export it again as STEP.");
 }
 
 /**
@@ -35,8 +35,8 @@ export function stepField({ alreadyHave = false, onChange = null } = {}) {
   const problem = h("span", { class: "error-text", role: "alert" });
 
   const draw = () => {
-    buttonText.textContent = file || alreadyHave ? "Change it" : "Choose the STEP file";
-    note.textContent = file ? file.name : alreadyHave ? "Already uploaded" : "";
+    buttonText.textContent = file || alreadyHave ? "Change file" : "Select STEP file";
+    note.textContent = file ? file.name : alreadyHave ? "Uploaded" : "";
   };
 
   input.addEventListener("change", async () => {
@@ -60,11 +60,11 @@ export function stepField({ alreadyHave = false, onChange = null } = {}) {
   async function showPicture() {
     const mine = (picture = stepPicture(file).catch(() => ""));
     preview.hidden = false;
-    preview.replaceChildren(h("span", { class: "small muted" }, "Drawing the part…"));
+    preview.replaceChildren(h("span", { class: "small muted" }, "Loading preview…"));
     const src = await mine;
     if (mine !== picture) return; // they picked another file meanwhile
     if (src) preview.replaceChildren(h("img", { src, alt: "The part in this file" }));
-    else preview.replaceChildren(h("span", { class: "small muted" }, "No picture for this one. The file is still fine to upload."));
+    else preview.replaceChildren(h("span", { class: "small muted" }, "No preview available. The file can still be uploaded."));
   }
 
   return {
@@ -99,7 +99,7 @@ function toBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-    reader.onerror = () => reject(new Error("Couldn't read that file. Try again."));
+    reader.onerror = () => reject(new Error("The file could not be read. Try again."));
     reader.readAsDataURL(file);
   });
 }

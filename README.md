@@ -128,8 +128,8 @@ Browser (this repo, any static host)        Google
 | Add a dropdown choice (a material, a thickness, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
 | Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
 | Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
-| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add a spot" and "Edit". Drag racks with "Edit layout". |
-| Change the storeroom's shape | "Edit" on the storeroom, then "More": room width and length, in map squares. |
+| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add location" and "Edit". Drag racks with "Edit layout". |
+| Change the storeroom's shape | "Edit" on the storeroom, then "More details": room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
 | Draw shelves side by side as columns, with their boxes stacked in each (like Stereolith's shoeboxes) | Set its **Child view** to `Columns`. |
@@ -142,7 +142,7 @@ Browser (this repo, any static host)        Google
 | Start a new season's orders | On the **Settings** tab, change **Order tab** to the new tab's name (and **Order sheet ID** if it's a new sheet). |
 | Add a store, priority or status to orders | Add it to the dropdown on the order sheet, and to the matching "Order …" column on the **Lists** tab, spelled the same. |
 | Let another kind of part have lengths to cut | On the **Part Types** tab, put it in the "Raw stock" group with **Length** (and not Width) in its Fields. |
-| Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
+| Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` (and `ORDER_ROLES`) in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |
 

@@ -9,15 +9,15 @@ import { can, list, save, saveQuietly, store, users } from "../store.js";
 import { refresh } from "../router.js";
 
 const ROLE_HELP = {
-  Member: "Find parts, add parts, change counts, fab requests, pack lists.",
-  Lead: "Everything a member can do, plus locations, events, the pit kit and part types.",
-  Mentor: "Everything, including this page.",
-  Admin: "Everything, including this page.",
+  Member: "Search and add parts, change quantities, and use fab requests, orders and pack lists.",
+  Lead: "All member permissions, plus order status, locations, events, the pit kit and part types.",
+  Mentor: "All permissions, including user management.",
+  Admin: "All permissions, including user management.",
 };
 
 export default function usersPage(main) {
   if (!can("Users")) {
-    main.append(pageBand({ title: "Users" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Mentors and admins only"), "Ask a mentor if someone needs access.")));
+    main.append(pageBand({ title: "Users" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Restricted to mentors and admins"), "Contact a mentor to request access.")));
     return;
   }
   const roles = list("Role");
@@ -30,9 +30,9 @@ export default function usersPage(main) {
       title: "Users",
       lede:
         SIGN_IN === "passcode"
-          ? "People pick their name from this list when they sign in."
-          : "Only people on this list can sign in.",
-      actions: [h("button", { type: "button", class: "button button-primary", onclick: () => addUser(roles) }, icon("plus"), "Add someone")],
+          ? "Users select their name from this list at sign-in."
+          : "Only users on this list can sign in.",
+      actions: [h("button", { type: "button", class: "button button-primary", onclick: () => addUser(roles) }, icon("plus"), "Add user")],
     }),
     h(
       "div",
@@ -46,11 +46,11 @@ export default function usersPage(main) {
           {},
           ...(SIGN_IN === "passcode"
             ? [
-                "Anyone with the passcode can pick any name. To lock people out, change the passcode (docs/setup.md).",
+                "Anyone with the passcode can select any name. To revoke access, change the passcode (docs/setup.md).",
               ]
             : [
                 h("strong", {}, "Student school accounts: "),
-                "if a student sees “Access blocked” when signing in, the school's Google Workspace admin has to allow this app. docs/setup.md has the exact steps to send them.",
+                "if a student sees “Access blocked” at sign-in, the school's Google Workspace admin must allow this app. The steps are in docs/setup.md.",
               ]),
         ),
       ),
@@ -120,14 +120,14 @@ function addUser(roles) {
   const name = h("input", { type: "text" });
   const role = select(roles, "Member");
   openModal({
-    title: "Add someone",
+    title: "Add user",
     content: h(
       "div",
       { class: "form-grid" },
       field(SIGN_IN === "passcode" ? "Email" : "Google account email", email, {
         required: true,
         wide: true,
-        hint: SIGN_IN === "passcode" ? "Only used to tell people apart." : "The address they sign in to Google with.",
+        hint: SIGN_IN === "passcode" ? "Used only as an identifier." : "The address used to sign in to Google.",
       }),
       field("Name", name),
       field("Role", role),
@@ -146,7 +146,7 @@ function addUser(roles) {
           try {
             await save([{ tab: "Users", action: "add", values: { Email: address, Name: name.value, Role: role.value, Active: "Yes" } }]);
             m.close();
-            toast(`${name.value || address} can sign in now.`);
+            toast(`${name.value || address} can now sign in.`);
             refresh();
           } catch (error) {
             toast(error.message, { error: true });

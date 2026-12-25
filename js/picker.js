@@ -73,7 +73,7 @@ export function binSize(loc) {
 
 /**
  * Build a map. Options:
- *   mode       "pick" shows a "Put it here" bar; "browse" doesn't
+ *   mode       "pick" shows a "Select" bar; "browse" doesn't
  *   start      the location to open at (and select)
  *   roots      the tabs across the top; defaults to the storeroom and pit cases
  *   highlight  location IDs to mark with a star, such as where a part is
@@ -97,7 +97,7 @@ function wholeFront(id) {
   return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
 }
 
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Put it here", compact = false, reorder = false } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
@@ -105,7 +105,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     ? wholeFront(hasChildren(selected) ? selected : getLocation(selected).Parent || selected)
     : (rootIds.includes(highlightTop) ? highlightTop : "") || rootIds[0] || "";
   let editing = null; // floor-plan edits in progress: Map id → {x, y, w, h}
-  // "Swap places": null when off, otherwise the first spot tapped ("" until then).
+  // "Swap locations": null when off, otherwise the first spot tapped ("" until then).
   let swapping = null;
   const marks = new Set(highlight.flatMap((id) => locationPath(id).map((l) => l.LocationID)));
 
@@ -144,10 +144,10 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   }
 
   /**
-   * Swap places: the first tap marks a spot, the second swaps the two. Each
+   * Swap locations: the first tap marks a spot, the second swaps the two. Each
    * takes the other's place (shelf, Layout X, Layout Y and Order); what's
    * inside and its QR label go with it. Tapping the marked spot again
-   * unmarks it. It stays on, to swap more, until "Stop swapping".
+   * unmarks it. It stays on, to swap more, until "Cancel swap".
    */
   async function swapTap(loc) {
     if (!swapping || swapping === loc.LocationID) {
@@ -158,7 +158,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const a = getLocation(swapping);
     const b = loc;
     if (a.LocationID === b.Parent || isInside(b.LocationID, a.LocationID) || isInside(a.LocationID, b.LocationID)) {
-      toast("Pick two spots side by side, not one inside the other.", { error: true });
+      toast("Select two separate locations. One cannot be inside the other.", { error: true });
       return;
     }
     const place = (l) => ({ Parent: l.Parent, "Layout X": l["Layout X"] ?? "", "Layout Y": l["Layout Y"] ?? "", Order: l.Order ?? "" });
@@ -187,7 +187,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     mount(
       el,
       top(),
-      loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations yet"), "A mentor can add the storeroom on the sheet."),
+      loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations"), "A mentor can add the storeroom on the sheet."),
       mode === "pick" ? footer() : null,
     );
     requestAnimationFrame(revealBins);
@@ -237,7 +237,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function searchBox() {
     const results = h("div", { class: "picker-results", hidden: true });
-    const input = h("input", { type: "search", placeholder: "Find a place", "aria-label": "Find a location", autocomplete: "off" });
+    const input = h("input", { type: "search", placeholder: "Search locations", "aria-label": "Search locations", autocomplete: "off" });
     input.addEventListener("input", () => {
       const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
       if (!words.length) {
@@ -273,7 +273,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                 h("span", { class: "small muted" }, locationPathText(loc.LocationID)),
               ),
             )
-          : [h("p", { class: "small muted", style: { margin: "8px" } }, "Nothing found.")]),
+          : [h("p", { class: "small muted", style: { margin: "8px" } }, "No results.")]),
       );
       results.hidden = false;
     });
@@ -297,21 +297,21 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
     }
     if (editable && !editing && swapping === null) {
-      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), "Add a spot"));
+      actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), "Add location"));
     }
     // Swapping is for spots in rows and grids (SPOs, bins). Not for the
     // floor plan, where racks have different sizes: drag those instead.
     if (editable && !editing && view !== "Floor plan" && kids.length) {
       actions.push(
         swapping === null
-          ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((swapping = ""), draw()) }, icon("swap"), "Swap places")
-          : h("button", { type: "button", class: "button button-primary button-small", onclick: () => ((swapping = null), draw()) }, icon("x"), "Stop swapping"),
+          ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((swapping = ""), draw()) }, icon("swap"), "Swap locations")
+          : h("button", { type: "button", class: "button button-primary button-small", onclick: () => ((swapping = null), draw()) }, icon("x"), "Cancel swap"),
       );
     }
 
     let body;
     if (!kids.length) {
-      body = h("div", { class: "empty" }, h("strong", {}, "Nothing inside yet"), "");
+      body = h("div", { class: "empty" }, h("strong", {}, "Empty"), "");
     } else if (view === "Floor plan") {
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {
@@ -344,7 +344,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             "p",
             { class: "notice", role: "status", style: { margin: "0 0 10px" } },
             icon("swap"),
-            swapping ? `Now tap what to swap ${locationTitle(getLocation(swapping))} with.` : "Tap two spots to swap them.",
+            swapping ? `Select the location to swap with ${locationTitle(getLocation(swapping))}.` : "Select two locations to swap.",
           )
         : null,
       body,
@@ -384,7 +384,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         h(
           "div",
           {},
-          h("p", { class: "small muted", style: { margin: "12px 0 0" } }, editing ? "Not on the map yet. Tap one to add it:" : "Not on the map yet:"),
+          h("p", { class: "small muted", style: { margin: "12px 0 0" } }, editing ? "Not on the map. Select one to add it:" : "Not on the map:"),
           h(
             "div",
             { class: "unplaced" },
@@ -417,7 +417,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "div",
             { class: "grow" },
-            "Drag a rack to move it, or its corner to resize it. Tap ⟳ to turn its name.",
+            "Drag a rack to move it, or drag its corner to resize it. Select ⟳ to rotate its name.",
             h(
               "div",
               { class: "button-row", style: { "margin-top": "10px" } },
@@ -463,7 +463,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       item.appendChild(handle);
       // Turns the name sideways (or back). A span, not a button: the rack
       // itself is already a button, and buttons can't hold buttons.
-      const rotate = h("span", { class: "rotate-handle", title: "Turn the name sideways", "aria-hidden": "true" }, "⟳");
+      const rotate = h("span", { class: "rotate-handle", title: "Rotate name", "aria-hidden": "true" }, "⟳");
       item.appendChild(rotate);
       item.addEventListener("pointerdown", (event) => {
         event.preventDefault();
@@ -853,7 +853,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     return h(
       "div",
       { class: "picker-footer", "data-scheme": "dark" },
-      selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Tap a place"),
+      selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Select a location"),
       h("button", { type: "button", class: "button button-primary", disabled: !selected, onclick: () => onSelect && onSelect(selected) }, confirmLabel),
     );
   }
@@ -868,12 +868,12 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const nickname = h("input", { type: "text" });
     const kind = select(kinds.length ? kinds : [childKind], childKind);
     openModal({
-      title: `Add a spot in ${locationTitle(parent)}`,
+      title: `Add location in ${locationTitle(parent)}`,
       content: h(
         "div",
         { class: "form-grid" },
         field("Name", name, { required: true }),
-        field("Label", label, { hint: "Printed on it, like SB-30" }),
+        field("Label", label, { hint: "Printed label. Example: SB-30" }),
         field("Kind", kind),
         field("Nickname", nickname, {}),
       ),
@@ -921,7 +921,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
  * Ask where something goes. Resolves the chosen location ID, or null if the
  * person closed the map.
  */
-export function pickLocation({ title = "Where does it go?", start = "", roots = null, highlight = [], confirmLabel } = {}) {
+export function pickLocation({ title = "Select location", start = "", roots = null, highlight = [], confirmLabel } = {}) {
   let modal;
   const map = locationMap({
     mode: "pick",
@@ -957,7 +957,7 @@ export function locationChooser({ value = "", title, roots = null, onChange = nu
             }
           },
         },
-        current ? "Change" : "Pick a place",
+        current ? "Change" : "Select location",
       ),
     );
   };

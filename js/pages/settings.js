@@ -66,7 +66,7 @@ export default function settingsPage(main) {
         rows.forEach((row) => row.sync());
       },
     },
-    "Reset to normal",
+    "Reset to default",
   );
 
   main.append(

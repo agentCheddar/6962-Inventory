@@ -155,7 +155,7 @@ export function cutTicks(bom, onTick) {
   return h(
     "div",
     { class: "cut-ticks", role: "group", "aria-label": "Pieces to cut" },
-    h("span", {}, h("b", {}, "Cut to."), hasPiecesLeft(bom) ? " Tap each piece when it's in the bin." : " All done."),
+    h("span", {}, h("b", {}, "Cut to."), hasPiecesLeft(bom) ? " Select each piece once it is in the bin." : " Complete."),
     h(
       "div",
       { class: "cut-chips" },
@@ -182,15 +182,15 @@ export function cutEditor(part, { value = "", onCount = null } = {}) {
   const add = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addRow().focus() }, icon("plus"), h("span", {}));
 
   function addRow(cut = { count: 1, length: "" }) {
-    const count = h("input", { type: "number", min: "1", max: String(MOST), value: String(cut.count), inputmode: "numeric", "aria-label": "How many pieces", onfocus: (e) => e.target.select() });
-    const length = h("input", { type: "text", value: cut.length, placeholder: '18 1/2"', autocomplete: "off", "aria-label": "How long" });
+    const count = h("input", { type: "number", min: "1", max: String(MOST), value: String(cut.count), inputmode: "numeric", "aria-label": "Number of pieces", onfocus: (e) => e.target.select() });
+    const length = h("input", { type: "text", value: cut.length, placeholder: '18 1/2"', autocomplete: "off", "aria-label": "Length" });
     const row = h(
       "div",
       { class: "cut-row" },
       count,
       h("span", { "aria-hidden": "true" }, "×"),
       length,
-      h("button", { type: "button", class: "icon-button", "aria-label": "Remove this length", title: "Remove", onclick: () => (row.remove(), changed()) }, icon("x")),
+      h("button", { type: "button", class: "icon-button", "aria-label": "Remove length", title: "Remove", onclick: () => (row.remove(), changed()) }, icon("x")),
     );
     row.addEventListener("input", changed);
     length.addEventListener("keydown", (event) => {
@@ -211,22 +211,22 @@ export function cutEditor(part, { value = "", onCount = null } = {}) {
       .map(([count, length]) => ({ count: Number(count), length }));
 
   function problem(cuts) {
-    if (cuts.some((c) => !Number.isInteger(c.count) || c.count < 1)) return "Say how many pieces of each length.";
+    if (cuts.some((c) => !Number.isInteger(c.count) || c.count < 1)) return "Enter the number of pieces for each length.";
     const odd = cuts.find((c) => parseLength(c.length) === null);
-    if (odd) return `“${odd.length}” isn't a length. Type it like 18.5 or 18 1/2.`;
-    if (cuts.reduce((sum, c) => sum + c.count, 0) > MOST) return "That's a lot of pieces. Check the numbers.";
+    if (odd) return `“${odd.length}” is not a valid length. Example: 18.5 or 18 1/2.`;
+    if (cuts.reduce((sum, c) => sum + c.count, 0) > MOST) return `The limit is ${MOST} pieces.`;
     const long = whole && cuts.find((c) => parseLength(c.length) > whole + 1e-6);
-    if (long) return `${tidyLength(long.length)} is too long. One of these is only ${tidyLength(part.Length)}.`;
+    if (long) return `${tidyLength(long.length)} is too long. The stock length is ${tidyLength(part.Length)}.`;
     return "";
   }
 
   function draw() {
-    add.lastChild.textContent = list.children.length ? "Another length" : "Add lengths to cut";
+    add.lastChild.textContent = list.children.length ? "Add length" : "Add lengths to cut";
     const cuts = filled();
     note.classList.remove("error-text");
     if (!cuts.length || problem(cuts)) note.textContent = "";
-    else if (whole) note.textContent = `The pieces fit on ${wholesNeeded(cuts, whole)} (each is ${tidyLength(part.Length)} long).`;
-    else note.textContent = "Check that the count is enough whole ones for these pieces.";
+    else if (whole) note.textContent = `Stock needed: ${wholesNeeded(cuts, whole)} (${tidyLength(part.Length)} each).`;
+    else note.textContent = "Confirm that the quantity covers these pieces.";
     note.hidden = !note.textContent;
   }
 

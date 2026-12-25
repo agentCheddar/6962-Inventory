@@ -37,7 +37,7 @@ const DETAIL_FIELDS = [
   ["Unit price", "number", "Price"],
   ["Barcode", "text", "Barcode"],
   ["Team part number", "text"],
-  ["Reorder at", "number", "Running low at"],
+  ["Reorder at", "number", "Low stock at"],
   ["Onshape link", "url"],
 ];
 
@@ -50,7 +50,7 @@ export default function partFormPage(main, { params: [id], query }) {
     return;
   }
   if (!can("Parts")) {
-    main.append(pageBand({ title: isNew ? "Add a part" : "Edit part" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Your role can't change parts"), "Ask a lead or mentor.")));
+    main.append(pageBand({ title: isNew ? "Add a part" : "Edit part" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Your role cannot change parts"), "Contact a lead or mentor.")));
     return;
   }
 
@@ -75,7 +75,7 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- 1. Store link or part number ------------------------------------ */
 
   // One box for both. When editing it starts with the part's own link or
-  // number, so "Fill in" works straight away.
+  // number, so "Load details" works straight away.
   const linkInput = h("input", {
     type: "text",
     autocomplete: "off",
@@ -85,11 +85,11 @@ export default function partFormPage(main, { params: [id], query }) {
     value: query.get("link") || existing?.Link || existing?.["Vendor part number"] || draft?.link || "",
     "aria-label": "Store link or part number",
   });
-  const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Fill in");
+  const lookupButton = h("button", { type: "button", class: "button button-primary" }, "Load details");
   const lookupStatus = h("div", { class: "stack", style: { gap: "10px" } });
   const duplicateNotice = h("div");
 
-  // The link last read, so pasting and then pressing Enter or "Fill in"
+  // The link last read, so pasting and then pressing Enter or "Load details"
   // doesn't ask the vendor twice (some stores turn away repeat requests).
   let lastLookup = "";
 
@@ -97,12 +97,12 @@ export default function partFormPage(main, { params: [id], query }) {
     if (!linkInput.value.trim()) return linkInput.focus();
     const { link, number, store } = readLinkOrNumber(linkInput.value);
     if (link === "") {
-      lookupStatus.replaceChildren(h("p", { class: "error-text" }, "That link doesn't look right. Copy it again."));
+      lookupStatus.replaceChildren(h("p", { class: "error-text" }, "This link is not valid. Copy it again."));
       return;
     }
     if (link) {
       const vendor = vendorFromHost(new URL(link).hostname);
-      await showLookup(link, "Looking it up…", () => lookupVendor(link), () => {
+      await showLookup(link, "Loading details…", () => lookupVendor(link), () => {
         // Keep what we can: the link and store are still useful.
         values.Link = link;
         values.Vendor ||= vendor;
@@ -113,13 +113,13 @@ export default function partFormPage(main, { params: [id], query }) {
     const known = PART_NUMBER_STORES.some((s) => s.vendor === existing?.Vendor) ? existing.Vendor : "";
     if (store || known) return runNumberLookup(store || known, number);
     lookupStatus.replaceChildren(
-      h("strong", {}, "Which store is it from?"),
+      h("strong", {}, "Select the store"),
       h("div", { class: "button-row" }, PART_NUMBER_STORES.map((s) => h("button", { type: "button", class: "button button-ghost button-small", onclick: () => runNumberLookup(s.vendor, number) }, s.vendor))),
     );
   }
 
   async function runNumberLookup(vendor, number) {
-    await showLookup(`${vendor}|${number}`, "Looking it up…", () => lookupByNumber(vendor, number), () => {
+    await showLookup(`${vendor}|${number}`, "Loading details…", () => lookupByNumber(vendor, number), () => {
       // Keep the store and number even when the lookup fails.
       values.Vendor = vendor;
       values["Vendor part number"] = number;
@@ -153,7 +153,7 @@ export default function partFormPage(main, { params: [id], query }) {
               "div",
               { class: "notice" },
               icon("alert"),
-              h("span", {}, "This is the closest match. Is it the right part?"),
+              h("span", {}, "This is the closest match. Confirm it is the correct part."),
             )
           : null,
         found.unpickedVersions > 1
@@ -161,10 +161,10 @@ export default function partFormPage(main, { params: [id], query }) {
               "div",
               { class: "notice" },
               icon("alert"),
-              h("span", {}, `This page sells ${found.unpickedVersions} versions, and this is the first one. For another, pick it on the store page and paste that link.`),
+              h("span", {}, `This page sells ${found.unpickedVersions} versions. The first one is shown. For another version, select it on the store page and paste that link.`),
             )
           : null,
-        h("p", { class: "hint", style: { margin: 0 } }, "Filled in below. Check it looks right."),
+        h("p", { class: "hint", style: { margin: 0 } }, "Details loaded. Review them below."),
       );
     } catch (error) {
       lastLookup = ""; // let them try again
@@ -219,7 +219,7 @@ export default function partFormPage(main, { params: [id], query }) {
             h(
               "div",
               { class: "grow" },
-              h("strong", {}, "We already have this part. Open it to change how many:"),
+              h("strong", {}, "This part is already in the inventory. Open it to change the quantity:"),
               h("div", { class: "list-item", style: { "margin-top": "8px" } }, partPhoto(match, "thumb"), h("a", { href: `#/part/${match.PartID}` }, match.Name)),
             ),
           )
@@ -235,14 +235,14 @@ export default function partFormPage(main, { params: [id], query }) {
     findStorePhoto: isNew
       ? null
       : async () => {
-          if (!values.Link) throw new Error("There's no store link yet. Add one at the top first.");
+          if (!values.Link) throw new Error("No store link. Enter one at the top first.");
           return (await lookupVendor(values.Link)).photo;
         },
   });
 
   /* ---- 3. Type, specs and name ---------------------------------------- */
 
-  const typeSelect = h("select", {}, h("option", { value: "" }, "What is it?"));
+  const typeSelect = h("select", {}, h("option", { value: "" }, "Select a type"));
   for (const group of [...new Set(allTypes().map((t) => t.Group || "Other"))]) {
     typeSelect.appendChild(h("optgroup", { label: group }, allTypes().filter((t) => (t.Group || "Other") === group).map((t) => h("option", { value: t.Type }, t.Type))));
   }
@@ -333,12 +333,12 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- 4. Where it lives ---------------------------------------------- */
 
   const startLocation = query.get("location") || draft?.place || "";
-  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Where does it go?", onChange: () => clearError() });
+  const place = locationChooser({ value: getLocation(startLocation) ? startLocation : "", title: "Location", onChange: () => clearError() });
   const notStored = h("input", { type: "checkbox", checked: Boolean(draft?.notStored) });
   const trackSelect = select(
     [
-      { value: "", label: "Normal for its type" },
-      { value: "Count", label: "A number" },
+      { value: "", label: "Default for this type" },
+      { value: "Count", label: "Quantity" },
       { value: "Level", label: "Plenty, Low or Out" },
     ],
     values["Track by"] || "",
@@ -358,12 +358,12 @@ export default function partFormPage(main, { params: [id], query }) {
     if (amount && amount.mode === mode) return;
     if (mode === "Level") {
       amount = { mode, value: "Plenty" };
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many?"), levelPicker("Plenty", (v) => (amount.value = v))));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), levelPicker("Plenty", (v) => (amount.value = v))));
     } else {
       amount = { mode, value: 1 };
       const control = stepper(1, (v) => (amount.value = v), { label: "Quantity" });
       amount.read = () => Number(control.querySelector("input").value) || 0;
-      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "How many?"), control));
+      amountSlot.replaceChildren(h("div", { class: "field" }, h("span", { class: "label" }, "Quantity"), control));
     }
   }
 
@@ -382,7 +382,7 @@ export default function partFormPage(main, { params: [id], query }) {
       detailInputs[column] = input;
       return field(label || column, input);
     }),
-    field("Count it with", trackSelect),
+    field("Track by", trackSelect),
   );
   const notes = h("textarea", { rows: "3" }, values.Notes || "");
   notes.addEventListener("input", () => (values.Notes = notes.value));
@@ -394,7 +394,7 @@ export default function partFormPage(main, { params: [id], query }) {
   /* ---- Layout ---------------------------------------------------------- */
 
   const error = h("p", { class: "error-text", role: "alert", style: { margin: 0 } });
-  const saveButton = h("button", { type: "submit", class: "button button-primary" }, isNew ? "Add it" : "Save");
+  const saveButton = h("button", { type: "submit", class: "button button-primary" }, isNew ? "Add part" : "Save");
   let step = 0;
   const section = (title, ...children) => h("section", { class: "form-section" }, h("h2", {}, h("span", { class: "step-number", "aria-hidden": "true" }, String(++step)), title), ...children);
 
@@ -406,7 +406,7 @@ export default function partFormPage(main, { params: [id], query }) {
     // Adding: look the part up. Editing: the same lookup again, to fill in
     // what's missing (parts moved over from the old app often lack a photo,
     // price or specs). It only fills blank specs and never changes the name.
-    section(isNew ? "Did it come from a store?" : "Store", h("div", { class: "inline-input" }, linkInput, lookupButton), isNew ? h("p", { class: "hint", style: { margin: 0 } }, "If not, skip this.") : null, lookupStatus, duplicateNotice),
+    section(isNew ? "Store" : "Store", h("div", { class: "inline-input" }, linkInput, lookupButton), isNew ? h("p", { class: "hint", style: { margin: 0 } }, "Optional. Fills in the details below.") : null, lookupStatus, duplicateNotice),
     section("Photo", photo.element),
     section(
       "Part",
@@ -416,17 +416,17 @@ export default function partFormPage(main, { params: [id], query }) {
     ),
     isNew
       ? section(
-          "Where does it go?",
+          "Location",
           place.el,
           amountSlot,
-          h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "We don't have it yet"),
+          h("label", { class: "small", style: { display: "flex", gap: "8px", "align-items": "center" } }, notStored, "Not in stock"),
         )
-      : section("Home", place.el),
+      : section("Home location", place.el),
     h(
       "details",
       { class: "form-section" },
       h("summary", { style: { cursor: "pointer", "font-family": "var(--font-display-stack)", "font-weight": "600", color: "var(--heading)" } }, "More details"),
-      h("div", { class: "stack", style: { "margin-top": "14px" } }, field("Nicknames", nicknameInput, { hint: "Search finds these too." }), detailsGrid, field("Notes", notes, { wide: true })),
+      h("div", { class: "stack", style: { "margin-top": "14px" } }, field("Nicknames", nicknameInput, { hint: "Also used in searches." }), detailsGrid, field("Notes", notes, { wide: true })),
     ),
     h(
       "div",
@@ -451,7 +451,7 @@ export default function partFormPage(main, { params: [id], query }) {
         ? h(
             "div",
             { class: "notice", role: "status", style: { display: "flex", gap: "12px", "align-items": "center", "flex-wrap": "wrap", "margin-bottom": "18px" } },
-            h("span", { class: "grow" }, "Here's the part you were adding."),
+            h("span", { class: "grow" }, "Unsaved part restored."),
             h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (forgetDraft(), navigate("/add")) }, "Start over"),
           )
         : null,
@@ -498,16 +498,16 @@ export default function partFormPage(main, { params: [id], query }) {
     values.Name = nameInput.value.trim();
     values.Nickname = nicknameInput.value.trim();
     const problems = [];
-    if (!values.Name) problems.push("a name");
-    if (isNew && !place.value && !notStored.checked) problems.push("where it goes (or tick “We don't have it yet”)");
+    if (!values.Name) problems.push("name");
+    if (isNew && !place.value && !notStored.checked) problems.push("location (or select “Not in stock”)");
     nameInput.toggleAttribute("aria-invalid", !values.Name);
     if (problems.length) {
-      error.textContent = `Still needed: ${problems.join(" and ")}.`;
+      error.textContent = `Required: ${problems.join(" and ")}.`;
       return;
     }
     if (values.Link) values.Link = cleanLink(values.Link) || values.Link;
     if (values.Link && !safeLink(values.Link)) {
-      error.textContent = "The store link has to start with https://";
+      error.textContent = "The store link must start with https://";
       return;
     }
 
@@ -540,13 +540,13 @@ export default function partFormPage(main, { params: [id], query }) {
           Object.entries(partValues).filter(([column, value]) => String(value ?? "") !== String(existing[column] ?? "")),
         );
         if (Object.keys(changed).length) await save([{ tab: "Parts", action: "update", id: existing.PartID, values: changed }]);
-        toast("Saved.");
+        toast("Changes saved.");
         navigate(`/part/${existing.PartID}`);
       }
     } catch (saveError) {
       error.textContent = saveError.message;
       saveButton.disabled = false;
-      saveButton.textContent = isNew ? "Add it" : "Save";
+      saveButton.textContent = isNew ? "Add part" : "Save";
     }
   }
 

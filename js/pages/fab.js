@@ -14,9 +14,9 @@ import { refresh } from "../router.js";
 
 /** What each status's main button does. */
 const NEXT = {
-  "Needs files": { to: "Ready", label: "Files are ready" },
-  Ready: { to: "In progress", label: "Start it" },
-  "In progress": { to: "Done", label: "Done" },
+  "Needs files": { to: "Ready", label: "Mark as ready" },
+  Ready: { to: "In progress", label: "Start" },
+  "In progress": { to: "Done", label: "Mark as done" },
 };
 
 export default function fabPage(main) {
@@ -27,7 +27,7 @@ export default function fabPage(main) {
   main.append(
     pageBand({
       title: "Fab queue",
-      lede: "Parts we need to make.",
+      lede: "Custom parts to fabricate.",
       actions: can("Fab Queue") ? [h("button", { type: "button", class: "button button-primary", onclick: () => openFabRequest() }, icon("plus"), "New request")] : null,
     }),
     h(
@@ -44,7 +44,7 @@ export default function fabPage(main) {
             "section",
             { class: "board-col", "aria-label": status },
             h("h2", {}, status, h("span", { class: "chip chip-tint" }, String(total))),
-            items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "Nothing here."),
+            items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "None."),
             status === "Done" && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
           );
         }),
@@ -90,8 +90,8 @@ function fabCard(row) {
     h(
       "div",
       { class: "small muted" },
-      row["Assigned to"] ? h("div", {}, `${row["Assigned to"]} is making it`) : null,
-      row["Requested by"] ? h("div", {}, `Asked for by ${row["Requested by"]}`) : null,
+      row["Assigned to"] ? h("div", {}, `Assigned to ${row["Assigned to"]}`) : null,
+      row["Requested by"] ? h("div", {}, `Requested by ${row["Requested by"]}`) : null,
       row.Notes ? h("div", {}, row.Notes) : null,
     ),
     onshape || files
@@ -107,7 +107,7 @@ function fabCard(row) {
           "div",
           { class: "button-row" },
           wantsStep
-            ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, "Add the STEP file")
+            ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, "Add STEP file")
             : next
               ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => advance(row, next.to) }, next.label)
               : null,
@@ -142,18 +142,18 @@ function putAway(row) {
   const bom = bomForFab(row.FabID);
   const bomSpot = bom && stillToMove(bom) && getLocation(bomPlace(bom)) ? bomPlace(bom) : "";
   const start = bomSpot || part["Home location"] || stockFor(part.PartID)[0]?.LocationID || "";
-  const place = locationChooser({ value: start, title: "Where did they go?" });
+  const place = locationChooser({ value: start, title: "Store finished parts" });
   const qty = h("input", { type: "number", min: "0", value: String(row.Quantity || 1), inputmode: "numeric" });
   openModal({
-    title: "Where did they go?",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, bomSpot ? `${part.Name}, for ${getSubsystem(bom.SubsystemID).Name}` : part.Name), place.el, field("How many?", qty)),
+    title: "Store finished parts",
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, bomSpot ? `${part.Name}, for ${getSubsystem(bom.SubsystemID).Name}` : part.Name), place.el, field("Quantity", qty)),
     actions: [
       { label: "Skip", run: (m) => m.close() },
       {
         label: "Save",
         primary: true,
         run: async (m) => {
-          if (!place.value) return toast("Choose where they went.", { error: true });
+          if (!place.value) return toast("Select a location.", { error: true });
           const count = Math.max(0, Math.round(Number(qty.value) || 0));
           const existing = stockFor(part.PartID).find((s) => s.LocationID === place.value);
           const changes = existing
@@ -198,7 +198,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     h(
       "div",
       { class: "form-grid" },
-      field("How many?", inputs.Quantity),
+      field("Quantity", inputs.Quantity),
       field("Priority", inputs.Priority),
       field("Onshape link", inputs["Onshape link"], { wide: true }),
       field("Notes", inputs.Notes, { wide: true }),
@@ -212,7 +212,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
         { class: "form-grid", style: { "margin-top": "12px" } },
         making.fields,
         field("Subsystem", inputs.Subsystem),
-        field("Who's making it?", inputs["Assigned to"]),
+        field("Assigned to", inputs["Assigned to"]),
         field("Files link", inputs["Files link"], { wide: true }),
       ),
     ),
@@ -224,7 +224,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     Object.assign(values, made);
     values.Quantity = Math.max(1, Math.round(Number(values.Quantity) || 1));
     for (const column of ["Onshape link", "Files link"]) {
-      if (values[column] && !safeFile(values[column])) throw new Error(`The ${column.toLowerCase()} has to start with https://`);
+      if (values[column] && !safeFile(values[column])) throw new Error(`The ${column.toLowerCase()} must start with https://`);
     }
     return { values, thickness };
   };
@@ -270,8 +270,8 @@ export function openFabRequest({ part = null } = {}) {
           "div",
           { class: "stack" },
           field("Name", newName, { required: true }),
-          h("div", { class: "field" }, h("span", { class: "label" }, "Picture"), newPhoto.element),
-          h("button", { type: "button", class: "button button-quiet button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = false), drawPart()) }, "Pick a part we have"),
+          h("div", { class: "field" }, h("span", { class: "label" }, "Photo"), newPhoto.element),
+          h("button", { type: "button", class: "button button-quiet button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = false), drawPart()) }, "Select an existing part"),
         ),
       );
       return;
@@ -287,9 +287,9 @@ export function openFabRequest({ part = null } = {}) {
             fieldsSlot.replaceChildren(fields.grid);
             drawPart();
           },
-          { placeholder: "Which part?" },
+          { placeholder: "Name, part number or ID" },
         ),
-        h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = true), drawPart()) }, icon("plus"), "It's a new part"),
+        h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => ((makingNew = true), drawPart()) }, icon("plus"), "New part"),
       ),
     );
   }
@@ -301,7 +301,7 @@ export function openFabRequest({ part = null } = {}) {
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: "Add it",
+        label: "Submit request",
         primary: true,
         run: async (m) => {
           try {
@@ -309,8 +309,8 @@ export function openFabRequest({ part = null } = {}) {
             const changes = thicknessChange(chosen, thickness);
             let partId = chosen?.PartID;
             if (!partId) {
-              if (!makingNew) throw new Error("Pick a part first.");
-              if (!newName.value.trim()) throw new Error("Give the new part a name.");
+              if (!makingNew) throw new Error("Select a part.");
+              if (!newName.value.trim()) throw new Error("Enter a name.");
               partId = newId();
               const photo = await photoToLink(newPhoto.value, newName.value);
               changes.push({
@@ -351,7 +351,7 @@ function editRequest(row) {
             const { values: typed, thickness } = fields.read();
             const values = { ...typed, Status: status.value };
             const bom = bomForFab(row.FabID);
-            if (bom && needsStep(bom) && !["Needs files", "Cancelled"].includes(status.value)) throw new Error("It needs its STEP file first. Use “Add the STEP file”.");
+            if (bom && needsStep(bom) && !["Needs files", "Cancelled"].includes(status.value)) throw new Error("A STEP file is required first. Select “Add STEP file”.");
             if (status.value === "Done" && !row["Done on"]) values["Done on"] = todayText();
             await save([...thicknessChange(getPart(row.PartID), thickness), { tab: "Fab Queue", action: "update", id: row.FabID, values }]);
             m.close();

@@ -128,7 +128,7 @@ function doPost(e) {
   try {
     request = JSON.parse((e && e.postData && e.postData.contents) || "{}");
   } catch (error) {
-    return json_({ ok: false, code: "error", error: "The request wasn't readable." });
+    return json_({ ok: false, code: "error", error: "The request could not be read." });
   }
   try {
     const user = authenticate_(request.token, request.action);
@@ -183,7 +183,7 @@ function fail_(code, message) {
  *                  GOOGLE_CLIENT_ID script property.
  */
 function authenticate_(token, action) {
-  if (!token) throw fail_("signin", "Sign in first.");
+  if (!token) throw fail_("signin", "Sign in to continue.");
   if (String(token).charAt(0) === "{") return passcodeUser_(token, action);
   return googleUser_(token);
 }
@@ -193,7 +193,7 @@ const PASSCODE_TRIES = 30;
 
 function passcodeUser_(token, action) {
   const expected = String(PropertiesService.getScriptProperties().getProperty("TEAM_PASSCODE") || "").trim();
-  if (!expected) throw fail_("setup", "TEAM_PASSCODE isn't set in the Apps Script project settings. See docs/setup.md.");
+  if (!expected) throw fail_("setup", "TEAM_PASSCODE is not set in the Apps Script project settings. See docs/setup.md.");
   let details;
   try {
     details = JSON.parse(token);
@@ -207,7 +207,7 @@ function passcodeUser_(token, action) {
   if (fails >= PASSCODE_TRIES) throw fail_("signin", "Too many wrong passcodes. Wait 15 minutes and try again.");
   if (String(details.passcode || "").trim() !== expected) {
     cache.put("passcode-fails", String(fails + 1), 900);
-    throw fail_("signin", "That passcode isn't right.");
+    throw fail_("signin", "Incorrect passcode.");
   }
 
   // The sign-in screen only needs the passcode, to list the names.
@@ -218,8 +218,8 @@ function passcodeUser_(token, action) {
 
   const email = String(details.person || "").trim().toLowerCase();
   const row = email && readTable_("Users").find((u) => String(u.Email).trim().toLowerCase() === email);
-  if (!row) throw fail_("signin", "Pick your name again.");
-  if (row.Active !== "Yes") throw fail_("not-allowed", (row.Name || email) + " has been turned off on the Users tab.");
+  if (!row) throw fail_("signin", "Select your name again.");
+  if (row.Active !== "Yes") throw fail_("not-allowed", (row.Name || email) + " is inactive on the Users tab.");
   return { email: email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
 }
 
@@ -234,7 +234,7 @@ function people_() {
 
 function googleUser_(token) {
   const clientId = PropertiesService.getScriptProperties().getProperty("GOOGLE_CLIENT_ID");
-  if (!clientId) throw fail_("setup", "GOOGLE_CLIENT_ID isn't set in the Apps Script project settings. See docs/setup.md.");
+  if (!clientId) throw fail_("setup", "GOOGLE_CLIENT_ID is not set in the Apps Script project settings. See docs/setup.md.");
 
   const cache = CacheService.getScriptCache();
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token));
@@ -247,9 +247,9 @@ function googleUser_(token) {
     });
     if (response.getResponseCode() !== 200) throw fail_("signin", "Your sign-in has expired. Sign in again.");
     const info = JSON.parse(response.getContentText());
-    if (info.aud !== clientId) throw fail_("signin", "That sign-in was for a different app. Sign in again.");
-    if (info.iss !== "accounts.google.com" && info.iss !== "https://accounts.google.com") throw fail_("signin", "That sign-in didn't come from Google.");
-    if (String(info.email_verified) !== "true") throw fail_("signin", "Google hasn't verified that email address.");
+    if (info.aud !== clientId) throw fail_("signin", "This sign-in was for a different app. Sign in again.");
+    if (info.iss !== "accounts.google.com" && info.iss !== "https://accounts.google.com") throw fail_("signin", "This sign-in did not come from Google.");
+    if (String(info.email_verified) !== "true") throw fail_("signin", "Google has not verified this email address.");
     const secondsLeft = Number(info.exp) - Math.floor(Date.now() / 1000);
     if (!(secondsLeft > 0)) throw fail_("signin", "Your sign-in has expired. Sign in again.");
     identity = JSON.stringify({ email: String(info.email).toLowerCase(), name: info.name || "" });
@@ -259,12 +259,12 @@ function googleUser_(token) {
   const { email, name } = JSON.parse(identity);
   const row = readTable_("Users").find((u) => String(u.Email).trim().toLowerCase() === email);
   if (row) {
-    if (row.Active !== "Yes") throw fail_("not-allowed", email + " has been turned off on the Users tab.");
+    if (row.Active !== "Yes") throw fail_("not-allowed", email + " is inactive on the Users tab.");
     return { email: email, name: row.Name || name || email, role: ROLES[row.Role] ? row.Role : "Member" };
   }
   const domain = setting_("Allowed email domain").toLowerCase().replace(/^@/, "");
   if (domain && email.endsWith("@" + domain)) return { email: email, name: name || email, role: "Member" };
-  throw fail_("not-allowed", email + " isn't on the Users tab yet.");
+  throw fail_("not-allowed", email + " is not on the Users tab.");
 }
 
 function canEdit_(user, tab) {
@@ -394,11 +394,11 @@ function setting_(name) {
 function save_(request, user) {
   const changes = request.changes || [];
   if (!Array.isArray(changes)) throw fail_("error", "Changes must be a list.");
-  if (changes.length > 500) throw fail_("error", "That's too many changes at once.");
+  if (changes.length > 500) throw fail_("error", "Too many changes at once.");
   if (!changes.length) return { records: [] };
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) throw fail_("busy", "The inventory is busy saving someone else's change. Try again in a moment.");
+  if (!lock.tryLock(20000)) throw fail_("busy", "The inventory is busy. Try again in a moment.");
   try {
     const now = new Date();
     const tz = timeZone_();
@@ -426,7 +426,7 @@ function save_(request, user) {
     // 1. Check every change and apply it to the copy in memory.
     changes.forEach((change) => {
       const tab = change.tab;
-      if (!canEdit_(user, tab)) throw fail_("forbidden", "A " + user.role + " can't change " + tab + ". Ask a lead or mentor.");
+      if (!canEdit_(user, tab)) throw fail_("forbidden", "A " + user.role + " cannot change " + tab + ". Contact a lead or mentor.");
       const t = open(tab);
       const keyColumn = t.headers[0];
       const values = change.values || {};
@@ -434,7 +434,7 @@ function save_(request, user) {
       if (change.action === "add") {
         let key = normaliseKey_(tab, values[keyColumn] !== undefined ? values[keyColumn] : change.id);
         if (!key) key = uniqueId_(t);
-        if (CODE_ID_TABS.indexOf(tab) >= 0 && !/^[0-9a-f]{8}$/.test(key)) throw fail_("error", "“" + key + "” isn't an 8-character ID.");
+        if (CODE_ID_TABS.indexOf(tab) >= 0 && !/^[0-9a-f]{8}$/.test(key)) throw fail_("error", "“" + key + "” is not an 8-character ID.");
         if (t.byKey[key.toLowerCase()] !== undefined) throw fail_("exists", tab + " already has “" + key + "”.");
         checkRules_(tab, null, values, user);
         const row = t.headers.map(() => "");
@@ -450,7 +450,7 @@ function save_(request, user) {
       } else if (change.action === "update") {
         const index = t.byKey[String(change.id || "").trim().toLowerCase()];
         if (index === undefined || t.deleted.indexOf(index) >= 0) {
-          throw fail_("missing", tab + " has no row “" + change.id + "”. Someone may have removed it; reload the page.");
+          throw fail_("missing", tab + " has no row “" + change.id + "”. It may have been deleted. Reload the page.");
         }
         const row = t.rows[index];
         checkExpected_(t, row, change.expect, tz);
@@ -501,18 +501,18 @@ function checkExpected_(t, row, expect, tz) {
   Object.keys(expect || {}).forEach((column) => {
     const i = t.headers.indexOf(column);
     if (i < 0) return;
-    if (text_(row[i], tz) !== text_(coerce_(column, expect[column], tz), tz)) throw fail_("changed", "Someone else just changed this part. Look again, then retry.");
+    if (text_(row[i], tz) !== text_(coerce_(column, expect[column], tz), tz)) throw fail_("changed", "This part was changed by someone else. Review it and try again.");
   });
 }
 
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules_(tab, row, values, user) {
   if (tab !== "Users") return;
-  if (values.Role !== undefined && !ROLES[values.Role]) throw fail_("error", "“" + values.Role + "” isn't a role.");
+  if (values.Role !== undefined && !ROLES[values.Role]) throw fail_("error", "“" + values.Role + "” is not a role.");
   const email = String(row ? row[0] : values.Email || "").trim().toLowerCase();
   if (email === user.email) {
     const losesAccess = (values.Active !== undefined && values.Active !== "Yes") || (values.Role !== undefined && ROLES[values.Role].indexOf("Users") < 0);
-    if (losesAccess) throw fail_("forbidden", "You can't take away your own access. Ask another mentor.");
+    if (losesAccess) throw fail_("forbidden", "You cannot remove your own access. Contact another mentor.");
   }
 }
 
@@ -560,12 +560,12 @@ function stillUsed_(open, tab, id) {
     if (c < 0) return false;
     return t.rows.some((row, i) => t.deleted.indexOf(i) < 0 && String(row[c]).trim().toLowerCase() === key && (a < 0 || row[a] !== "Yes"));
   };
-  if (tab === "Parts" && uses("BOM", "PartID")) return "This part is reserved for a subsystem. Take it off the bill of materials first.";
-  if (tab === "Locations" && uses("Subsystems", "Location")) return "A subsystem's parts go here. Give the subsystem another place first.";
-  if (tab === "Subsystems" && uses("BOM", "SubsystemID")) return "Take the parts off this subsystem's list first.";
-  if (tab === "Parts" && uses("Stock", "PartID")) return "Take this part out of its locations first.";
-  if (tab === "Locations" && uses("Locations", "Parent")) return "Empty this location first: there are other locations inside it.";
-  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts out of this location first.";
+  if (tab === "Parts" && uses("BOM", "PartID")) return "This part is reserved for a subsystem. Remove it from the bill of materials first.";
+  if (tab === "Locations" && uses("Subsystems", "Location")) return "A subsystem uses this location. Change the subsystem location first.";
+  if (tab === "Subsystems" && uses("BOM", "SubsystemID")) return "Remove the parts from this subsystem's list first.";
+  if (tab === "Parts" && uses("Stock", "PartID")) return "Remove this part from its locations first.";
+  if (tab === "Locations" && uses("Locations", "Parent")) return "This location contains other locations. Move them first.";
+  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts to another location first.";
   return "";
 }
 
@@ -707,12 +707,12 @@ function runs_(columns) {
 function openOrders_() {
   const id = setting_("Order sheet ID");
   const tab = setting_("Order tab");
-  if (!id) throw fail_("setup", "The Settings tab doesn't say which order sheet to use (Order sheet ID).");
+  if (!id) throw fail_("setup", "The Settings tab does not name an order sheet (Order sheet ID).");
   let book;
   try {
     book = SpreadsheetApp.openById(id);
   } catch (error) {
-    throw fail_("setup", "The app can't open the order sheet. Check the Order sheet ID on the Settings tab, and that the script's owner can edit that sheet. See docs/setup.md, “Orders”.");
+    throw fail_("setup", "The app cannot open the order sheet. Check the Order sheet ID on the Settings tab, and that the script's owner can edit that sheet. See docs/setup.md, “Orders”.");
   }
   const sheet = book.getSheetByName(tab);
   if (!sheet) throw fail_("setup", "The order sheet has no tab called “" + tab + "”. Check the Order tab on the Settings tab.");
@@ -726,7 +726,7 @@ function openOrders_() {
 
 /** Everything on the order sheet that has an item name. */
 function orders_(request, user) {
-  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role can't see orders.");
+  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role cannot see orders.");
   const t = openOrders_();
   const orders = [];
   t.rows.forEach((row, i) => {
@@ -765,9 +765,9 @@ function isOrderColumn_(header) {
  */
 function saveOrders_(request, user) {
   const changes = request.changes;
-  if (!Array.isArray(changes) || !changes.length) throw fail_("error", "There's nothing to save.");
+  if (!Array.isArray(changes) || !changes.length) throw fail_("error", "No changes to save.");
   if (changes.length > 200) throw fail_("error", "Too many orders at once.");
-  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role can't change orders.");
+  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role cannot change orders.");
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw fail_("busy", "The order sheet is busy. Try again in a moment.");
@@ -872,7 +872,7 @@ function orderCells_(t, values, user, row) {
   const cells = {};
   Object.keys(values || {}).forEach((header) => {
     const isRequest = ORDER_REQUEST_COLUMNS.indexOf(header) >= 0;
-    if (!isRequest && ORDER_STATUS_COLUMNS.indexOf(header) < 0) throw fail_("error", "The app can't change “" + header + "” on the order sheet.");
+    if (!isRequest && ORDER_STATUS_COLUMNS.indexOf(header) < 0) throw fail_("error", "The app cannot change “" + header + "” on the order sheet.");
     const i = t.headers.indexOf(header);
     if (i < 0) return; // this season's tab doesn't have that column
     const value = orderValue_(header, values[header], t.tz);
@@ -934,11 +934,11 @@ function writeLog_(rows) {
  * the Settings tab. Anyone with the link can view it, so it shows in the app.
  */
 function uploadPhoto_(request, user) {
-  if (!canEdit_(user, "Parts") && !canEdit_(user, "Locations")) throw fail_("forbidden", "Your role can't add photos.");
+  if (!canEdit_(user, "Parts") && !canEdit_(user, "Locations")) throw fail_("forbidden", "Your role cannot add photos.");
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(request.dataUrl || ""));
-  if (!match) throw fail_("error", "That file isn't a photo.");
+  if (!match) throw fail_("error", "This file is not a photo.");
   const bytes = Utilities.base64Decode(match[2]);
-  if (bytes.length > 5 * 1024 * 1024) throw fail_("error", "That photo is too big. Try a smaller one.");
+  if (bytes.length > 5 * 1024 * 1024) throw fail_("error", "The photo is too large. Use a smaller one.");
 
   const folder = photoFolder_();
   const tz = timeZone_();
@@ -950,18 +950,18 @@ function uploadPhoto_(request, user) {
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (error) {
-    throw fail_("setup", "Drive won't let photos be shared by link from this account. See docs/setup.md, “Photos”.");
+    throw fail_("setup", "Drive does not allow photos to be shared by link from this account. See docs/setup.md, “Photos”.");
   }
   return { url: "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w1200" };
 }
 
 function photoFolder_() {
   const folderId = setting_("Photo folder ID");
-  if (!folderId) throw fail_("setup", "Photos and files need a Drive folder. Put its ID in “Photo folder ID” on the Settings tab.");
+  if (!folderId) throw fail_("setup", "Photos and files require a Drive folder. Enter its ID in “Photo folder ID” on the Settings tab.");
   try {
     return DriveApp.getFolderById(folderId);
   } catch (error) {
-    throw fail_("setup", "The Drive folder on the Settings tab can't be opened. Check “Photo folder ID”.");
+    throw fail_("setup", "The Drive folder on the Settings tab cannot be opened. Check “Photo folder ID”.");
   }
 }
 
@@ -977,19 +977,19 @@ const STEP_MAX_BYTES = 25 * 1024 * 1024; // keep in step with js/step-file.js
  * people making parts don't sign in to Google.
  */
 function uploadStep_(request, user) {
-  if (!canEdit_(user, "BOM")) throw fail_("forbidden", "Your role can't add files.");
+  if (!canEdit_(user, "BOM")) throw fail_("forbidden", "Your role cannot add files.");
   const name = String(request.name || "").replace(/[^\w .()#-]+/g, " ").trim().slice(-100);
-  if (!/\.(step|stp)$/i.test(name)) throw fail_("error", "That isn't a STEP file. Its name should end in .step or .stp.");
+  if (!/\.(step|stp)$/i.test(name)) throw fail_("error", "This is not a STEP file. The name must end in .step or .stp.");
   let bytes;
   try {
     bytes = Utilities.base64Decode(String(request.data || ""));
   } catch (error) {
-    throw fail_("error", "That file didn't arrive in one piece. Try again.");
+    throw fail_("error", "The file upload was incomplete. Try again.");
   }
-  if (bytes.length > STEP_MAX_BYTES) throw fail_("error", "That file is too big (25 MB at most).");
+  if (bytes.length > STEP_MAX_BYTES) throw fail_("error", "The file is too large. The limit is 25 MB.");
   // Every STEP file starts with this line, whatever program made it.
   const start = Utilities.newBlob(bytes.slice(0, 200)).getDataAsString();
-  if (start.indexOf("ISO-10303-21") < 0) throw fail_("error", "That isn't a STEP file. Export it again as STEP.");
+  if (start.indexOf("ISO-10303-21") < 0) throw fail_("error", "This is not a valid STEP file. Export it again as STEP.");
 
   const parent = photoFolder_();
   const found = parent.getFoldersByName("STEP files");
@@ -999,7 +999,7 @@ function uploadStep_(request, user) {
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (error) {
-    throw fail_("setup", "Drive won't let files be shared by link from this account. See docs/setup.md, “Photos”.");
+    throw fail_("setup", "Drive does not allow files to be shared by link from this account. See docs/setup.md, “Photos”.");
   }
   return { url: "https://drive.google.com/uc?export=download&id=" + file.getId() };
 }
@@ -1023,7 +1023,7 @@ function fetchPage_(request) {
   let url = String(request.url || "");
   for (let hop = 0; hop < 5; hop++) {
     if (!vendorAllowed_(url)) {
-      throw fail_("vendor", "The app only reads links from these stores: " + VENDOR_SITES.join(", ") + ".");
+      throw fail_("vendor", "Links are supported only from these stores: " + VENDOR_SITES.join(", ") + ".");
     }
     const response = UrlFetchApp.fetch(url, {
       muteHttpExceptions: true,
@@ -1040,7 +1040,7 @@ function fetchPage_(request) {
     }
     return { status: status, text: status < 400 ? response.getContentText().slice(0, 3000000) : "" };
   }
-  throw fail_("vendor", "That link redirected too many times.");
+  throw fail_("vendor", "The link redirected too many times.");
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1063,7 +1063,7 @@ function setUp() {
     try {
       console.log("Found the order sheet: " + openOrders_().book.getName() + ".");
     } catch (error) {
-      console.log("Orders won't work yet. " + error.message);
+      console.log("Orders are not connected. " + error.message);
     }
   }
   UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });

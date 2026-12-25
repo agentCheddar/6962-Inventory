@@ -78,7 +78,7 @@ export default function partsPage(main, { query }) {
       chip("All", !state.group, () => setGroup("")),
       ...groups.map((g) => chip(g, state.group === g, () => setGroup(state.group === g ? "" : g))),
       h("span", { style: { width: "12px" } }),
-      chip("Running low", state.low, () => {
+      chip("Low stock", state.low, () => {
         state.low = !state.low;
         draw();
       }),
@@ -117,7 +117,7 @@ export default function partsPage(main, { query }) {
           "div",
           { class: "empty", style: { "grid-column": "1 / -1" } },
           h("strong", {}, "No parts found"),
-          state.q.trim() ? "Try fewer words. " : "",
+          state.q.trim() ? "Use fewer words. " : "",
           h("a", { href: `#/add` }, "Add a part"),
         ),
       );
@@ -177,7 +177,7 @@ export default function partsPage(main, { query }) {
     // mount() skips the buttons this person can't use.
     mount(
       selectBar,
-      h("strong", { class: "grow" }, n ? `${plural(n, "part")} selected` : "Tap parts to select them"),
+      h("strong", { class: "grow" }, n ? `${plural(n, "part")} selected` : "Select parts"),
       h(
         "button",
         {
@@ -188,10 +188,10 @@ export default function partsPage(main, { query }) {
             draw();
           },
         },
-        allShown ? "Select none" : `Select all ${shown.length}`,
+        allShown ? "Clear selection" : `Select all ${shown.length}`,
       ),
       can("BOM") ? h("button", { type: "button", class: "button button-primary button-small", disabled: !n, onclick: () => reserveParts([...state.selected].map(getPart).filter(Boolean), { onDone: () => setSelecting(false) }) }, icon("list"), "Reserve") : null,
-      can("Stock") ? h("button", { type: "button", class: "button button-ghost button-small", disabled: !n, onclick: moveSelected }, icon("move"), "Move to…") : null,
+      can("Stock") ? h("button", { type: "button", class: "button button-ghost button-small", disabled: !n, onclick: moveSelected }, icon("move"), "Move") : null,
       can("Parts") ? h("button", { type: "button", class: "button button-danger button-small", disabled: !n, onclick: deleteSelected }, icon("trash"), "Delete") : null,
       h("button", { type: "button", class: "button button-quiet button-small", onclick: () => setSelecting(false) }, "Done"),
     );
@@ -205,7 +205,7 @@ export default function partsPage(main, { query }) {
    */
   async function moveSelected() {
     const parts = [...state.selected].map(getPart).filter(Boolean);
-    const to = await pickLocation({ title: `Move ${plural(parts.length, "part")} to`, confirmLabel: "Move them here" });
+    const to = await pickLocation({ title: `Move ${plural(parts.length, "part")} to`, confirmLabel: "Move here" });
     if (!to) return;
     const rank = (level) => ({ Out: 0, Low: 1, Plenty: 2 })[level] ?? -1;
     const changes = [];
@@ -245,8 +245,8 @@ export default function partsPage(main, { query }) {
     const names = parts.slice(0, 5).map((p) => p.Name || "Unnamed part").join(", ") + (parts.length > 5 ? `, and ${parts.length - 5} more` : "");
     const ok = await confirmDialog(
       `Delete ${plural(parts.length, "part")}?`,
-      `${names}. This can't be undone.`,
-      "Delete for good",
+      `${names}. This cannot be undone.`,
+      "Delete",
       { danger: true },
     );
     if (!ok) return;

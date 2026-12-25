@@ -272,7 +272,7 @@ function checkLocally(changes) {
   const offTheList = new Set(changes.filter((c) => c.tab === "BOM" && c.action === "delete").map((c) => c.id));
   for (const change of changes) {
     const { tab } = change;
-    if (!can(tab)) throw new Error(`A ${store.user?.role || "Member"} can't change ${tab}. Ask a lead or mentor.`);
+    if (!can(tab)) throw new Error(`A ${store.user?.role || "Member"} cannot change ${tab}. Contact a lead or mentor.`);
     if (change.action === "add") {
       const id = String(change.values?.[KEYS[tab]] ?? change.id ?? "").trim();
       if (!id) throw new Error(`Saving to ${tab} needs its ${KEYS[tab]}.`);
@@ -280,13 +280,13 @@ function checkLocally(changes) {
       if (findRow(tab, id) >= 0 || adding.has(lower)) throw new Error(`${tab} already has “${id}”.`);
       adding.add(lower);
     } else if (change.action === "update") {
-      if (findRow(tab, change.id) < 0) throw new Error(`${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+      if (findRow(tab, change.id) < 0) throw new Error(`${tab} has no row “${change.id}”. It may have been deleted. Reload the page.`);
     } else if (change.action === "delete") {
       // The same rules as stillUsed_ in Code.gs, for the bill of materials.
       const bom = (store.tables.BOM || []).filter((b) => !offTheList.has(b.BOMID));
-      if (tab === "Parts" && bom.some((b) => b.PartID === change.id)) throw new Error(`${getPart(change.id)?.Name || "A part"} is reserved for a subsystem. Take it off the bill of materials first.`);
-      if (tab === "Subsystems" && bom.some((b) => b.SubsystemID === change.id)) throw new Error("Take the parts off this subsystem's list first.");
-      if (tab === "Locations" && subsystems().some((s) => s.Location === change.id)) throw new Error("A subsystem's parts go here. Give the subsystem another place first.");
+      if (tab === "Parts" && bom.some((b) => b.PartID === change.id)) throw new Error(`${getPart(change.id)?.Name || "A part"} is reserved for a subsystem. Remove it from the bill of materials first.`);
+      if (tab === "Subsystems" && bom.some((b) => b.SubsystemID === change.id)) throw new Error("Remove the parts from this subsystem's list first.");
+      if (tab === "Locations" && subsystems().some((s) => s.Location === change.id)) throw new Error("A subsystem uses this location. Change the subsystem location first.");
     }
   }
 }
@@ -380,7 +380,7 @@ async function send(changes, keys) {
   } catch (error) {
     track(keys, -1);
     failed = true;
-    toast(`That change wasn't saved: ${error.message}`, { error: true, timeout: 9000 });
+    toast(`The change was not saved: ${error.message}`, { error: true, timeout: 9000 });
   }
 }
 

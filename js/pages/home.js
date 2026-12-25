@@ -43,7 +43,7 @@ export default function homePage(main, { query }) {
   main.append(
     pageBand({
       home: true,
-      title: firstName ? `What are you looking for, ${firstName}?` : "What are you looking for?",
+      title: "Search the inventory",
       children: h(
         "div",
         { style: { "margin-top": "20px", "max-width": "760px" } },
@@ -62,10 +62,10 @@ export default function homePage(main, { query }) {
         h(
           "section",
           { class: "card" },
-          h("div", { class: "card-head" }, h("h2", {}, "Running low"), h("a", { href: "#/parts?low=1", class: "small" }, "See all")),
+          h("div", { class: "card-head" }, h("h2", {}, "Low stock"), h("a", { href: "#/parts?low=1", class: "small" }, "View all")),
           low.length
             ? h("ul", { class: "list" }, low.map((part) => partListItem(part, part.Type, stockBadge(part))))
-            : h("p", { class: "muted" }, "Nothing is running low."),
+            : h("p", { class: "muted" }, "No parts are low."),
         ),
         upcoming ? eventCard(upcoming) : null,
         h(
@@ -74,7 +74,7 @@ export default function homePage(main, { query }) {
           h("h2", {}, "Recently added"),
           recent.length
             ? h("ul", { class: "list" }, recent.map((part) => partListItem(part, whereText(part), stockBadge(part))))
-            : h("p", { class: "muted" }, "No parts yet."),
+            : h("p", { class: "muted" }, "No parts."),
         ),
     ].filter(Boolean),
   );
@@ -98,8 +98,8 @@ export default function homePage(main, { query }) {
     results.replaceChildren(
       ...[
         found.length ? h("ul", { class: "list card" }, found.slice(0, 20).map((part) => partListItem(part, whereText(part), stockBadge(part)))) : null,
-        found.length > 20 ? h("a", { class: "button button-ghost", style: { "margin-top": "14px" }, href: `#/parts?q=${encodeURIComponent(q)}` }, `See all ${found.length}`) : null,
-        found.length || places ? null : h("div", { class: "empty" }, h("strong", {}, "Nothing found"), "Try fewer words."),
+        found.length > 20 ? h("a", { class: "button button-ghost", style: { "margin-top": "14px" }, href: `#/parts?q=${encodeURIComponent(q)}` }, `View all ${found.length}`) : null,
+        found.length || places ? null : h("div", { class: "empty" }, h("strong", {}, "No results"), "Use fewer words."),
         places,
       ].filter(Boolean),
     );

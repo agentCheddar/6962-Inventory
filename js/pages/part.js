@@ -42,7 +42,7 @@ export default function partPage(main, { params: [id] }) {
   if (!part) {
     main.append(
       pageBand({ eyebrow: "Parts", title: "Part not found" }),
-      h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, `No part has the ID ${id}`), "It may have been typed wrong, or removed. ", h("a", { href: "#/parts" }, "Search parts"))),
+      h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, `No part has the ID ${id}`), "The ID may be incorrect, or the part was deleted. ", h("a", { href: "#/parts" }, "Search parts"))),
     );
     return;
   }
@@ -54,7 +54,7 @@ export default function partPage(main, { params: [id] }) {
     pageBand({
       crumbs: h("ol", { class: "crumbs" }, h("li", {}, h("a", { href: "#/parts" }, "Parts")), type?.Group ? h("li", {}, h("a", { href: `#/parts?group=${encodeURIComponent(type.Group)}` }, type.Group)) : null),
       title: part.Name || "Unnamed part",
-      lede: part.Nickname ? `Also called ${part.Nickname}` : "",
+      lede: part.Nickname ? `Nickname: ${part.Nickname}` : "",
       actions: [
         editable ? h("a", { class: "button button-primary", href: `#/part/${id}/edit` }, icon("edit"), "Edit") : null,
       ],
@@ -89,7 +89,7 @@ function whereCard(part) {
   return h(
     "section",
     { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, "Where it is"), stockBadge(part)),
+    h("div", { class: "card-head" }, h("h2", {}, "Location"), stockBadge(part)),
     rows.length
       ? h(
           "div",
@@ -120,13 +120,13 @@ function whereCard(part) {
             ),
           ),
         )
-      : h("p", { class: "muted" }, "No location yet."),
+      : h("p", { class: "muted" }, "No location."),
     reservedList(part),
     editable
       ? h(
           "div",
           { class: "button-row", style: { "margin-top": "14px" } },
-          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add a place" : "Pick a place"),
+          h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addStock(part) }, icon("plus"), rows.length ? "Add location" : "Select location"),
         )
       : null,
   );
@@ -174,19 +174,19 @@ function mapCard(part) {
 /** Record that some of this part is in another place. */
 async function addStock(part) {
   const start = stockFor(part.PartID)[0]?.LocationID || part["Home location"] || "";
-  const locationId = await pickLocation({ title: "Add a place", start });
+  const locationId = await pickLocation({ title: "Add location", start });
   if (!locationId) return;
   if (stockFor(part.PartID).some((s) => s.LocationID === locationId)) {
-    toast("It's already there. Change the number instead.");
+    toast("The part is already in this location. Change the quantity instead.");
     return;
   }
-  const amount = await askAmount(part, "How many?");
+  const amount = await askAmount(part, "Quantity");
   if (amount === null) return;
   try {
     const changes = [{ tab: "Stock", action: "add", values: { StockID: newId(), PartID: part.PartID, LocationID: locationId, ...amount } }];
     if (!part["Home location"] && can("Parts")) changes.push({ tab: "Parts", action: "update", id: part.PartID, values: { "Home location": locationId } });
     await save(changes);
-    toast("Added.");
+    toast("Location added.");
     refresh();
   } catch (error) {
     toast(error.message, { error: true });
@@ -222,7 +222,7 @@ function askAmount(part, title, initial = null) {
 function moveStock(part, row) {
   const isLevel = trackBy(part) === "Level";
   const total = Number(row.Quantity) || 0;
-  const destination = locationChooser({ title: "Where does it go?" });
+  const destination = locationChooser({ title: "Select location" });
   const qty = h("input", { type: "number", min: "1", max: String(total), value: String(total), inputmode: "numeric" });
 
   const modal = openModal({
@@ -233,7 +233,7 @@ function moveStock(part, row) {
       { class: "stack" },
       h("div", {}, h("p", { class: "small muted", style: { margin: "0 0 4px" } }, "From"), locationCrumbs(row.LocationID, { link: false })),
       h("div", {}, h("p", { class: "small muted", style: { margin: "0 0 4px" } }, "To"), destination.el),
-      isLevel ? null : total > 1 ? field(`How many? (${total} here)`, qty) : null,
+      isLevel ? null : total > 1 ? field(`Quantity (${total} available)`, qty) : null,
       h(
         "button",
         {
@@ -241,7 +241,7 @@ function moveStock(part, row) {
           class: "button button-danger button-small",
           style: { "justify-self": "start" },
           onclick: async () => {
-            if (await confirmDialog("Remove it from here?", "Do this if there are none here.", "Remove", { danger: true })) {
+            if (await confirmDialog("Remove from this location?", "Use this when no parts are left in this location.", "Remove", { danger: true })) {
               await saveQuietly([{ tab: "Stock", action: "delete", id: row.StockID }]);
               modal.close();
               refresh();
@@ -249,7 +249,7 @@ function moveStock(part, row) {
           },
         },
         icon("trash"),
-        "None here anymore",
+        "Remove from this location",
       ),
     ),
     actions: [
@@ -259,8 +259,8 @@ function moveStock(part, row) {
         primary: true,
         run: async (m) => {
           const to = destination.value;
-          if (!to) return toast("Choose where it went.", { error: true });
-          if (to === row.LocationID) return toast("That's where it already is.", { error: true });
+          if (!to) return toast("Select a location.", { error: true });
+          if (to === row.LocationID) return toast("The part is already in this location.", { error: true });
           const moving = isLevel ? 0 : Math.min(total, Math.max(1, Math.round(Number(qty.value) || 0)));
           const existing = stockFor(part.PartID).find((s) => s.LocationID === to);
           const changes = [];
@@ -284,7 +284,7 @@ function moveStock(part, row) {
           try {
             await save(changes);
             m.close();
-            toast("Moved.");
+            toast("Part moved.");
             refresh();
           } catch (error) {
             toast(error.message, { error: true });
@@ -320,10 +320,10 @@ function detailsCard(part) {
       row("Store part number", part["Vendor part number"]),
       row("Manufacturer part number", part["Mfr part number"]),
       row("Price", part["Unit price"] !== "" ? formatMoney(part["Unit price"]) : ""),
-      row("Low at", String(part["Reorder at"] ?? "")),
+      row("Low stock at", String(part["Reorder at"] ?? "")),
       // The list of places already stars the home; say it here only if it isn't there now.
-      row("Home", home && !stockFor(part.PartID).some((s) => s.LocationID === home.LocationID) ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),
-      row("Onshape", onshape ? h("a", { href: onshape, target: "_blank", rel: "noopener noreferrer" }, "Open the CAD ", icon("external")) : ""),
+      row("Home location", home && !stockFor(part.PartID).some((s) => s.LocationID === home.LocationID) ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),
+      row("Onshape", onshape ? h("a", { href: onshape, target: "_blank", rel: "noopener noreferrer" }, "View CAD ", icon("external")) : ""),
       row("Notes", part.Notes),
       row("Added", part["Created on"] ? `${formatDate(part["Created on"])}${part["Created by"] ? ` by ${part["Created by"]}` : ""}` : ""),
     ),
@@ -337,7 +337,7 @@ function detailsCard(part) {
 function actionsCard(part) {
   const link = safeLink(part.Link);
   const buttons = [];
-  const remove = []; // kept behind "Remove this part", away from stray taps
+  const remove = []; // kept behind "Hide or delete", away from stray taps
   if (can("BOM") && part.Archived !== "Yes") {
     buttons.push(h("button", { type: "button", class: "button button-primary button-small", onclick: () => reserveParts([part]) }, icon("list"), "Reserve for a subsystem"));
   }
@@ -345,7 +345,7 @@ function actionsCard(part) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addToPackList(part) }, icon("case"), "Add to a pack list"));
   }
   if (can("Fab Queue")) {
-    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Make more"));
+    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Request fabrication"));
   }
   if (can("Orders") && !isCustom(part)) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part }) }, icon("cart"), "Order"));
@@ -363,9 +363,9 @@ function actionsCard(part) {
           class: "button button-quiet button-small",
           onclick: async () => {
             const ok = await confirmDialog(
-              archived ? "Show this part again?" : "Hide this part?",
-              archived ? "It will show up in searches again." : "It won't show up in searches. You can bring it back later.",
-              archived ? "Show it" : "Hide it",
+              archived ? "Show this part?" : "Hide this part?",
+              archived ? "The part will appear in searches." : "The part will not appear in searches. It can be restored later.",
+              archived ? "Show" : "Hide",
             );
             if (!ok) return;
             await saveQuietly([{ tab: "Parts", action: "update", id: part.PartID, values: { Archived: archived ? "" : "Yes" } }]);
@@ -373,7 +373,7 @@ function actionsCard(part) {
           },
         },
         icon("archive"),
-        archived ? "Show it again" : "Hide it",
+        archived ? "Show part" : "Hide part",
       ),
       h(
         "button",
@@ -387,8 +387,8 @@ function actionsCard(part) {
             const places = stockFor(part.PartID);
             const ok = await confirmDialog(
               `Delete ${part.Name || "this part"}?`,
-              "This can't be undone. To bring it back later, hide it instead.",
-              "Delete for good",
+              "This cannot be undone. To keep the part, hide it instead.",
+              "Delete",
               { danger: true },
             );
             if (!ok) return;
@@ -405,7 +405,7 @@ function actionsCard(part) {
           },
         },
         icon("trash"),
-        "Delete it",
+        "Delete part",
       ),
     );
   }
@@ -414,7 +414,7 @@ function actionsCard(part) {
     "section",
     { class: "card part-actions" },
     h("div", { class: "button-row" }, buttons),
-    remove.length ? h("details", { class: "part-remove" }, h("summary", { class: "small" }, "Remove this part"), h("div", { class: "button-row" }, remove)) : null,
+    remove.length ? h("details", { class: "part-remove" }, h("summary", { class: "small" }, "Hide or delete"), h("div", { class: "button-row" }, remove)) : null,
   );
 }
 
@@ -422,10 +422,10 @@ function addToPackList(part) {
   const open = events().filter((e) => e.Status !== "Done");
   const eventSelect = h("select", {}, open.map((e) => h("option", { value: e.Event }, e.Event)));
   const qty = h("input", { type: "number", min: "1", value: "1", inputmode: "numeric" });
-  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "No place yet" });
+  const into = locationChooser({ title: "Pack into", roots: pitCaseIds(), emptyText: "No location" });
   openModal({
     title: "Add to a pack list",
-    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("How many?", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
+    content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, part.Name), field("Event", eventSelect), field("Quantity", qty), h("div", { class: "field" }, h("span", { class: "label" }, "Pack into"), into.el)),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
@@ -434,13 +434,13 @@ function addToPackList(part) {
         run: async (m) => {
           const event = eventSelect.value;
           if (packItems(event).some((p) => p.PartID === part.PartID)) {
-            toast(`It's already on the ${event} list.`, { error: true });
+            toast(`This part is already on the ${event} list.`, { error: true });
             return;
           }
           try {
             await save([{ tab: "Pack List", action: "add", values: { PackID: newId(), Event: event, PartID: part.PartID, Quantity: Math.max(1, Number(qty.value) || 1), "Pack into": into.value } }]);
             m.close();
-            toast(`Added to ${event}.`, { action: { label: "Open list", run: () => navigate(`/pack/event/${encodeURIComponent(event)}`) } });
+            toast(`Added to ${event}.`, { action: { label: "View list", run: () => navigate(`/pack/event/${encodeURIComponent(event)}`) } });
           } catch (error) {
             toast(error.message, { error: true });
           }

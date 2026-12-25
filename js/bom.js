@@ -68,7 +68,7 @@ export function needsStep(bom) {
 /** Add a subsystem, or edit one. onDone(id) runs after it's saved. */
 export function editSubsystem(subsystem = null, { onDone = null } = {}) {
   const name = h("input", { type: "text", value: subsystem?.Name || "", placeholder: "Intake" });
-  const place = locationChooser({ value: subsystem?.Location || "", title: "Where do its parts go?" });
+  const place = locationChooser({ value: subsystem?.Location || "", title: "Location" });
   const notes = h("textarea", { rows: "2" }, subsystem?.Notes || "");
   const empty = subsystem && !bomFor(subsystem.SubsystemID).length;
   openModal({
@@ -77,13 +77,13 @@ export function editSubsystem(subsystem = null, { onDone = null } = {}) {
       "div",
       { class: "stack" },
       field("Name", name, { required: true }),
-      h("div", { class: "field" }, h("span", { class: "label" }, "Where do its parts go?"), place.el),
+      h("div", { class: "field" }, h("span", { class: "label" }, "Location"), place.el),
       subsystem ? field("Notes", notes) : null,
     ),
     actions: [
       empty
         ? {
-            label: "Delete it",
+            label: "Delete",
             danger: true,
             run: async (m) => {
               try {
@@ -97,13 +97,13 @@ export function editSubsystem(subsystem = null, { onDone = null } = {}) {
           }
         : { label: "Cancel", run: (m) => m.close() },
       {
-        label: subsystem ? "Save" : "Add it",
+        label: subsystem ? "Save" : "Add",
         primary: true,
         run: async (m) => {
           const newName = name.value.trim();
-          if (!newName) return toast("Give it a name.", { error: true });
-          if (!place.value) return toast("Pick where its parts go.", { error: true });
-          if (subsystems().some((s) => s !== subsystem && s.Name.toLowerCase() === newName.toLowerCase())) return toast(`There's already a ${newName}.`, { error: true });
+          if (!newName) return toast("Enter a name.", { error: true });
+          if (!place.value) return toast("Select a location.", { error: true });
+          if (subsystems().some((s) => s !== subsystem && s.Name.toLowerCase() === newName.toLowerCase())) return toast(`A subsystem named ${newName} already exists.`, { error: true });
           const id = subsystem?.SubsystemID || newId();
           const values = { Name: newName, Location: place.value, Notes: notes.value };
           try {
@@ -192,7 +192,7 @@ function reserveChanges({ part, subsystem, count, step = "", cuts = "", process 
 /** One part in the dialog: how many, its STEP file if it's a custom part, and
  *  the lengths to cut if it's a tube or shaft. */
 function reserveRow(part) {
-  const count = stepper(1, () => {}, { min: 1, label: `How many ${part.Name}` });
+  const count = stepper(1, () => {}, { min: 1, label: `Quantity of ${part.Name}` });
   const input = count.querySelector("input");
   const read = () => Math.max(1, Math.round(Number(input.value) || 1));
   const custom = isCustom(part);
@@ -216,9 +216,9 @@ function reserveRow(part) {
     if (custom) {
       const make = Math.max(0, read() - summary.free);
       const waiting = !step.chosen && !stepFileOf(part.PartID);
-      note.textContent = !make ? "Already made, so nothing goes to the fab queue." : waiting ? "The shop needs its STEP file to make it. You can add it later." : `${make} will go to the fab queue.`;
+      note.textContent = !make ? "In stock. Nothing will be added to the fab queue." : waiting ? "A STEP file is required for fabrication. It can be added later." : `${make} will be added to the fab queue.`;
     } else if (summary.kind === "count" && read() > summary.free) {
-      note.textContent = `Only ${summary.free} free. You can still reserve them, and the list will say how many to get.`;
+      note.textContent = `${summary.free} available. The list will show the remaining quantity needed.`;
     } else note.textContent = "";
     note.hidden = !note.textContent;
   }
@@ -249,7 +249,7 @@ function reserveRow(part) {
 function subsystemPicker(subsystemId) {
   const all = subsystems();
   const start = subsystemId || (all.some((s) => s.SubsystemID === lastSubsystem) ? lastSubsystem : all.length === 1 ? all[0].SubsystemID : "");
-  return select([{ value: "", label: "Pick a subsystem" }, ...all.map((s) => ({ value: s.SubsystemID, label: s.Name }))], start);
+  return select([{ value: "", label: "Select a subsystem" }, ...all.map((s) => ({ value: s.SubsystemID, label: s.Name }))], start);
 }
 
 /**
@@ -258,13 +258,13 @@ function subsystemPicker(subsystemId) {
  */
 export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
   if (!subsystems().length) {
-    if (!can("Subsystems")) return toast("There are no subsystems yet. Ask a lead to add one.", { error: true });
+    if (!can("Subsystems")) return toast("No subsystems. Contact a lead to add one.", { error: true });
     return editSubsystem(null, { onDone: (id) => reserveParts(parts, { subsystemId: id, onDone }) });
   }
   const picker = subsystemPicker(subsystemId);
   const rowsShown = parts.map(reserveRow);
   openModal({
-    title: parts.length === 1 ? "Reserve this part" : `Reserve ${plural(parts.length, "part")}`,
+    title: parts.length === 1 ? "Reserve part" : `Reserve ${plural(parts.length, "part")}`,
     content: h("div", { class: "stack" }, field("Subsystem", picker), h("div", {}, rowsShown.map((r) => r.el))),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
@@ -274,7 +274,7 @@ export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
         run: (m) =>
           busy(m, async () => {
             const subsystem = getSubsystem(picker.value);
-            if (!subsystem) throw new Error("Pick a subsystem first.");
+            if (!subsystem) throw new Error("Select a subsystem.");
             const changes = [];
             const lengths = rowsShown.map((row) => row.cuts?.read() || ""); // checked before any upload
             for (const [i, row] of rowsShown.entries()) {
@@ -284,7 +284,7 @@ export function reserveParts(parts, { subsystemId = "", onDone = null } = {}) {
             await save(changes);
             lastSubsystem = subsystem.SubsystemID;
             m.close();
-            toast(`Reserved for ${subsystem.Name}.`, { action: { label: "See the list", run: () => navigate(`/bom/${subsystem.SubsystemID}`) } });
+            toast(`Reserved for ${subsystem.Name}.`, { action: { label: "View list", run: () => navigate(`/bom/${subsystem.SubsystemID}`) } });
             if (onDone) onDone();
             else refresh();
           }),
@@ -305,17 +305,17 @@ export function reserveNewCustomPart(subsystem) {
       "div",
       { class: "stack" },
       field("Name", name, { required: true }),
-      h("div", { class: "form-grid" }, field("How many?", count), making.fields),
-      h("div", { class: "field" }, h("span", { class: "label" }, "STEP file"), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "The shop needs it to make the part. You can add it later.")),
+      h("div", { class: "form-grid" }, field("Quantity", count), making.fields),
+      h("div", { class: "field" }, h("span", { class: "label" }, "STEP file"), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "Required for fabrication. It can be added later.")),
     ),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: "Add it",
+        label: "Add part",
         primary: true,
         run: (m) =>
           busy(m, async () => {
-            if (!name.value.trim()) throw new Error("Give the part a name.");
+            if (!name.value.trim()) throw new Error("Enter a name.");
             const { Process: process, Material: material, thickness } = making.read();
             const part = { PartID: newId(), Name: name.value.trim(), Type: "Custom part", Material: material, "Cross section": thickness, "Track by": "Count" };
             const { step: link, photo } = await step.upload();
@@ -335,8 +335,8 @@ export function addStepFile(bom) {
   const part = getPart(bom.PartID);
   const step = stepField({ alreadyHave: Boolean(bom["STEP file"]) });
   openModal({
-    title: bom["STEP file"] ? "Change the STEP file" : "Add the STEP file",
-    content: h("div", { class: "stack" }, h("strong", {}, part?.Name || ""), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "In Onshape: right-click the part, then Export, then STEP.")),
+    title: bom["STEP file"] ? "Change STEP file" : "Add STEP file",
+    content: h("div", { class: "stack" }, h("strong", {}, part?.Name || ""), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "To export from Onshape, right-click the part and select Export, then STEP.")),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
@@ -344,14 +344,14 @@ export function addStepFile(bom) {
         primary: true,
         run: (m) =>
           busy(m, async () => {
-            if (!step.chosen) throw new Error("Choose the STEP file first.");
+            if (!step.chosen) throw new Error("Select a STEP file.");
             const { step: link, photo } = await step.upload();
             const now = getBom(bom.BOMID) || bom;
             const make = fabFor(now) ? 0 : pickPlan(now).short;
             const fab = fabChanges({ part, subsystem: getSubsystem(now.SubsystemID), bom: now, make, step: link });
             await save([...photoChanges(getPart(bom.PartID) || part, photo), ...fab.changes, { tab: "BOM", action: "update", id: now.BOMID, values: { "STEP file": link, ...(fab.fabId ? { FabID: fab.fabId } : {}) } }]);
             m.close();
-            toast(fab.fabId ? "Uploaded. The fab queue has it." : "Uploaded.");
+            toast(fab.fabId ? "STEP file added to the fab queue." : "STEP file uploaded.");
             refresh();
           }),
       },
@@ -365,7 +365,7 @@ async function busy(modal, work) {
   const main = buttons.at(-1);
   const label = main.textContent;
   for (const b of buttons) b.disabled = true;
-  main.textContent = "One moment…";
+  main.textContent = "Saving…";
   try {
     await work();
   } catch (error) {
@@ -437,7 +437,7 @@ export async function moveToSubsystem(bom, count = Infinity, cutDone = null) {
   const ready = Math.min(plan.ready, count);
   const take = takeSome(plan.take, ready);
   if (!ready) return;
-  if (!getLocation(place)) return toast("This subsystem has no place yet. Ask a lead to pick one.", { error: true });
+  if (!getLocation(place)) return toast("This subsystem has no location. Contact a lead to set one.", { error: true });
 
   const changes = [];
   if (trackBy(part) === "Level") {
@@ -507,7 +507,7 @@ export async function putBack(bomId, from, cutDone = null) {
   changes.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { Moved: left || "", ...(left ? {} : { "Moved to": "", "Moved by": "", "Moved on": "" }), ...(cutDone !== null ? { "Cut done": cutDone } : left ? {} : { "Cut done": "" }) }, expect: { Moved: bom.Moved ?? "" } });
   try {
     await save(changes);
-    toast("Put back.");
+    toast("Parts returned.");
     refresh();
   } catch (error) {
     toast(error.message, { error: true });

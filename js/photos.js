@@ -7,7 +7,7 @@ import { joinZoom, splitZoom } from "./photo-zoom.js";
 
 /** Read an image file and return a smaller JPEG as a data: URL. */
 export async function shrinkPhoto(file, maxSide = BACKEND === "local" ? 640 : 1200, quality = 0.82) {
-  if (!file || !file.type.startsWith("image/")) throw new Error("That file isn't a photo.");
+  if (!file || !file.type.startsWith("image/")) throw new Error("This file is not a photo.");
   const bitmap = await loadBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
@@ -36,7 +36,7 @@ async function loadBitmap(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Couldn't open that photo. Try a JPEG or PNG."));
+    img.onerror = () => reject(new Error("The photo could not be opened. Use a JPEG or PNG."));
     img.src = URL.createObjectURL(file);
   });
 }

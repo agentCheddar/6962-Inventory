@@ -80,7 +80,7 @@ they can change:
 - **Lead**: also locations, events, the pit kit and part types.
 - **Mentor** and **Admin**: everything, including Users.
 
-Someone not on the list can choose "I'm not on the list" and type their name.
+Someone not on the list can choose "Name not listed" and type their name.
 They get Member.
 
 **Roles are on trust.** Anyone with the passcode can pick any name, so a
@@ -106,7 +106,7 @@ python3 dev-server.py
 
 Open <http://localhost:8962>, type the passcode, pick your name, and add a
 test part. Check that it appears on the sheet, then hide it
-("Remove this part" on its page).
+("Hide or delete" on its page).
 
 (`?backend=local` at the end of the address switches back to the sample data
 for that browser tab; `?backend=sheet` switches to the sheet. The sample
@@ -165,17 +165,17 @@ The web app address stays the same, so `js/config.js` doesn't change.
 
 | What you see | What to do |
 | --- | --- |
-| "That passcode isn't right" | Check `TEAM_PASSCODE` in Apps Script → Project Settings → Script Properties. |
+| "Incorrect passcode" | Check `TEAM_PASSCODE` in Apps Script → Project Settings → Script Properties. |
 | "Too many wrong passcodes" | Someone typed it wrong 30 times. Wait 15 minutes. If it keeps happening, someone may be guessing: change the passcode. |
-| "TEAM_PASSCODE isn't set" | Add it in Script Properties (step 2). |
-| Your name isn't on the sign-in list | Add it on the Users tab with Active `Yes`, or use "I'm not on the list". |
-| "… has been turned off on the Users tab" | Set Active to `Yes` on their row. |
-| "Photos and files need a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
-| The BOM page says "Not set up yet" | Do all three steps in "Updating the server", then reload the app. |
+| "TEAM_PASSCODE is not set" | Add it in Script Properties (step 2). |
+| Your name isn't on the sign-in list | Add it on the Users tab with Active `Yes`, or use "Name not listed". |
+| "… is inactive on the Users tab" | Set Active to `Yes` on their row. |
+| "Photos and files require a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
+| The BOM page says "Not set up" | Do all three steps in "Updating the server", then reload the app. |
 | The Orders page is missing | Fill in **Order sheet ID** on the Settings tab, and do "Updating the server". |
-| "The app can't open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
+| "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
-| A vendor link says the store "isn't answering right now" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
+| A vendor link says the store "is not responding" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |
 | Anything else | In the Apps Script editor, **Executions** (left sidebar) shows each request and any error. |
 

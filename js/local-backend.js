@@ -122,7 +122,7 @@ export const PROTOTYPE_PASSCODE = "sample";
  * A plain email is also accepted, as a stand-in for Google sign-in.
  */
 function authenticate(token, action) {
-  if (!token) throw fail("signin", "Sign in first.");
+  if (!token) throw fail("signin", "Sign in to continue.");
   if (String(token).startsWith("{")) {
     let details;
     try {
@@ -130,20 +130,20 @@ function authenticate(token, action) {
     } catch {
       throw fail("signin", "Sign in again.");
     }
-    if (String(details.passcode || "").trim() !== PROTOTYPE_PASSCODE) throw fail("signin", "That passcode isn't right.");
+    if (String(details.passcode || "").trim() !== PROTOTYPE_PASSCODE) throw fail("signin", "Incorrect passcode.");
     if (action === "people") return { email: "", name: "", role: "" };
     const guest = String(details.guest || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (guest) return { email: "", name: guest, role: "Member" };
-    return userFromUsersTab(String(details.person || ""), "Pick your name again.");
+    return userFromUsersTab(String(details.person || ""), "Select your name again.");
   }
-  return userFromUsersTab(String(token), "That person isn't on the Users tab.");
+  return userFromUsersTab(String(token), "This user is not on the Users tab.");
 }
 
 function userFromUsersTab(emailText, missing) {
   const email = emailText.trim().toLowerCase();
   const row = email && db.tables.Users.find((u) => u.Email.toLowerCase() === email);
   if (!row) throw fail("signin", missing);
-  if (row.Active !== "Yes") throw fail("not-allowed", `${row.Name || email} has been turned off on the Users tab.`);
+  if (row.Active !== "Yes") throw fail("not-allowed", `${row.Name || email} is inactive on the Users tab.`);
   return { email, name: row.Name || email, role: ROLES[row.Role] ? row.Role : "Member" };
 }
 
@@ -190,7 +190,7 @@ const ACTIONS = {
       const { tab } = change;
       const headers = next.headers[tab];
       if (!headers) throw fail("error", `There is no tab called “${tab}”.`);
-      if (!canEdit(user, tab)) throw fail("forbidden", `A ${user.role} can't change ${tab}. Ask a lead or mentor.`);
+      if (!canEdit(user, tab)) throw fail("forbidden", `A ${user.role} cannot change ${tab}. Contact a lead or mentor.`);
       const keyColumn = headers[0];
       const rows = next.tables[tab];
       const values = change.values || {};
@@ -198,7 +198,7 @@ const ACTIONS = {
       if (change.action === "add") {
         let key = normaliseKey(tab, values[keyColumn] ?? change.id ?? "");
         if (!key) key = uniqueId(rows, keyColumn);
-        if (CODE_ID_TABS.includes(tab) && !/^[0-9a-f]{8}$/.test(key)) throw fail("error", `“${key}” isn't an 8-character ID.`);
+        if (CODE_ID_TABS.includes(tab) && !/^[0-9a-f]{8}$/.test(key)) throw fail("error", `“${key}” is not an 8-character ID.`);
         if (rows.some((r) => sameKey(r[keyColumn], key))) throw fail("exists", `${tab} already has “${key}”.`);
         checkRules(tab, null, values, user);
         const row = Object.fromEntries(headers.map((h) => [h, ""]));
@@ -209,7 +209,7 @@ const ACTIONS = {
         records.push({ tab, record: row });
       } else if (change.action === "update") {
         const row = rows.find((r) => sameKey(r[keyColumn], change.id));
-        if (!row) throw fail("missing", `${tab} has no row “${change.id}”. Someone may have removed it; reload the page.`);
+        if (!row) throw fail("missing", `${tab} has no row “${change.id}”. It may have been deleted. Reload the page.`);
         checkExpected(row, change.expect);
         checkRules(tab, row, values, user);
         assign(row, values, headers, keyColumn);
@@ -243,7 +243,7 @@ const ACTIONS = {
   /** Add, change or remove orders: saveOrders_ in Code.gs has the same rules. */
   saveOrders(request, user) {
     const changes = request.changes || [];
-    if (!changes.length) throw fail("error", "There's nothing to save.");
+    if (!changes.length) throw fail("error", "No changes to save.");
     const next = structuredClone(db);
     const buys = ORDER_ROLES[user.role].includes("Order status");
     const today = todayText();
@@ -275,19 +275,19 @@ const ACTIONS = {
 
   uploadPhoto(request) {
     const dataUrl = String(request.dataUrl || "");
-    if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) throw fail("error", "That file isn't a photo.");
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) throw fail("error", "This file is not a photo.");
     // The prototype keeps the (already shrunk) photo itself in place of a
     // Drive link.
     return { url: dataUrl };
   },
 
   uploadStep(request) {
-    if (!/\.(step|stp)$/i.test(String(request.name || ""))) throw fail("error", "That isn't a STEP file. Its name should end in .step or .stp.");
+    if (!/\.(step|stp)$/i.test(String(request.name || ""))) throw fail("error", "This is not a STEP file. The name must end in .step or .stp.");
     const data = String(request.data || "");
-    if (!atob(data.slice(0, 268)).includes("ISO-10303-21")) throw fail("error", "That isn't a STEP file. Export it again as STEP.");
+    if (!atob(data.slice(0, 268)).includes("ISO-10303-21")) throw fail("error", "This is not a valid STEP file. Export it again as STEP.");
     // The prototype keeps the file itself in place of a Drive link, and a
     // browser only has room for small ones.
-    if (data.length > 700000) throw fail("storage", "The prototype only has room for STEP files up to 500 KB. The real app takes 25 MB.");
+    if (data.length > 700000) throw fail("storage", "The prototype accepts STEP files up to 500 KB. The live app accepts up to 25 MB.");
     return { url: `data:application/step;base64,${data}` };
   },
 
@@ -353,7 +353,7 @@ function orderValues(values = {}, order, buys) {
   const out = {};
   for (const [header, raw] of Object.entries(values)) {
     const isRequest = ORDER_REQUEST_COLUMNS.includes(header);
-    if (!isRequest && !ORDER_STATUS_COLUMNS.includes(header)) throw fail("error", `The app can't change “${header}” on the order sheet.`);
+    if (!isRequest && !ORDER_STATUS_COLUMNS.includes(header)) throw fail("error", `The app cannot change “${header}” on the order sheet.`);
     let value = String(raw ?? "").trim();
     if (value && ORDER_NUMBERS.includes(header)) {
       if (!(Number(value) >= 0)) throw fail("error", `“${value}” is not a number.`);
@@ -372,18 +372,18 @@ function orderValues(values = {}, order, buys) {
 /** Stop if a row isn't how the person saw it (checkExpected_ in Code.gs). */
 function checkExpected(row, expect) {
   for (const [column, value] of Object.entries(expect || {})) {
-    if (String(row[column] ?? "") !== String(coerce(column, value))) throw fail("changed", "Someone else just changed this part. Look again, then retry.");
+    if (String(row[column] ?? "") !== String(coerce(column, value))) throw fail("changed", "This part was changed by someone else. Review it and try again.");
   }
 }
 
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules(tab, row, values, user) {
   if (tab !== "Users") return;
-  if (values.Role !== undefined && !ROLES[values.Role]) throw fail("error", `“${values.Role}” isn't a role.`);
+  if (values.Role !== undefined && !ROLES[values.Role]) throw fail("error", `“${values.Role}” is not a role.`);
   const email = String(row ? row.Email : values.Email || "").trim().toLowerCase();
   if (email === user.email) {
     const losesAccess = (values.Active !== undefined && values.Active !== "Yes") || (values.Role !== undefined && !ROLES[values.Role].includes("Users"));
-    if (losesAccess) throw fail("forbidden", "You can't take away your own access. Ask another mentor.");
+    if (losesAccess) throw fail("forbidden", "You cannot remove your own access. Contact another mentor.");
   }
 }
 
@@ -408,12 +408,12 @@ function uniqueId(rows, keyColumn) {
 /** Why a part or location can't be deleted yet, or "" (stillUsed_ in Code.gs). */
 function stillUsed(db, tab, id) {
   const uses = (other, column) => db.tables[other].some((row) => sameKey(row[column], id) && row.Archived !== "Yes");
-  if (tab === "Parts" && uses("BOM", "PartID")) return "This part is reserved for a subsystem. Take it off the bill of materials first.";
-  if (tab === "Locations" && uses("Subsystems", "Location")) return "A subsystem's parts go here. Give the subsystem another place first.";
-  if (tab === "Subsystems" && uses("BOM", "SubsystemID")) return "Take the parts off this subsystem's list first.";
-  if (tab === "Parts" && uses("Stock", "PartID")) return "Take this part out of its locations first.";
-  if (tab === "Locations" && uses("Locations", "Parent")) return "Empty this location first: there are other locations inside it.";
-  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts out of this location first.";
+  if (tab === "Parts" && uses("BOM", "PartID")) return "This part is reserved for a subsystem. Remove it from the bill of materials first.";
+  if (tab === "Locations" && uses("Subsystems", "Location")) return "A subsystem uses this location. Change the subsystem location first.";
+  if (tab === "Subsystems" && uses("BOM", "SubsystemID")) return "Remove the parts from this subsystem's list first.";
+  if (tab === "Parts" && uses("Stock", "PartID")) return "Remove this part from its locations first.";
+  if (tab === "Locations" && uses("Locations", "Parent")) return "This location contains other locations. Move them first.";
+  if (tab === "Locations" && uses("Stock", "LocationID")) return "Move the parts to another location first.";
   return "";
 }
 

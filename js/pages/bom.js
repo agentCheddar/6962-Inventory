@@ -23,7 +23,7 @@ export default function bomPage(main) {
   main.append(
     pageBand({
       title: "Bill of materials",
-      lede: "The parts each subsystem needs.",
+      lede: "Parts required for each subsystem.",
       actions: can("Subsystems") ? [h("button", { type: "button", class: "button button-primary", onclick: () => editSubsystem(null, { onDone: (id) => navigate(`/bom/${id}`) }) }, icon("plus"), "New subsystem")] : null,
     }),
     h(
@@ -31,13 +31,13 @@ export default function bomPage(main) {
       { class: "shell-wide page" },
       all.length
         ? h("div", { class: "dash" }, all.map(subsystemCard))
-        : h("div", { class: "empty" }, h("strong", {}, "No subsystems yet"), can("Subsystems") ? "" : "A lead or mentor can add one."),
+        : h("div", { class: "empty" }, h("strong", {}, "No subsystems"), can("Subsystems") ? "" : "A lead or mentor can add one."),
     ),
   );
 }
 
 function notSetUp(main) {
-  main.append(pageBand({ title: "Bill of materials" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Not set up yet"), "A mentor needs to update the server. See docs/setup.md, “Updating the server”.")));
+  main.append(pageBand({ title: "Bill of materials" }), h("div", { class: "shell page" }, h("div", { class: "empty" }, h("strong", {}, "Not set up"), "A mentor needs to update the server. See docs/setup.md, “Updating the server”.")));
 }
 
 /** How far along a list is: rows whose parts have all been moved. */
@@ -54,9 +54,9 @@ function subsystemCard(subsystem) {
     "a",
     { class: "event-card", href: `#/bom/${subsystem.SubsystemID}` },
     h("div", { class: "card-head" }, h("h3", {}, subsystem.Name), noStep ? h("span", { class: "chip chip-fill" }, `${plural(noStep, "STEP file")} missing`) : null),
-    h("span", { class: "small muted" }, getLocation(subsystem.Location) ? locationTitle(getLocation(subsystem.Location)) : "No place yet"),
+    h("span", { class: "small muted" }, getLocation(subsystem.Location) ? locationTitle(getLocation(subsystem.Location)) : "No location"),
     h("div", { class: "progress", "aria-hidden": "true" }, h("span", { style: { width: `${percent}%` } })),
-    h("span", { class: "small muted" }, rows.length ? `${done} of ${plural(rows.length, "part")} moved` : "Nothing on the list yet"),
+    h("span", { class: "small muted" }, rows.length ? `${done} of ${plural(rows.length, "part")} moved` : "No parts"),
   );
 }
 
@@ -92,13 +92,13 @@ export function subsystemPage(main, { params: [id] }) {
       title: subsystem.Name,
       lede: subsystem.Notes,
       actions: [
-        h("button", { type: "button", class: "button button-primary", onclick: () => addPart(subsystem) }, icon("plus"), "Add to this list"),
+        h("button", { type: "button", class: "button button-primary", onclick: () => addPart(subsystem) }, icon("plus"), "Add part"),
         can("Subsystems") ? h("button", { type: "button", class: "button button-ghost", onclick: () => editSubsystem(subsystem) }, icon("edit"), "Edit") : null,
       ],
       children: h(
         "div",
         { class: "bom-progress" },
-        h("div", { class: "bom-place" }, h("span", {}, "Parts go in"), locationCrumbs(subsystem.Location, { skipTop: true })),
+        h("div", { class: "bom-place" }, h("span", {}, "Location"), locationCrumbs(subsystem.Location, { skipTop: true })),
         h("div", { class: "progress", role: "progressbar", "aria-valuenow": String(percent), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Moved" }, h("span", { style: { width: `${percent}%` } })),
         rows.length ? h("span", { class: "small" }, `${done} of ${plural(rows.length, "part")} moved`) : null,
       ),
@@ -106,9 +106,9 @@ export function subsystemPage(main, { params: [id] }) {
     h(
       "div",
       { class: "shell-wide page" },
-      rows.length ? null : h("div", { class: "empty" }, h("strong", {}, "Nothing on this list yet"), "Add the parts this subsystem needs."),
-      pile("Get these", piles.get),
-      pile("Can't get yet", piles.wait),
+      rows.length ? null : h("div", { class: "empty" }, h("strong", {}, "No parts"), "Add the parts required for this subsystem."),
+      pile("To move", piles.get),
+      pile("Unavailable", piles.wait),
       pile("Moved", piles.done),
     ),
   );
@@ -137,10 +137,10 @@ function bomRow(bom, { take, ready, short }) {
   // A cut list is ticked off piece by piece, and the last tick moves the part.
   const cutting = hasPiecesLeft(bom);
   // How many to move now. It starts at all of them.
-  const amount = ready > 1 && !cutting ? stepper(ready, () => {}, { min: 1, max: ready, label: `How many ${part.Name} to move` }) : null;
+  const amount = ready > 1 && !cutting ? stepper(ready, () => {}, { min: 1, max: ready, label: `Quantity of ${part.Name} to move` }) : null;
   const move = (event) => {
     const count = amount ? Number(amount.querySelector("input").value) : 1;
-    if (!(count >= 1 && count <= ready)) return toast(`Pick a number from 1 to ${ready}.`, { error: true });
+    if (!(count >= 1 && count <= ready)) return toast(`Enter a number from 1 to ${ready}.`, { error: true });
     event.currentTarget.disabled = true;
     moveToSubsystem(bom, Math.round(count));
   };
@@ -156,10 +156,10 @@ function bomRow(bom, { take, ready, short }) {
       h("a", { class: "pack-name", href: `#/part/${bom.PartID}` }, part.Name, ` ×${bom.Quantity}`),
       cutTicks(bom, (done, finished) => tickCut(bom, done, finished)),
       take.map(({ stock, count }) => line(take.length > 1 ? `Take ${count} from` : "Take from", placeText(stock.LocationID))),
-      moved ? line(left ? `${moved} already in` : "In", getLocation(bom["Moved to"]) ? placeText(bom["Moved to"]) : "a place that was removed") : null,
+      moved ? line(left ? `${moved} moved to` : "Moved to", getLocation(bom["Moved to"]) ? placeText(bom["Moved to"]) : "a deleted location") : null,
       // Why some of it can't be fetched yet.
-      short && making ? line(`${short} being made:`, h("a", { href: "#/fab" }, fab.Status)) : null,
-      short && !making && known ? line(isLevel ? "We're out." : `Need ${short} more.`, custom || can("Orders") ? "" : "Tell whoever orders parts.") : null,
+      short && making ? line(`${short} in fabrication:`, h("a", { href: "#/fab" }, fab.Status)) : null,
+      short && !making && known ? line(isLevel ? "Out of stock." : `${short} more needed.`, custom || can("Orders") ? "" : "Contact a lead to order more.") : null,
       bom.Notes ? h("span", {}, bom.Notes) : null,
     ),
     h(
@@ -167,8 +167,8 @@ function bomRow(bom, { take, ready, short }) {
       { class: "button-row" },
       amount,
       ready && !cutting ? h("button", { type: "button", class: "button button-primary button-small", onclick: move }, icon("move"), "Move to bin") : null,
-      needsStep(bom) ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, icon("plus"), "Add the STEP file") : null,
-      custom && short && !making && !needsStep(bom) ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part: known }) }, icon("wrench"), "Make more") : null,
+      needsStep(bom) ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, icon("plus"), "Add STEP file") : null,
+      custom && short && !making && !needsStep(bom) ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part: known }) }, icon("wrench"), "Request fabrication") : null,
       known && !custom && short && !making && can("Orders") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part: known, quantity: isLevel ? 1 : short, subsystem: getSubsystem(bom.SubsystemID)?.Name }) }, icon("cart"), "Order") : null,
       step ? h("a", { class: "button button-quiet button-small", href: step, ...(step.startsWith("data:") ? { download: `${part.Name}.step` } : { target: "_blank", rel: "noopener noreferrer" }) }, "STEP file") : null,
       h("button", { type: "button", class: "icon-button", "aria-label": `Edit ${part.Name}`, title: "Edit", onclick: () => editRow(bom) }, icon("edit")),
@@ -185,7 +185,7 @@ function addPart(subsystem) {
   const finder = partFinder((part) => {
     modal.close();
     reserveParts([part], { subsystemId: subsystem.SubsystemID });
-  }, { placeholder: "Which part?" });
+  }, { placeholder: "Name, part number or ID" });
   const modal = openModal({
     title: `Add to ${subsystem.Name}`,
     content: h(
@@ -217,22 +217,22 @@ function editRow(bom) {
     content: h(
       "div",
       { class: "stack" },
-      field(cuts ? "How many whole ones?" : "How many?", count),
+      field(cuts ? "Quantity (full pieces)" : "Quantity", count),
       cuts ? h("div", { class: "field" }, h("span", { class: "label" }, "Cut to"), cuts.el) : null,
       field("Notes", notes),
       h(
         "div",
         { class: "button-row" },
-        moved ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (modal.close(), askPutBack(bom)) }, icon("back"), "Put them back") : null,
-        bom["STEP file"] ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (modal.close(), addStepFile(bom)) }, "Change the STEP file") : null,
+        moved ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (modal.close(), askPutBack(bom)) }, icon("back"), "Return parts") : null,
+        bom["STEP file"] ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => (modal.close(), addStepFile(bom)) }, "Change STEP file") : null,
       ),
     ),
     actions: [
       {
-        label: "Take it off the list",
+        label: "Remove from list",
         danger: true,
         run: async (m) => {
-          if (moved) return toast("Put the parts back first.", { error: true });
+          if (moved) return toast("Return the parts first.", { error: true });
           await saveAndClose(m, removeChanges(bom));
         },
       },
@@ -241,7 +241,7 @@ function editRow(bom) {
         primary: true,
         run: async (m) => {
           const next = Math.max(1, Math.round(Number(count.value) || 1));
-          if (next < moved) return toast(`${moved} have already been moved. Put them back first.`, { error: true });
+          if (next < moved) return toast(`${moved} have already been moved. Return them first.`, { error: true });
           let lengths = "";
           try {
             if (cuts) lengths = cuts.read();
@@ -272,17 +272,17 @@ async function saveAndClose(modal, changes) {
 function askPutBack(bom) {
   const part = partOrMissing(bom.PartID);
   const elsewhere = stockFor(bom.PartID).find((s) => s.LocationID !== bom["Moved to"])?.LocationID;
-  const place = locationChooser({ value: getLocation(part["Home location"]) ? part["Home location"] : elsewhere || "", title: "Where do they go?" });
+  const place = locationChooser({ value: getLocation(part["Home location"]) ? part["Home location"] : elsewhere || "", title: "Select location" });
   openModal({
-    title: "Put them back",
+    title: "Return parts",
     content: h("div", { class: "stack" }, h("p", { class: "muted", style: { margin: 0 } }, `${bom.Moved} × ${part.Name}`), place.el),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: "Put back",
+        label: "Return",
         primary: true,
         run: (m) => {
-          if (!place.value) return toast("Pick where they go.", { error: true });
+          if (!place.value) return toast("Select a location.", { error: true });
           m.close();
           putBack(bom.BOMID, [{ to: place.value, count: Number(bom.Moved) }]);
         },

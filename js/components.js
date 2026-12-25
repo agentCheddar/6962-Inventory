@@ -62,7 +62,7 @@ export function partPhoto(part, className = "") {
 }
 
 function emptyThumb(className) {
-  return h("span", { class: `${className} thumb-empty`, title: "No photo yet" }, icon("image"));
+  return h("span", { class: `${className} thumb-empty`, title: "No photo" }, icon("image"));
 }
 
 /** Only web links and photos the app made itself; never script: links. */
@@ -79,7 +79,7 @@ export function safeLink(value) {
 
 /**
  * How much of a part there is, always with a word beside the number
- * ("10 in stock", "Only 2 left"), because part names are full of numbers.
+ * ("10 in stock", "2 left"), because part names are full of numbers.
  */
 export function stockBadge(part) {
   const summary = stockSummary(part);
@@ -93,10 +93,10 @@ function amountChip(part, summary) {
     if (!summary.level) return h("span", { class: "chip" }, "Not stocked");
     return levelChip(summary.level);
   }
-  if (!isLow(part)) return countChip(summary.free, summary.reserved ? "free" : "in stock");
+  if (!isLow(part)) return countChip(summary.free, summary.reserved ? "available" : "in stock");
   if (summary.total === 0) return levelChip("Out");
-  if (summary.free === 0) return h("span", { class: "chip chip-fill" }, "None free");
-  return h("span", { class: "chip chip-fill" }, h("span", {}, "Only ", h("strong", {}, String(summary.free)), " left"));
+  if (summary.free === 0) return h("span", { class: "chip chip-fill" }, "None available");
+  return h("span", { class: "chip chip-fill" }, h("span", {}, h("strong", {}, String(summary.free)), " left"));
 }
 
 /** A number with the word that says what it counts: "4 here". */
@@ -147,8 +147,8 @@ export function makingFields({ process = "", material = "", thickness = "", askT
     fields: [field("Process", processBox), materialField, thicknessField],
     read() {
       const typed = thicknessBox.value.trim();
-      if (needsThickness() && !typed) throw new Error("Pick the material's thickness for the CNC router.");
-      if (needsThickness() && !picking && parseLength(typed) === null) throw new Error(`“${typed}” isn't a thickness. Type it like 1/4 or 0.125.`);
+      if (needsThickness() && !typed) throw new Error("Select a material thickness for the CNC router.");
+      if (needsThickness() && !picking && parseLength(typed) === null) throw new Error(`“${typed}” is not a valid thickness. Example: 1/4 or 0.125.`);
       return { Process: processBox.value, Material: materialBox.input.value.trim(), thickness: !needsThickness() ? "" : picking ? typed : tidyLength(typed) };
     },
   };
@@ -162,7 +162,7 @@ export function specLabel(type, column) {
 /** Where a part is, in a few words: "Rack-B › SB-30 Hex Hubs", "+2 more". */
 export function whereText(part) {
   const rows = stockFor(part.PartID);
-  if (!rows.length) return "No location yet";
+  if (!rows.length) return "No location";
   const first = locationPath(rows[0].LocationID);
   const short = first
     .slice(1)
@@ -362,10 +362,10 @@ export function partFinder(onPick, { placeholder = "Search parts", filter = null
  * The photo picker. `value` is the current photo: a link or a data: URL.
  * A photo is always optional.
  *
- * Besides taking or choosing a photo, "Use a link" opens a box to paste the
+ * Besides taking or choosing a photo, "Use link" opens a box to paste the
  * address of one (any https:// image address).
  *
- * `findStorePhoto`, if given, adds a "Use the store photo" button. It is an
+ * `findStorePhoto`, if given, adds a "Use store photo" button. It is an
  * async function that reads the part's store page and returns the photo's
  * address (the part form passes one when editing a part).
  *
@@ -378,20 +378,20 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   let vendor = vendorPhoto;
   let shownFit = handFit; // what the preview shows now
   const preview = h("div", { class: "photo-preview" });
-  const fileInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-label": "Take or choose a photo" });
+  const fileInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-label": "Take or select a photo" });
   const status = h("span", { class: "hint" });
-  const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use the store photo");
+  const useVendor = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => set(vendor) }, icon("globe"), "Use store photo");
 
   // Reads the store page again and uses the photo it shows.
   const useStore = findStorePhoto
-    ? h("button", { type: "button", class: "button button-ghost button-small" }, icon("globe"), "Use the store photo")
+    ? h("button", { type: "button", class: "button button-ghost button-small" }, icon("globe"), "Use store photo")
     : null;
   useStore?.addEventListener("click", async () => {
     useStore.disabled = true;
-    status.textContent = "Getting the photo…";
+    status.textContent = "Loading photo…";
     try {
       const found = safeImage(await findStorePhoto());
-      if (!found) throw new Error("Couldn't find a photo on the store page.");
+      if (!found) throw new Error("No photo found on the store page.");
       vendor = found;
       set(found);
     } catch (error) {
@@ -403,13 +403,13 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   });
 
   // Paste a link to a photo instead.
-  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "Paste the photo's link", "aria-label": "Photo link", autocomplete: "off", hidden: true });
-  const linkButton = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((linkInput.hidden = !linkInput.hidden), linkInput.focus()) }, "Use a link");
+  const linkInput = h("input", { type: "url", inputmode: "url", placeholder: "Photo link", "aria-label": "Photo link", autocomplete: "off", hidden: true });
+  const linkButton = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((linkInput.hidden = !linkInput.hidden), linkInput.focus()) }, "Use link");
   const useLink = () => {
     const link = linkInput.value.trim();
     if (!link) return;
     if (!safeImage(link)) {
-      status.textContent = "A photo link has to start with https://";
+      status.textContent = "The photo link must start with https://";
       return;
     }
     linkInput.value = "";
@@ -421,13 +421,13 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   linkInput.addEventListener("paste", () => setTimeout(useLink, 0));
 
   const remove = h("button", { type: "button", class: "button button-quiet button-small", onclick: () => set("") }, "Remove");
-  const takeText = h("span", {}, "Add a photo");
+  const takeText = h("span", {}, "Add photo");
 
   /* Zoom: the slider, and dragging the photo to move it. */
   const zoomSlider = h("input", { type: "range", min: String(ZOOM_MIN), max: String(ZOOM_MAX), step: "0.01", "aria-label": "Photo zoom" });
   const zoomValue = h("output", { class: "small muted" });
-  const zoomAuto = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => setFit(null) }, "Fit to the part");
-  const zoomRow = h("div", { class: "photo-zoom" }, h("div", { class: "photo-zoom-head" }, h("span", { class: "label" }, "Zoom"), zoomValue, zoomAuto), zoomSlider, h("span", { class: "hint" }, "Drag the photo to move it."));
+  const zoomAuto = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => setFit(null) }, "Fit to part");
+  const zoomRow = h("div", { class: "photo-zoom" }, h("div", { class: "photo-zoom-head" }, h("span", { class: "label" }, "Zoom"), zoomValue, zoomAuto), zoomSlider, h("span", { class: "hint" }, "Drag the photo to reposition it."));
 
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 
@@ -478,7 +478,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     else if (src) findPart(src).then((found) => current === src && !handFit && showFit(found));
     useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
     remove.hidden = !src;
-    takeText.textContent = src ? "Change photo" : "Add a photo";
+    takeText.textContent = src ? "Change photo" : "Add photo";
     status.textContent = "";
   }
 
@@ -496,7 +496,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     const file = fileInput.files?.[0];
     fileInput.value = "";
     if (!file) return;
-    status.textContent = "One moment…";
+    status.textContent = "Processing…";
     try {
       set(await shrinkPhoto(file));
     } catch (error) {
