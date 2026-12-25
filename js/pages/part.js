@@ -348,7 +348,7 @@ function actionsCard(part) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Make more"));
   }
   if (can("Orders") && !isCustom(part)) {
-    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part }) }, icon("cart"), "Order more"));
+    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part }) }, icon("cart"), "Order"));
   }
   if (link) {
     buttons.push(h("a", { class: "button button-ghost button-small", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Store page"));

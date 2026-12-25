@@ -766,11 +766,11 @@ function isOrderColumn_(header) {
 function saveOrders_(request, user) {
   const changes = request.changes;
   if (!Array.isArray(changes) || !changes.length) throw fail_("error", "There's nothing to save.");
-  if (changes.length > 200) throw fail_("error", "That's too many orders at once.");
+  if (changes.length > 200) throw fail_("error", "Too many orders at once.");
   if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role can't change orders.");
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) throw fail_("busy", "The order sheet is busy saving someone else's change. Try again in a moment.");
+  if (!lock.tryLock(20000)) throw fail_("busy", "The order sheet is busy. Try again in a moment.");
   try {
     const t = openOrders_();
     const now = new Date();
@@ -785,7 +785,7 @@ function saveOrders_(request, user) {
       if (change.action === "add") {
         const cells = orderCells_(t, change.values, user, null);
         if (!String((change.values || {}).Item || "").trim()) throw fail_("error", "The order needs a name.");
-        if (!(Number(change.values.qty) > 0)) throw fail_("error", "Say how many to order.");
+        if (!(Number(change.values.qty) > 0)) throw fail_("error", "Enter a quantity.");
         const stamp = (header, value) => t.headers.indexOf(header) >= 0 && (cells[t.headers.indexOf(header)] = value);
         stamp("Request Person", user.name);
         stamp("Requestor Email", user.email);
@@ -798,9 +798,9 @@ function saveOrders_(request, user) {
       const row = t.rows[index];
       const name = text(row, "Item").slice(0, 80);
       if (change.action === "delete") {
-        if (!isWaiting_(text(row, "Status"))) throw fail_("in-use", "“" + name + "” has been ordered, so it can't be removed.");
+        if (!isWaiting_(text(row, "Status"))) throw fail_("in-use", "“" + name + "” has been ordered and cannot be removed.");
         if (!canOrder_(user, "Order status") && text(row, "Request Person").trim().toLowerCase() !== String(user.name).trim().toLowerCase()) {
-          throw fail_("forbidden", "Only the person who asked for it, a lead or a mentor can remove it.");
+          throw fail_("forbidden", "Only the requester, a lead or a mentor can remove this request.");
         }
         log.push([now, who, "delete", "Orders", name, "(deleted)", summary_(t.headers, row, t.tz), ""]);
         return { kind: "delete", row: index + 2 };
@@ -857,13 +857,13 @@ function findOrder_(t, change) {
   let index = Number(change.row) - 2;
   if (!matches(t.rows[index])) {
     const found = t.rows.map((row, i) => (matches(row) ? i : -1)).filter((i) => i >= 0);
-    if (!String(expect.Item || "").trim() || found.length !== 1) throw fail_("changed", "Someone else just changed that order. Look again, then retry.");
+    if (!String(expect.Item || "").trim() || found.length !== 1) throw fail_("changed", "This order was changed by someone else. Review it and try again.");
     index = found[0];
   }
   // What's about to be written over has to be what the person saw. Status
   // always counts, so a request can't change after it's been ordered.
   const columns = change.action === "delete" ? ["Status"] : Object.keys(change.values || {}).concat("Status");
-  if (!columns.every((header) => same(t.rows[index], header))) throw fail_("changed", "Someone else just changed that order. Look again, then retry.");
+  if (!columns.every((header) => same(t.rows[index], header))) throw fail_("changed", "This order was changed by someone else. Review it and try again.");
   return index;
 }
 
@@ -878,8 +878,8 @@ function orderCells_(t, values, user, row) {
     const value = orderValue_(header, values[header], t.tz);
     if (text_(row ? row[i] : "", t.tz) === text_(value, t.tz)) return;
     if (!canOrder_(user, "Order status")) {
-      if (!isRequest) throw fail_("forbidden", "Only a lead or mentor can change that.");
-      if (row && !isWaiting_(row[t.headers.indexOf("Status")])) throw fail_("forbidden", "It's already been ordered. Ask a lead or mentor to change it.");
+      if (!isRequest) throw fail_("forbidden", "Only a lead or mentor can change this field.");
+      if (row && !isWaiting_(row[t.headers.indexOf("Status")])) throw fail_("forbidden", "This item has been ordered. Only a lead or mentor can change it.");
     }
     cells[i] = value;
   });
@@ -893,11 +893,11 @@ function orderValue_(header, value, tz) {
   if (text.length > 5000) throw fail_("error", "“" + header + "” is too long.");
   if (ORDER_NUMBERS.indexOf(header) >= 0) {
     const n = Number(text);
-    if (!isFinite(n) || n < 0) throw fail_("error", "“" + text + "” isn't a number.");
+    if (!isFinite(n) || n < 0) throw fail_("error", "“" + text + "” is not a number.");
     return n;
   }
   if (ORDER_DATES.indexOf(header) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(text)) return Utilities.parseDate(text, tz, "yyyy-MM-dd");
-  if (/link/i.test(header) && !/^https?:\/\/\S+$/i.test(text)) throw fail_("error", "The link has to start with https://");
+  if (/link/i.test(header) && !/^https?:\/\/\S+$/i.test(text)) throw fail_("error", "The link must start with https://");
   return text;
 }
 

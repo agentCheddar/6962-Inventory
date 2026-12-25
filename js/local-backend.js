@@ -253,15 +253,15 @@ const ACTIONS = {
       if (change.action === "add") {
         const values = orderValues(change.values, {}, buys);
         if (!values.Item) throw fail("error", "The order needs a name.");
-        if (!(values.qty > 0)) throw fail("error", "Say how many to order.");
+        if (!(values.qty > 0)) throw fail("error", "Enter a quantity.");
         added.push({ ...values, "Request Person": user.name, "Request Date": today });
         continue;
       }
       const order = findOrder(db.orders, change);
       const target = next.orders[db.orders.indexOf(order)];
       if (change.action === "delete") {
-        if (!isWaiting(order.Status)) throw fail("in-use", `“${order.Item}” has been ordered, so it can't be removed.`);
-        if (!buys && sameKey(order["Request Person"], user.name) === false) throw fail("forbidden", "Only the person who asked for it, a lead or a mentor can remove it.");
+        if (!isWaiting(order.Status)) throw fail("in-use", `“${order.Item}” has been ordered and cannot be removed.`);
+        if (!buys && sameKey(order["Request Person"], user.name) === false) throw fail("forbidden", "Only the requester, a lead or a mentor can remove this request.");
         removed.add(target);
       } else {
         const values = orderValues(change.values, order, buys);
@@ -336,7 +336,7 @@ function isWaiting(status) {
 function findOrder(orders, { row, action, expect = {}, values = {} }) {
   const same = (order, header) => String(order[header] ?? "") === String(expect[header] ?? "");
   const matches = (order) => order && ORDER_IDENTITY.every((header) => same(order, header));
-  const changed = fail("changed", "Someone else just changed that order. Look again, then retry.");
+  const changed = fail("changed", "This order was changed by someone else. Review it and try again.");
   let order = orders[Number(row) - 2];
   if (!matches(order)) {
     const found = orders.filter(matches);
@@ -356,14 +356,14 @@ function orderValues(values = {}, order, buys) {
     if (!isRequest && !ORDER_STATUS_COLUMNS.includes(header)) throw fail("error", `The app can't change “${header}” on the order sheet.`);
     let value = String(raw ?? "").trim();
     if (value && ORDER_NUMBERS.includes(header)) {
-      if (!(Number(value) >= 0)) throw fail("error", `“${value}” isn't a number.`);
+      if (!(Number(value) >= 0)) throw fail("error", `“${value}” is not a number.`);
       value = Number(value);
     } else if (value && /link/i.test(header) && !/^https?:\/\/\S+$/i.test(value)) {
-      throw fail("error", "The link has to start with https://");
+      throw fail("error", "The link must start with https://");
     }
     if (String(order[header] ?? "") === String(value)) continue;
-    if (!buys && !isRequest) throw fail("forbidden", "Only a lead or mentor can change that.");
-    if (!buys && !isWaiting(order.Status)) throw fail("forbidden", "It's already been ordered. Ask a lead or mentor to change it.");
+    if (!buys && !isRequest) throw fail("forbidden", "Only a lead or mentor can change this field.");
+    if (!buys && !isWaiting(order.Status)) throw fail("forbidden", "This item has been ordered. Only a lead or mentor can change it.");
     out[header] = value;
   }
   return out;

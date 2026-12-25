@@ -1,6 +1,6 @@
 /**
  * Orders: what the team is buying, straight from the order sheet (the
- * purchasing tracker). Three groups: to order, on the way, and here, each a
+ * purchasing tracker). Three groups: to order, ordered, and delivered, each a
  * table that scrolls sideways, with the part staying put.
  * The dialogs and the reading and saving are in js/orders.js.
  */
@@ -20,7 +20,7 @@ export default function ordersPage(main) {
   if (!can("Orders")) {
     main.append(
       pageBand({ title: "Orders" }),
-      h("div", { class: "shell-wide page" }, h("div", { class: "empty" }, h("strong", {}, "Orders aren't set up yet"), "A mentor can turn them on: see “Orders” in docs/setup.md.")),
+      h("div", { class: "shell-wide page" }, h("div", { class: "empty" }, h("strong", {}, "Orders are not set up"), "See “Orders” in docs/setup.md.")),
     );
     return;
   }
@@ -46,7 +46,7 @@ export default function ordersPage(main) {
   function groups() {
     const found = orderSheet.orders.filter((order) => matches(haystack(order), query.trim()));
     if (!found.length) {
-      return [h("div", { class: "empty" }, h("strong", {}, query.trim() ? "No orders found" : "Nothing ordered yet"))];
+      return [h("div", { class: "empty" }, h("strong", {}, query.trim() ? "No orders found" : "No orders"))];
     }
     const wait = found.filter((o) => orderStage(o) === "wait");
     const coming = found.filter((o) => orderStage(o) === "coming");
@@ -74,7 +74,7 @@ export default function ordersPage(main) {
   );
 
   // Show last time's orders at once, then whatever the sheet says now.
-  if (!useSavedOrders()) body.append(h("p", { class: "muted" }, h("span", { class: "spinner" }), " Reading the order sheet…"));
+  if (!useSavedOrders()) body.append(h("p", { class: "muted" }, h("span", { class: "spinner" }), " Loading orders…"));
   draw();
   if (Date.now() - loadedAt < 5000 && orderSheet.orders) return;
   loadOrders().then(
@@ -84,7 +84,7 @@ export default function ordersPage(main) {
       if (changed) draw();
     },
     (error) => {
-      const note = h("div", { class: "notice notice-danger", role: "alert" }, icon("info"), h("div", {}, orderSheet.orders ? "These may be out of date. " : "", error.message));
+      const note = h("div", { class: "notice notice-danger", role: "alert" }, icon("info"), h("div", {}, orderSheet.orders ? "This list may be out of date. " : "", error.message));
       if (orderSheet.orders) body.prepend(note);
       else body.replaceChildren(note);
     },
@@ -120,11 +120,11 @@ const money = (column) => (order) => formatMoney(order[column]);
  * up down the page; the rest are what matters for that group.
  */
 const START = [
-  { head: "How many", show: howMany, look: "number" },
+  { head: "Quantity", show: howMany, look: "number" },
   { head: "Status", show: statusChip, look: "medium" },
-  { head: "For", show: cell("Subsystem"), look: "medium" },
-  { head: "Asked by", show: cell("Request Person"), look: "person" },
-  { head: "Asked on", show: day("Request Date"), look: "medium" },
+  { head: "Subsystem", show: cell("Subsystem"), look: "medium" },
+  { head: "Requested by", show: cell("Request Person"), look: "person" },
+  { head: "Requested on", show: day("Request Date"), look: "medium" },
 ];
 const TOTAL = { head: "Total", show: money("Estimated Total"), look: "number", title: "With tax and shipping" };
 const ORDER_NUMBER = { head: "Order number", show: cell("Order Number"), look: "person" };
@@ -135,9 +135,9 @@ const END = [
   { head: "Notes", show: cell("Notes"), look: "long" },
 ];
 const COLUMNS = {
-  wait: [...START, { head: "How soon", show: howSoon, look: "medium" }, TOTAL, { head: "Need it by", show: day("Desired Delivery Date"), look: "medium" }, ...END],
-  coming: [...START, { head: "Should arrive", show: day("Expected Delivery"), look: "medium" }, TOTAL, ORDER_NUMBER, { head: "Tracking", show: cell("Tracking"), look: "person" }, ...END],
-  here: [...START, { head: "Came on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
+  wait: [...START, { head: "Priority", show: howSoon, look: "medium" }, TOTAL, { head: "Needed by", show: day("Desired Delivery Date"), look: "medium" }, ...END],
+  coming: [...START, { head: "Expected delivery", show: day("Expected Delivery"), look: "medium" }, TOTAL, ORDER_NUMBER, { head: "Tracking", show: cell("Tracking"), look: "person" }, ...END],
+  here: [...START, { head: "Delivered on", show: day("Status Date"), look: "medium" }, TOTAL, { head: "Store", show: cell("vendor"), look: "medium" }, ORDER_NUMBER, ...END],
 };
 
 /** "100", and under it "2 packs of 50" when it comes in packs. */
@@ -162,8 +162,8 @@ function howSoon(order) {
 
 const STAGES = {
   wait: { title: "To order", icon: "cart" },
-  coming: { title: "On the way", icon: "truck" },
-  here: { title: "Here", icon: "check" },
+  coming: { title: "Ordered", icon: "truck" },
+  here: { title: "Delivered", icon: "check" },
 };
 
 /**
@@ -193,7 +193,7 @@ function stage(name, count, piles, foot = null) {
   );
 }
 
-/** One store's name and total, with a button to mark it all ordered, or here. */
+/** One store's name and total, with a button to mark it all ordered, or delivered. */
 function storePile(orders, next) {
   const total = orders.reduce((sum, order) => sum + (Number(order["Estimated Total"]) || 0), 0);
   const number = next === "delivered" ? cell("Order Number")(orders[0]) : "";
@@ -202,9 +202,9 @@ function storePile(orders, next) {
     heading: [
       h("strong", {}, cell("vendor")(orders[0]) || "No store"),
       number ? h("span", { class: "small muted" }, `Order ${number}`) : null,
-      total && next === "ordered" ? h("span", { class: "small muted", title: "With tax and shipping, from the sheet" }, `about ${formatMoney(total)}`) : null,
+      total && next === "ordered" ? h("span", { class: "small muted", title: "With tax and shipping, from the sheet" }, `Estimated total ${formatMoney(total)}`) : null,
       can("Order status")
-        ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openMark(orders, next) }, icon("check"), next === "ordered" ? "I ordered these" : "It's here")
+        ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openMark(orders, next) }, icon("check"), next === "ordered" ? "Mark as ordered" : "Mark as delivered")
         : null,
     ],
   };

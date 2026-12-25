@@ -216,7 +216,7 @@ export function openOrderForm({ part = null, quantity = 1, subsystem = "" } = {}
       "div",
       { class: "stack" },
       finder,
-      h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => (modal.close(), askFor(null, { quantity, subsystem })) }, icon("plus"), "It's not in the inventory"),
+      h("button", { type: "button", class: "button button-ghost button-small", style: { "justify-self": "start" }, onclick: () => (modal.close(), askFor(null, { quantity, subsystem })) }, icon("plus"), "Part not in inventory"),
     ),
   });
   finder.focus();
@@ -244,12 +244,12 @@ function askFor(part, { quantity, subsystem }) {
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: "Add to orders",
+        label: "Submit request",
         primary: true,
         run: (m) =>
           saveFrom(m, async () => {
             await saveOrders([{ action: "add", values: form.read() }]);
-            toast("Added to the orders.", currentHash().path === "/orders" ? {} : { action: { label: "See orders", run: () => (location.hash = "#/orders") } });
+            toast("Request submitted.", currentHash().path === "/orders" ? {} : { action: { label: "View orders", run: () => (location.hash = "#/orders") } });
           }),
       },
     ],
@@ -267,7 +267,7 @@ function alreadyAsked(part) {
             "div",
             { class: "notice" },
             icon("info"),
-            h("div", {}, h("strong", {}, "Already on the list: "), open.map((order) => `${order.qty} for ${order["Request Person"] || "someone"} (${statusOf(order) || "requested"})`).join(", ")),
+            h("div", {}, h("strong", {}, "Existing orders: "), open.map((order) => `${order.qty} ${statusOf(order) || "requested"}${order["Request Person"] ? ` by ${order["Request Person"]}` : ""}`).join(", ")),
           )
         : "",
     );
@@ -346,7 +346,7 @@ function orderForm(start, { part = null, existing = false } = {}) {
     const link = boxes[LINK].value.trim();
     if (!safeLink(link) || (boxes["purchase unit price"].value && boxes.Item.value)) return;
     lookup.hidden = false;
-    lookup.textContent = "Asking the store for the price…";
+    lookup.textContent = "Loading price from the store…";
     try {
       const found = await lookupVendor(link);
       const fill = (column, value) => {
@@ -357,25 +357,25 @@ function orderForm(start, { part = null, existing = false } = {}) {
       fill("vendor", orderVendor(found.vendor));
       fill("purchase unit price", found.price);
       if (Number(boxes["qty/box"].value) === 1) boxes["qty/box"].value = String(packSize(boxes.Item.value));
-      lookup.textContent = found.unpickedVersions > 1 ? "The store sells this in several versions. Check the price." : "Filled in from the store.";
+      lookup.textContent = found.unpickedVersions > 1 ? "This product has several versions. Check the price." : "Details loaded from the store.";
       drawSum();
     } catch {
-      lookup.textContent = "Couldn't get the price from the store. Type it in.";
+      lookup.textContent = "Price not available from the store. Enter it manually.";
       if (!boxes["purchase unit price"].value) more.open = true;
     }
   }
   boxes[LINK].addEventListener("change", fillFromStore);
 
-  const main = [field("How many?", boxes.qty, { required: true }), field("What's it for?", boxes.Subsystem, { required: true }), field("How soon?", boxes.Priority)];
+  const main = [field("Quantity", boxes.qty, { required: true }), field("Subsystem", boxes.Subsystem, { required: true }), field("Priority", boxes.Priority)];
   const detail = [
     field("Name", boxes.Item, { required: true, wide: true }),
     field("Store link", boxes[LINK], { required: true, wide: true }),
     vendorField,
     field("Part number", boxes["part number"]),
     field("Price", boxes["purchase unit price"]),
-    field("How many in a pack?", boxes["qty/box"]),
+    field("Quantity per pack", boxes["qty/box"]),
     field("Specs", boxes.Specs, { wide: true }),
-    field("Need it by", boxes["Desired Delivery Date"]),
+    field("Needed by", boxes["Desired Delivery Date"]),
   ];
   const notes = field("Notes", boxes.Notes, { wide: true });
   const missing = !start.Item || !start.vendor || !start[LINK];
@@ -396,11 +396,11 @@ function orderForm(start, { part = null, existing = false } = {}) {
       box.focus();
       throw new Error(message);
     };
-    need(Number(values.qty) > 0, "Say how many to order.", boxes.qty);
-    need(values.Subsystem, "Pick what it's for.", boxes.Subsystem);
-    need(values.Item, "Give it a name.", boxes.Item);
-    need(safeLink(values[LINK]), "Paste the link to it on the store's site. It starts with https://", boxes[LINK]);
-    need(values.vendor, "Say which store it's from.", boxes.vendor);
+    need(Number(values.qty) > 0, "Enter a quantity.", boxes.qty);
+    need(values.Subsystem, "Select a subsystem.", boxes.Subsystem);
+    need(values.Item, "Enter a name.", boxes.Item);
+    need(safeLink(values[LINK]), "Enter the store link. It must start with https://", boxes[LINK]);
+    need(values.vendor, "Enter a store.", boxes.vendor);
     if (existing) return onlyChanged(values, before);
     values["qty/box"] ||= "1"; // the sheet divides by it
     values.vendor = orderVendor(values.vendor);
@@ -424,7 +424,7 @@ function subsystemBox(name = "") {
   const all = choices("Order subsystem", "Subsystem");
   const wanted = plain(name);
   const match = all.find((s) => plain(s) === wanted) || (wanted && all.find((s) => wanted.includes(plain(s)))) || "";
-  return select([{ value: "", label: "Pick one" }, ...all.map((s) => ({ value: s, label: s }))], match);
+  return select([{ value: "", label: "Select" }, ...all.map((s) => ({ value: s, label: s }))], match);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -447,10 +447,10 @@ export function openOrder(order) {
     "div",
     { class: "button-row" },
     storePage ? h("a", { class: "button button-ghost button-small", href: storePage, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Store page") : null,
-    part ? h("a", { class: "button button-ghost button-small", href: `#/part/${part.PartID}`, onclick: () => modal.close() }, icon("box"), "See the part") : null,
+    part ? h("a", { class: "button button-ghost button-small", href: `#/part/${part.PartID}`, onclick: () => modal.close() }, icon("box"), "View part") : null,
     stage === "wait" && (buys || (editable && mine)) ? h("button", { type: "button", class: "button button-quiet button-small button-delete", onclick: () => removeOrder(order, modal) }, icon("trash"), "Remove") : null,
   );
-  const asked = [order["Request Person"] ? `Asked for by ${order["Request Person"]}` : "", formatDate(order["Request Date"])].filter(Boolean).join(", ");
+  const asked = [order["Request Person"] ? `Requested by ${order["Request Person"]}` : "", formatDate(order["Request Date"])].filter(Boolean).join(", ");
 
   const modal = openModal({
     title: order.Item,
@@ -485,18 +485,18 @@ function orderDetails(order) {
     "dl",
     { class: "specs" },
     row("Status", order.Status || "requested"),
-    row("How many", order.qty),
+    row("Quantity", order.qty),
     row("Packs", Number(order["qty/box"]) > 1 ? `${order["box order"]} of ${order["qty/box"]}` : ""),
     row("Price", formatMoney(order["purchase unit price"])),
-    row("With tax and shipping", formatMoney(order["Estimated Total"])),
+    row("Total with tax and shipping", formatMoney(order["Estimated Total"])),
     row("Store", order.vendor),
     row("Part number", order["part number"]),
     row("Specs", order.Specs),
-    row("For", order.Subsystem),
-    row("How soon", order.Priority),
-    row("Need it by", formatDate(order["Desired Delivery Date"])),
+    row("Subsystem", order.Subsystem),
+    row("Priority", order.Priority),
+    row("Needed by", formatDate(order["Desired Delivery Date"])),
     row("Order number", order["Order Number"]),
-    row("Should arrive", formatDate(order["Expected Delivery"])),
+    row("Expected delivery", formatDate(order["Expected Delivery"])),
     row("Tracking", order.Tracking),
     row("Notes", order.Notes),
     row("Order note", order["Order Note"]),
@@ -519,16 +519,16 @@ function statusForm(order) {
   const element = h(
     "div",
     { class: "card order-status" },
-    h("div", { class: "form-grid" }, field("Status", boxes.Status), field("Order number", boxes["Order Number"]), field("Should arrive", boxes["Expected Delivery"]), field("Tracking", boxes.Tracking), field("Order note", boxes["Order Note"], { wide: true })),
+    h("div", { class: "form-grid" }, field("Status", boxes.Status), field("Order number", boxes["Order Number"]), field("Expected delivery", boxes["Expected Delivery"]), field("Tracking", boxes.Tracking), field("Order note", boxes["Order Note"], { wide: true })),
   );
   return { element, read: () => onlyChanged(valuesOf(boxes), before) };
 }
 
 async function removeOrder(order, modal) {
-  if (!(await confirmDialog("Remove this request?", `“${order.Item}” comes off the order sheet.`, "Remove", { danger: true }))) return;
+  if (!(await confirmDialog("Remove this request?", `“${order.Item}” will be deleted from the order sheet.`, "Remove", { danger: true }))) return;
   await saveFrom(modal, async () => {
     await saveOrders([{ action: "delete", row: order.row, expect: order }]);
-    toast("Removed.");
+    toast("Request removed.");
   });
 }
 
@@ -550,27 +550,27 @@ export function openMark(orders, to) {
   const orderNumber = h("input", { type: "text", autocomplete: "off" });
   const arrives = h("input", { type: "date" });
   openModal({
-    title: ordering ? "What did you order?" : "What came?",
+    title: ordering ? "Mark as ordered" : "Mark as delivered",
     content: h(
       "div",
       { class: "stack" },
       h("div", { class: "check-lines" }, ticks.map((t) => t.row)),
-      ordering ? h("div", { class: "form-grid" }, field("Order number", orderNumber), field("Should arrive", arrives)) : null,
+      ordering ? h("div", { class: "form-grid" }, field("Order number", orderNumber), field("Expected delivery", arrives)) : null,
     ),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
-        label: ordering ? "Mark as ordered" : "Mark as here",
+        label: ordering ? "Mark as ordered" : "Mark as delivered",
         primary: true,
         run: (m) =>
           saveFrom(m, async () => {
             const picked = ticks.filter((t) => t.box.checked).map((t) => t.order);
-            if (!picked.length) throw new Error("Tick at least one.");
+            if (!picked.length) throw new Error("Select at least one item.");
             const values = { Status: to };
             if (ordering && orderNumber.value.trim()) values["Order Number"] = orderNumber.value.trim();
             if (ordering && arrives.value) values["Expected Delivery"] = arrives.value;
             await saveOrders(picked.map((order) => ({ action: "update", row: order.row, expect: order, values })));
-            toast(`Marked ${plural(picked.length, "order")} as ${ordering ? "ordered" : "here"}.`);
+            toast(`Marked ${plural(picked.length, "order")} as ${to}.`);
           }),
       },
     ],
