@@ -31,6 +31,9 @@ export const CONFIG = {
   /** OAuth client ID for "Sign in with Google" (signIn: "google" only). Ends in .apps.googleusercontent.com. */
   googleClientId: "",
 
+  /** Where this app is online. Orders link back to their part with it. */
+  appUrl: "https://agentcheddar.github.io/6962-Inventory/",
+
   /** The team website, for the link back from the app. */
   websiteUrl: "https://team6962.com",
 };

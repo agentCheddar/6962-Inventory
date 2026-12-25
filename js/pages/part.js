@@ -12,6 +12,7 @@ import {
   stockBadge,
 } from "../components.js";
 import {
+  isCustom,
   SPEC_FIELDS,
   bomForPart,
   can,
@@ -33,6 +34,7 @@ import { newId } from "../api.js";
 import { navigate, refresh } from "../router.js";
 import { openFabRequest } from "./fab.js";
 import { reserveParts } from "../bom.js";
+import { openOrderForm } from "../orders.js";
 import { cutChips } from "../cut-list.js";
 
 export default function partPage(main, { params: [id] }) {
@@ -344,6 +346,9 @@ function actionsCard(part) {
   }
   if (can("Fab Queue")) {
     buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part }) }, icon("wrench"), "Make more"));
+  }
+  if (can("Orders") && !isCustom(part)) {
+    buttons.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part }) }, icon("cart"), "Order more"));
   }
   if (link) {
     buttons.push(h("a", { class: "button button-ghost button-small", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Store page"));

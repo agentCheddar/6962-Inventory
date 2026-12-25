@@ -5,6 +5,8 @@
  *   save        → a list of changes to rows, applied together
  *   uploadPhoto → a photo, saved to the team's Drive folder
  *   uploadStep  → a custom part's STEP file, saved in the same place
+ *   orders      → the order sheet (the team's purchasing tracker)
+ *   saveOrders  → adding, changing or removing orders on it
  *   fetchPage   → a vendor's product page, for filling in a new part
  *
  * In "sheet" mode those go to Apps Script (apps-script/Code.gs). In "local"
@@ -45,8 +47,14 @@ export function getToken() {
  */
 export const COPY_KEY = `inventory-copy-${BACKEND}`;
 
+/** The same, for the last loaded orders (js/orders.js). */
+export const ORDERS_COPY_KEY = `inventory-orders-${BACKEND}`;
+
 export function setToken(token) {
-  if ((token || "") !== getToken()) localStorage.removeItem(COPY_KEY);
+  if ((token || "") !== getToken()) {
+    localStorage.removeItem(COPY_KEY);
+    localStorage.removeItem(ORDERS_COPY_KEY);
+  }
   if (token) tokenStore.setItem(TOKEN_KEY, token);
   else tokenStore.removeItem(TOKEN_KEY);
 }

@@ -19,6 +19,10 @@ where things are, run the fab queue and pack the pit cases.
   themselves; the file also gives the part its picture. Tubes and
   shafts can list the lengths to cut them to; builders tick each piece, and
   the last tick moves the part.
+- **Orders:** the team's purchasing tracker, shown in the app. Pick a part from
+  the inventory (by name, part number or ID) and its link, part number, specs
+  and price fill themselves in. Leads and mentors mark orders as ordered and
+  here. The tracker is still a normal Google Sheet: "Open the sheet" goes to it.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
 
@@ -100,8 +104,9 @@ Browser (this repo, any static host)        Google
 | `css/app.css` | All the styles. Brand colours and fonts are at the top. |
 | `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
-| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, pack, users, scan. |
+| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
+| `js/orders.js` | Reading the order sheet, and the dialogs for asking for a part and changing an order. |
 | `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
@@ -134,9 +139,11 @@ Browser (this repo, any static host)        Google
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
 | Add a store people can look up by part number | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |
 | Add a subsystem, or change where its parts go | As a Lead or Mentor: **BOM** → "New subsystem", or "Edit" on its page. |
+| Start a new season's orders | On the **Settings** tab, change **Order tab** to the new tab's name (and **Order sheet ID** if it's a new sheet). |
+| Add a store, priority or status to orders | Add it to the dropdown on the order sheet, and to the matching "Order …" column on the **Lists** tab, spelled the same. |
 | Let another kind of part have lengths to cut | On the **Part Types** tab, put it in the "Raw stock" group with **Length** (and not Width) in its Fields. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move it here". Its QR label keeps working. |
-| Change what each role can do | `ROLES` in `apps-script/Code.gs` **and** `js/local-backend.js`. |
+| Change what each role can do | `ROLES` (and `ORDER_ROLES`) in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |
 
 After changing `apps-script/Code.gs`, paste it into the sheet's Apps Script
@@ -144,8 +151,8 @@ editor and deploy a new version (docs/setup.md, "Updating the server").
 
 ## Not done yet
 
-- **Orders sheet.** The Settings tab names the purchasing tracker, but the app
-  doesn't read it or add to it yet.
+- **Orders into stock.** Marking an order as here doesn't add it to the
+  inventory's counts; someone still does that when they put it away.
 - **Onshape.** Fab requests hold an Onshape link; nothing reads the robot
   assembly automatically yet.
 - **Printing QR labels** for new parts and bins.

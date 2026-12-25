@@ -2810,6 +2810,58 @@ dialog.modal::backdrop {
   color: var(--text-soft);
 }
 
+/* Orders: the same rows as a pack list, but the whole row opens the order. */
+.order-stage + .order-stage {
+  margin-top: 18px;
+}
+
+.order-stage > h2 {
+  margin-bottom: 12px;
+}
+
+.pack-group > h3 .group-action {
+  margin-left: auto;
+}
+
+.order-row {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.order-row:hover {
+  border-color: var(--line-strong);
+}
+
+/* A list of things to tick. */
+.check-lines {
+  display: grid;
+  gap: 4px;
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check-line input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.order-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .pack-meta b {
   font-weight: 600;
   color: var(--text);
@@ -2867,6 +2919,15 @@ dialog.modal::backdrop {
 
   .pack-row .button-row {
     grid-column: 1 / -1;
+  }
+
+  .order-chips {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .order-chips:empty {
+    display: none;
   }
 }
 
@@ -3036,6 +3097,14 @@ table.table {
 /* ======================================================================== */
 
 #toasts {
+  /* The browser's own popover look, switched off. */
+  top: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  background: none;
   position: fixed;
   left: 50%;
   bottom: 24px;

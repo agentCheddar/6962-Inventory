@@ -18,6 +18,7 @@ import locationsPage from "./pages/locations.js";
 import fabPage from "./pages/fab.js";
 import packPage, { eventPage, pitKitPage } from "./pages/pack.js";
 import bomPage, { subsystemPage } from "./pages/bom.js";
+import ordersPage from "./pages/orders.js";
 import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import settingsPage from "./pages/settings.js";
@@ -41,6 +42,7 @@ const ROUTES = [
   { pattern: /^\/pack\/event\/(.+)$/, page: eventPage, nav: "pack", title: "Pack list" },
   { pattern: /^\/bom$/, page: bomPage, nav: "bom", title: "Bill of materials" },
   { pattern: /^\/bom\/([^/]+)$/, page: subsystemPage, nav: "bom", title: "Bill of materials" },
+  { pattern: /^\/orders$/, page: ordersPage, nav: "orders", title: "Orders" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
   { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Text size" },
@@ -53,6 +55,7 @@ const NAV = [
   { id: "locations", href: "#/locations", label: "Map", icon: "map" },
   { id: "bom", href: "#/bom", label: "BOM", icon: "list", needs: "BOM" },
   { id: "fab", href: "#/fab", label: "Fab queue", icon: "wrench" },
+  { id: "orders", href: "#/orders", label: "Orders", icon: "cart", needs: "Orders" },
   { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
 ];
 
@@ -384,6 +387,7 @@ function showApp() {
     { id: "add", href: "#/add", label: "Add", icon: "plus", add: true },
     can("BOM") ? { id: "bom", href: "#/bom", label: "BOM", icon: "list" } : null,
     { id: "fab", href: "#/fab", label: "Fab", icon: "wrench" },
+    can("Orders") ? { id: "orders", href: "#/orders", label: "Orders", icon: "cart" } : null,
     { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
   ].filter(Boolean).map((item) =>
     h(

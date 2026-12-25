@@ -33,6 +33,11 @@ to code, so keep changes small, plain and explained.
   It has to be filled in for the "CNC router" process (`makingFields` in
   `js/components.js`), so renaming that process on the Lists tab means
   changing it there too. The choices are the Lists tab's Thickness column.
+- Orders are the exception: they live in the team's purchasing tracker, another
+  Google Sheet named on the Settings tab ("Order sheet ID", "Order tab").
+  People use it directly too, so never move its columns or type over its
+  formulas. It has no ID column: the app finds a row again by what's in it
+  (`findOrder_` in `Code.gs`). Its email column never leaves the server.
 - Part types, dropdown choices and settings are rows on the sheet. Prefer
   adding a row over adding code.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
@@ -51,6 +56,8 @@ The prototype (`js/local-backend.js`) answers exactly like the server
   deleted), and `checkLocally` in `js/store.js` for the BOM ones
 - `checkExpected` / `checkExpected_` (turning down a save when someone else
   changed the same thing first)
+- The orders rules: `ORDER_ROLES`, the `ORDER_…` column lists, and
+  `saveOrders_` / `saveOrders`
 - The STEP file checks: `uploadStep` in both, and `js/step-file.js`
 - `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 

@@ -44,8 +44,9 @@ in a `STEP files` folder inside it, shared the same way.
    - Under **Script Properties**, add one: name `TEAM_PASSCODE`, value the
      passcode you want the team to type.
 4. Back in the editor, choose the `setUp` function in the toolbar and click
-   **Run**. Google asks you to approve what the script can do (this sheet,
-   Drive for photos, and fetching vendor pages). Approve it. The log should
+   **Run**. Google asks you to approve what the script can do (your
+   Google Sheets, so it can reach the order sheet too, Drive for photos, and
+   fetching vendor pages). Approve it. The log should
    say "All tabs found". This also adds the **Subsystems** and **BOM** tabs if
    the sheet doesn't have them.
 
@@ -127,11 +128,31 @@ public by design, and the passcode lives only in Apps Script.
 Share the address and the passcode with the team. On a phone, "Add to Home
 Screen" makes it open like an app.
 
+## Orders
+
+The app's **Orders** page shows the team's purchasing tracker, which is its own
+Google Sheet. To connect it:
+
+1. Make sure the account that owns the script can **edit** the tracker.
+2. Open the tracker. Its address looks like
+   `https://docs.google.com/spreadsheets/d/1AbC...xyz/edit`. Copy the part
+   between `/d/` and `/edit`.
+3. In the inventory sheet, on the **Settings** tab, paste it next to **Order
+   sheet ID**. Next to **Order tab**, type the name of the tab with this
+   season's orders, exactly.
+4. Run `setUp` in Apps Script. The log should say "Found the order sheet".
+
+The tab needs its headers in row 1. The app adds new orders under the last one
+and leaves the formula columns alone. Changes show up on both sides: people can
+keep using the tracker directly.
+
 ## Updating the server
 
 After changing `apps-script/Code.gs` in this repo:
 
-1. Paste the new file into the sheet's Apps Script editor and save.
+1. Paste the new file into the sheet's Apps Script editor and save. If
+   `apps-script/appsscript.json` changed, paste that one too (step 2 above
+   says where), and approve the new permission when Google asks.
 2. Choose `setUp` in the toolbar and click **Run**. It adds any tab,
    column or dropdown the new version needs (such as **Subsystems**, **BOM**
    and the **Thickness** list) and leaves the others alone.
@@ -151,6 +172,8 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "… has been turned off on the Users tab" | Set Active to `Yes` on their row. |
 | "Photos and files need a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
 | The BOM page says "Not set up yet" | Do all three steps in "Updating the server", then reload the app. |
+| The Orders page is missing | Fill in **Order sheet ID** on the Settings tab, and do "Updating the server". |
+| "The app can't open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
 | A vendor link says the store "isn't answering right now" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |

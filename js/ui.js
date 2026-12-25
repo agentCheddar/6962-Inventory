@@ -58,6 +58,7 @@ const ICONS = {
   map: "M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11v13.5",
   wrench:
     "M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.4-.4-2.3 3.1-2.1Z",
+  cart: "M3 4h2.5l2.2 11h10.6L20.5 7H6.2M9 19.5v.01M17 19.5v.01",
   case: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
   scan: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z",
@@ -114,6 +115,13 @@ export function toast(message, { error = false, action = null, timeout = 4200 } 
     action ? h("button", { type: "button", onclick: () => { action.run(); el.remove(); } }, action.label) : null,
   );
   host.appendChild(el);
+  // An open dialog covers the whole page, messages included. Showing the
+  // messages again as a "popover" puts them back on top of it.
+  if (host.showPopover) {
+    host.popover = "manual";
+    if (host.matches(":popover-open")) host.hidePopover();
+    host.showPopover();
+  }
   setTimeout(() => el.remove(), error ? timeout * 2 : timeout);
 }
 

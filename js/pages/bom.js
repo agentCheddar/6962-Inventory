@@ -11,6 +11,7 @@ import { navigate, refresh } from "../router.js";
 import { addStepFile, countChanges, editSubsystem, fabFor, moveToSubsystem, needsStep, putBack, removeChanges, reserveNewCustomPart, reserveParts, tickCut } from "../bom.js";
 import { cutEditor, cutTicks, hasPiecesLeft, isCuttable } from "../cut-list.js";
 import { openFabRequest } from "./fab.js";
+import { openOrderForm } from "../orders.js";
 
 /* ------------------------------------------------------------------------ */
 /* All subsystems                                                            */
@@ -158,7 +159,7 @@ function bomRow(bom, { take, ready, short }) {
       moved ? line(left ? `${moved} already in` : "In", getLocation(bom["Moved to"]) ? placeText(bom["Moved to"]) : "a place that was removed") : null,
       // Why some of it can't be fetched yet.
       short && making ? line(`${short} being made:`, h("a", { href: "#/fab" }, fab.Status)) : null,
-      short && !making && known ? line(isLevel ? "We're out." : `Need ${short} more.`, custom ? "" : "Tell whoever orders parts.") : null,
+      short && !making && known ? line(isLevel ? "We're out." : `Need ${short} more.`, custom || can("Orders") ? "" : "Tell whoever orders parts.") : null,
       bom.Notes ? h("span", {}, bom.Notes) : null,
     ),
     h(
@@ -168,6 +169,7 @@ function bomRow(bom, { take, ready, short }) {
       ready && !cutting ? h("button", { type: "button", class: "button button-primary button-small", onclick: move }, icon("move"), "Move to bin") : null,
       needsStep(bom) ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, icon("plus"), "Add the STEP file") : null,
       custom && short && !making && !needsStep(bom) ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openFabRequest({ part: known }) }, icon("wrench"), "Make more") : null,
+      known && !custom && short && !making && can("Orders") ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => openOrderForm({ part: known, quantity: isLevel ? 1 : short, subsystem: getSubsystem(bom.SubsystemID)?.Name }) }, icon("cart"), "Order") : null,
       step ? h("a", { class: "button button-quiet button-small", href: step, ...(step.startsWith("data:") ? { download: `${part.Name}.step` } : { target: "_blank", rel: "noopener noreferrer" }) }, "STEP file") : null,
       h("button", { type: "button", class: "icon-button", "aria-label": `Edit ${part.Name}`, title: "Edit", onclick: () => editRow(bom) }, icon("edit")),
     ),

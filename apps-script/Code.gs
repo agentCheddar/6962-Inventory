@@ -41,6 +41,31 @@ const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "
 const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 const DATE_COLUMNS = ["Created on", "Updated on", "Requested on", "Done on", "Start date", "End date", "Moved on"];
 
+/**
+ * What each role can do with the order sheet (the purchasing tracker, a
+ * separate Google Sheet named on the Settings tab). "Orders" is asking for
+ * parts, and changing a request until it's ordered. "Order status" is for
+ * whoever does the buying: marking things ordered, shipped or delivered.
+ */
+const ORDER_ROLES = {
+  Member: ["Orders"],
+  Lead: ["Orders", "Order status"],
+  Mentor: ["Orders", "Order status"],
+  Admin: ["Orders", "Order status"],
+};
+
+/** The order sheet's columns the app fills in, by their headers there. */
+const ORDER_REQUEST_COLUMNS = ["Item", "Specs", "qty", "qty/box", "purchase unit price", "vendor", "link (URL to specific item required)", "AIM Link (If Applicable)", "part number", "Notes", "Subsystem", "Desired Delivery Date", "Priority"];
+const ORDER_STATUS_COLUMNS = ["Status", "Order Note", "Order Number", "Expected Delivery", "Tracking"];
+/** Filled in by the server: who asked, when, and when the status changed. */
+const ORDER_STAMPS = ["Request Person", "Requestor Email", "Request Date", "Status Date"];
+/** Formulas on the order sheet. The app shows them and never types over them. */
+const ORDER_FORMULAS = ["box order", "subtotal", "Tax & shipping Estimate", "Estimated Total"];
+const ORDER_NUMBERS = ["qty", "qty/box", "purchase unit price"];
+const ORDER_DATES = ["Request Date", "Desired Delivery Date", "Status Date", "Expected Delivery"];
+/** Together these tell which row is which: the order sheet has no ID column. */
+const ORDER_IDENTITY = ["Item", "Specs", "part number", "link (URL to specific item required)", "Request Person", "Request Date"];
+
 /** Columns only the server writes. */
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
@@ -68,6 +93,11 @@ const NEW_TABS = {
  */
 const NEW_LISTS = {
   Thickness: ['1/16"', '0.09"', '1/8"', '3/16"', '1/4"', '3/8"', '1/2"'],
+  // These four match the dropdowns on the order sheet, letter for letter.
+  "Order vendor": ["Andymark", "WCP", "VEX", "REV", "Amazon", "Industrial Metal Supply", "McMaster Carr", "SDS", "Oriental Trading", "AliExpress", "CTRE", "Michaels", "Home Depot", "Swyft Robotics", "Bambulab", "ULine", "Foam Factory", "Fabworks", "VBeltGuys", "Little Machine Shop"],
+  "Order subsystem": ["Pit Case", "Robot Cart", "Inventory", "Intake", "Indexer", "Shooter", "Climb", "Chassis", "Bumper", "Fabrication", "Electronics", "Outreach", "Marketing", "Code"],
+  "Order priority": ["PO - Urgent (ASAP/Today)", "P1 - High (Within 3 days)", "P2 - Standard (Within 1-2 weeks)", "P3 - Low (Flexible)", "P4 - Tentative (TBD)"],
+  "Order status": ["requested", "ordered", "shipped", "delivered", "out of stock"],
 };
 
 /** Stores the app will read product pages from. Keep in step with dev-server.py. */
@@ -122,6 +152,8 @@ const ACTIONS = {
   uploadPhoto: uploadPhoto_,
   uploadStep: uploadStep_,
   fetchPage: fetchPage_,
+  orders: orders_,
+  saveOrders: saveOrders_,
 };
 
 function json_(data) {
@@ -250,11 +282,14 @@ function load_(request, user) {
     if (!hasTab_(tab)) return;
     tables[tab] = readTable_(tab);
   });
+  const settings = readSettings_();
+  // The Orders page only shows once the Settings tab says where the sheet is.
+  const orders = settings["Order sheet ID"] ? ORDER_ROLES[user.role] || [] : [];
   return {
-    user: { email: user.email, name: user.name, role: user.role, canEdit: (ROLES[user.role] || []).filter(hasTab_) },
+    user: { email: user.email, name: user.name, role: user.role, canEdit: (ROLES[user.role] || []).filter(hasTab_).concat(orders) },
     tables: tables,
     lists: readLists_(),
-    settings: readSettings_(),
+    settings: settings,
   };
 }
 
@@ -656,6 +691,229 @@ function runs_(columns) {
   return result;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Orders                                                                    */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * Orders live in the team's purchasing tracker, a separate Google Sheet. The
+ * Settings tab says which one ("Order sheet ID") and which tab of it ("Order
+ * tab", which changes each season). People keep using that sheet directly
+ * too, so the app reads it fresh, never moves its columns, and checks a row
+ * is still the same one before writing to it.
+ */
+
+/** The order sheet's tab, headers and rows. */
+function openOrders_() {
+  const id = setting_("Order sheet ID");
+  const tab = setting_("Order tab");
+  if (!id) throw fail_("setup", "The Settings tab doesn't say which order sheet to use (Order sheet ID).");
+  let book;
+  try {
+    book = SpreadsheetApp.openById(id);
+  } catch (error) {
+    throw fail_("setup", "The app can't open the order sheet. Check the Order sheet ID on the Settings tab, and that the script's owner can edit that sheet. See docs/setup.md, “Orders”.");
+  }
+  const sheet = book.getSheetByName(tab);
+  if (!sheet) throw fail_("setup", "The order sheet has no tab called “" + tab + "”. Check the Order tab on the Settings tab.");
+  const lastRow = sheet.getLastRow();
+  const values = lastRow ? sheet.getRange(1, 1, lastRow, sheet.getLastColumn()).getValues() : [[]];
+  const headers = values[0].map((header) => String(header).trim());
+  const missing = ["Item", "qty", "Status"].filter((header) => headers.indexOf(header) < 0);
+  if (missing.length) throw fail_("setup", "“" + tab + "” on the order sheet has no column called “" + missing[0] + "”.");
+  return { book: book, sheet: sheet, headers: headers, rows: values.slice(1), tz: book.getSpreadsheetTimeZone() };
+}
+
+/** Everything on the order sheet that has an item name. */
+function orders_(request, user) {
+  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role can't see orders.");
+  const t = openOrders_();
+  const orders = [];
+  t.rows.forEach((row, i) => {
+    const order = toOrder_(t, row, i + 2);
+    if (String(order.Item || "").trim()) orders.push(order);
+  });
+  return { orders: orders, url: t.book.getUrl() + "#gid=" + t.sheet.getSheetId(), tab: t.sheet.getName() };
+}
+
+function canOrder_(user, right) {
+  return (ORDER_ROLES[user.role] || []).indexOf(right) >= 0;
+}
+
+/** One order for the website: { row, Item, qty, … }, by the sheet's headers. */
+function toOrder_(t, row, rowNumber) {
+  const order = { row: rowNumber };
+  t.headers.forEach((header, i) => {
+    // Email addresses stay on the sheet; the app only shows names.
+    if (isOrderColumn_(header) && header !== "Requestor Email") order[header] = toClient_(row[i], t.tz);
+  });
+  return order;
+}
+
+function isOrderColumn_(header) {
+  return [ORDER_REQUEST_COLUMNS, ORDER_STATUS_COLUMNS, ORDER_STAMPS, ORDER_FORMULAS].some((list) => list.indexOf(header) >= 0);
+}
+
+/**
+ * Add, change or remove orders:
+ *   { action: "add", values: { Item: "…", qty: 4, … } }
+ *   { action: "update", row: 57, expect: {…}, values: { Status: "ordered" } }
+ *   { action: "delete", row: 57, expect: {…} }
+ * expect is the order as the person saw it. People sort the sheet and add
+ * rows by hand, so if row 57 is something else now, the app looks for where
+ * that order went. Everything is checked before anything is written.
+ */
+function saveOrders_(request, user) {
+  const changes = request.changes;
+  if (!Array.isArray(changes) || !changes.length) throw fail_("error", "There's nothing to save.");
+  if (changes.length > 200) throw fail_("error", "That's too many orders at once.");
+  if (!canOrder_(user, "Orders")) throw fail_("forbidden", "Your role can't change orders.");
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw fail_("busy", "The order sheet is busy saving someone else's change. Try again in a moment.");
+  try {
+    const t = openOrders_();
+    const now = new Date();
+    const today = Utilities.parseDate(Utilities.formatDate(now, t.tz, "yyyy-MM-dd"), t.tz, "yyyy-MM-dd");
+    const log = [];
+    const who = user.email || user.name;
+    const text = (row, header) => text_(row[t.headers.indexOf(header)], t.tz);
+
+    // 1. Check every change.
+    let last = lastOrderRow_(t);
+    const work = changes.map((change) => {
+      if (change.action === "add") {
+        const cells = orderCells_(t, change.values, user, null);
+        if (!String((change.values || {}).Item || "").trim()) throw fail_("error", "The order needs a name.");
+        if (!(Number(change.values.qty) > 0)) throw fail_("error", "Say how many to order.");
+        const stamp = (header, value) => t.headers.indexOf(header) >= 0 && (cells[t.headers.indexOf(header)] = value);
+        stamp("Request Person", user.name);
+        stamp("Requestor Email", user.email);
+        stamp("Request Date", today);
+        last += 1;
+        log.push([now, who, "add", "Orders", String(change.values.Item).slice(0, 80), "(new)", "", "×" + change.values.qty]);
+        return { kind: "add", row: last, cells: cells };
+      }
+      const index = findOrder_(t, change);
+      const row = t.rows[index];
+      const name = text(row, "Item").slice(0, 80);
+      if (change.action === "delete") {
+        if (!isWaiting_(text(row, "Status"))) throw fail_("in-use", "“" + name + "” has been ordered, so it can't be removed.");
+        if (!canOrder_(user, "Order status") && text(row, "Request Person").trim().toLowerCase() !== String(user.name).trim().toLowerCase()) {
+          throw fail_("forbidden", "Only the person who asked for it, a lead or a mentor can remove it.");
+        }
+        log.push([now, who, "delete", "Orders", name, "(deleted)", summary_(t.headers, row, t.tz), ""]);
+        return { kind: "delete", row: index + 2 };
+      }
+      if (change.action !== "update") throw fail_("error", "Unknown change “" + change.action + "”.");
+      const cells = orderCells_(t, change.values, user, row);
+      const statusAt = t.headers.indexOf("Status");
+      if (cells[statusAt] !== undefined && t.headers.indexOf("Status Date") >= 0) cells[t.headers.indexOf("Status Date")] = today;
+      Object.keys(cells).forEach((i) => log.push([now, who, "update", "Orders", name, t.headers[i], text_(row[i], t.tz), text_(cells[i], t.tz)]));
+      return { kind: "update", row: index + 2, cells: cells };
+    });
+
+    // 2. Write: cells first, then rows to remove, from the bottom up.
+    const modelRow = lastOrderRow_(t);
+    work.filter((w) => w.kind !== "delete").forEach((w) => {
+      if (w.row > t.sheet.getMaxRows()) t.sheet.insertRowsAfter(t.sheet.getMaxRows(), 20);
+      runs_(Object.keys(w.cells).map(Number).sort((a, b) => a - b)).forEach(([start, end]) => {
+        const cells = [];
+        for (let i = start; i <= end; i++) cells.push(toCell_(w.cells[i]));
+        t.sheet.getRange(w.row, start + 1, 1, cells.length).setValues([cells]);
+      });
+      if (w.kind === "add") fillOrderFormulas_(t, w.row, modelRow);
+    });
+    work.filter((w) => w.kind === "delete").map((w) => w.row).sort((a, b) => b - a).forEach((row) => t.sheet.deleteRow(row));
+    writeLog_(log);
+    SpreadsheetApp.flush();
+    return orders_({}, user);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Not bought yet. The team mostly leaves Status blank until it's ordered. */
+function isWaiting_(status) {
+  return ["", "requested", "out of stock"].indexOf(String(status).trim().toLowerCase()) >= 0;
+}
+
+/** The row number of the last order. Below it, only the formulas are filled in. */
+function lastOrderRow_(t) {
+  const typed = t.headers
+    .map((header, i) => (isOrderColumn_(header) && ORDER_FORMULAS.indexOf(header) < 0 ? i : -1))
+    .filter((i) => i >= 0);
+  for (let r = t.rows.length - 1; r >= 0; r--) {
+    if (typed.some((i) => String(t.rows[r][i]).trim() !== "")) return r + 2;
+  }
+  return 1;
+}
+
+/** Which of t.rows a change is about, or an error if it's gone or different. */
+function findOrder_(t, change) {
+  const expect = change.expect || {};
+  const same = (row, header) => t.headers.indexOf(header) < 0 || text_(row[t.headers.indexOf(header)], t.tz) === text_(expect[header], t.tz);
+  const matches = (row) => row && ORDER_IDENTITY.every((header) => same(row, header));
+  let index = Number(change.row) - 2;
+  if (!matches(t.rows[index])) {
+    const found = t.rows.map((row, i) => (matches(row) ? i : -1)).filter((i) => i >= 0);
+    if (!String(expect.Item || "").trim() || found.length !== 1) throw fail_("changed", "Someone else just changed that order. Look again, then retry.");
+    index = found[0];
+  }
+  // What's about to be written over has to be what the person saw. Status
+  // always counts, so a request can't change after it's been ordered.
+  const columns = change.action === "delete" ? ["Status"] : Object.keys(change.values || {}).concat("Status");
+  if (!columns.every((header) => same(t.rows[index], header))) throw fail_("changed", "Someone else just changed that order. Look again, then retry.");
+  return index;
+}
+
+/** { column index: value } for the cells a change writes, after checking it's allowed. */
+function orderCells_(t, values, user, row) {
+  const cells = {};
+  Object.keys(values || {}).forEach((header) => {
+    const isRequest = ORDER_REQUEST_COLUMNS.indexOf(header) >= 0;
+    if (!isRequest && ORDER_STATUS_COLUMNS.indexOf(header) < 0) throw fail_("error", "The app can't change “" + header + "” on the order sheet.");
+    const i = t.headers.indexOf(header);
+    if (i < 0) return; // this season's tab doesn't have that column
+    const value = orderValue_(header, values[header], t.tz);
+    if (text_(row ? row[i] : "", t.tz) === text_(value, t.tz)) return;
+    if (!canOrder_(user, "Order status")) {
+      if (!isRequest) throw fail_("forbidden", "Only a lead or mentor can change that.");
+      if (row && !isWaiting_(row[t.headers.indexOf("Status")])) throw fail_("forbidden", "It's already been ordered. Ask a lead or mentor to change it.");
+    }
+    cells[i] = value;
+  });
+  return cells;
+}
+
+/** Turn a value from the website into what goes in the order sheet's cell. */
+function orderValue_(header, value, tz) {
+  const text = String(value === null || value === undefined ? "" : value).trim();
+  if (!text) return "";
+  if (text.length > 5000) throw fail_("error", "“" + header + "” is too long.");
+  if (ORDER_NUMBERS.indexOf(header) >= 0) {
+    const n = Number(text);
+    if (!isFinite(n) || n < 0) throw fail_("error", "“" + text + "” isn't a number.");
+    return n;
+  }
+  if (ORDER_DATES.indexOf(header) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(text)) return Utilities.parseDate(text, tz, "yyyy-MM-dd");
+  if (/link/i.test(header) && !/^https?:\/\/\S+$/i.test(text)) throw fail_("error", "The link has to start with https://");
+  return text;
+}
+
+/** A new row gets the same formulas as the order above it, if it has none. */
+function fillOrderFormulas_(t, row, modelRow) {
+  if (modelRow < 2) return;
+  ORDER_FORMULAS.forEach((header) => {
+    const column = t.headers.indexOf(header) + 1;
+    if (!column) return;
+    const cell = t.sheet.getRange(row, column);
+    if (cell.getFormula()) return;
+    const formula = t.sheet.getRange(modelRow, column).getFormulaR1C1();
+    if (formula) cell.setFormulaR1C1(formula);
+  });
+}
+
 function writeLog_(rows) {
   if (!rows.length) return;
   const sheet = SpreadsheetApp.getActive().getSheetByName("Log");
@@ -801,6 +1059,13 @@ function setUp() {
   const sheet = SpreadsheetApp.getActive();
   ALL_TABS.concat(["Lists", "Settings", "Log"]).forEach((tab) => sheet_(tab));
   DriveApp.getRootFolder();
+  if (setting_("Order sheet ID")) {
+    try {
+      console.log("Found the order sheet: " + openOrders_().book.getName() + ".");
+    } catch (error) {
+      console.log("Orders won't work yet. " + error.message);
+    }
+  }
   UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });
   console.log("All tabs found. Next: set TEAM_PASSCODE (or GOOGLE_CLIENT_ID) in Project Settings > Script properties, then Deploy > New deployment.");
 }

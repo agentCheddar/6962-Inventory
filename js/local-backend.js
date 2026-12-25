@@ -31,6 +31,20 @@ const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "
 
 const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 
+/** What each role can do with orders: see ORDER_ROLES in Code.gs. */
+const ORDER_ROLES = {
+  Member: ["Orders"],
+  Lead: ["Orders", "Order status"],
+  Mentor: ["Orders", "Order status"],
+  Admin: ["Orders", "Order status"],
+};
+
+/** The order sheet's columns, the same lists as in Code.gs. */
+const ORDER_REQUEST_COLUMNS = ["Item", "Specs", "qty", "qty/box", "purchase unit price", "vendor", "link (URL to specific item required)", "AIM Link (If Applicable)", "part number", "Notes", "Subsystem", "Desired Delivery Date", "Priority"];
+const ORDER_STATUS_COLUMNS = ["Status", "Order Note", "Order Number", "Expected Delivery", "Tracking"];
+const ORDER_NUMBERS = ["qty", "qty/box", "purchase unit price"];
+const ORDER_IDENTITY = ["Item", "Specs", "part number", "link (URL to specific item required)", "Request Person", "Request Date"];
+
 /** Columns only the server writes. */
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
@@ -58,6 +72,7 @@ function withNewTabs(saved) {
     saved.headers[tab] = structuredClone(SAMPLE.headers[tab]);
     saved.tables[tab] = structuredClone(SAMPLE.tables[tab]);
   }
+  saved.orders ||= structuredClone(SAMPLE.orders);
   saved.lists = { ...structuredClone(SAMPLE.lists), ...saved.lists };
   return saved;
 }
@@ -157,7 +172,7 @@ const ACTIONS = {
       tables[tab] = structuredClone(db.tables[tab]);
     }
     return {
-      user: { ...user, canEdit: ROLES[user.role] || [] },
+      user: { ...user, canEdit: [...(ROLES[user.role] || []), ...(ORDER_ROLES[user.role] || [])] },
       tables,
       lists: db.lists,
       settings: db.settings,
@@ -219,6 +234,45 @@ const ACTIONS = {
     return structuredClone({ records });
   },
 
+  orders() {
+    // The row numbers match a sheet with its headers in row 1. There's no
+    // real sheet to open, so url is blank.
+    return { orders: db.orders.map((order, i) => withTotals({ ...order, row: i + 2 })), url: "", tab: "Sample orders" };
+  },
+
+  /** Add, change or remove orders: saveOrders_ in Code.gs has the same rules. */
+  saveOrders(request, user) {
+    const changes = request.changes || [];
+    if (!changes.length) throw fail("error", "There's nothing to save.");
+    const next = structuredClone(db);
+    const buys = ORDER_ROLES[user.role].includes("Order status");
+    const today = todayText();
+    const added = [];
+    const removed = new Set();
+    for (const change of changes) {
+      if (change.action === "add") {
+        const values = orderValues(change.values, {}, buys);
+        if (!values.Item) throw fail("error", "The order needs a name.");
+        if (!(values.qty > 0)) throw fail("error", "Say how many to order.");
+        added.push({ ...values, "Request Person": user.name, "Request Date": today });
+        continue;
+      }
+      const order = findOrder(db.orders, change);
+      const target = next.orders[db.orders.indexOf(order)];
+      if (change.action === "delete") {
+        if (!isWaiting(order.Status)) throw fail("in-use", `“${order.Item}” has been ordered, so it can't be removed.`);
+        if (!buys && sameKey(order["Request Person"], user.name) === false) throw fail("forbidden", "Only the person who asked for it, a lead or a mentor can remove it.");
+        removed.add(target);
+      } else {
+        const values = orderValues(change.values, order, buys);
+        Object.assign(target, values, "Status" in values ? { "Status Date": today } : {});
+      }
+    }
+    next.orders = [...next.orders.filter((order) => !removed.has(order)), ...added];
+    writeDb(next);
+    return ACTIONS.orders();
+  },
+
   uploadPhoto(request) {
     const dataUrl = String(request.dataUrl || "");
     if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) throw fail("error", "That file isn't a photo.");
@@ -259,6 +313,61 @@ const ACTIONS = {
     return { status: data.status, text: data.text };
   },
 };
+
+/* ---- Orders: keep in step with Code.gs ---------------------------------- */
+
+function todayText() {
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+/** The order sheet works these out with formulas. */
+function withTotals(order) {
+  const boxes = order.qty && order["qty/box"] ? Math.ceil(order.qty / order["qty/box"]) : "";
+  const subtotal = boxes && order["purchase unit price"] ? boxes * order["purchase unit price"] : "";
+  const extra = subtotal === "" ? "" : subtotal * 0.25;
+  return { ...order, "box order": boxes, subtotal, "Tax & shipping Estimate": extra, "Estimated Total": subtotal === "" ? "" : subtotal + extra };
+}
+
+function isWaiting(status) {
+  return ["", "requested", "out of stock"].includes(String(status || "").trim().toLowerCase());
+}
+
+function findOrder(orders, { row, action, expect = {}, values = {} }) {
+  const same = (order, header) => String(order[header] ?? "") === String(expect[header] ?? "");
+  const matches = (order) => order && ORDER_IDENTITY.every((header) => same(order, header));
+  const changed = fail("changed", "Someone else just changed that order. Look again, then retry.");
+  let order = orders[Number(row) - 2];
+  if (!matches(order)) {
+    const found = orders.filter(matches);
+    if (!expect.Item || found.length !== 1) throw changed;
+    order = found[0];
+  }
+  const columns = action === "delete" ? ["Status"] : [...Object.keys(values), "Status"];
+  if (!columns.every((header) => same(order, header))) throw changed;
+  return order;
+}
+
+/** The values that really change, checked and tidied. */
+function orderValues(values = {}, order, buys) {
+  const out = {};
+  for (const [header, raw] of Object.entries(values)) {
+    const isRequest = ORDER_REQUEST_COLUMNS.includes(header);
+    if (!isRequest && !ORDER_STATUS_COLUMNS.includes(header)) throw fail("error", `The app can't change “${header}” on the order sheet.`);
+    let value = String(raw ?? "").trim();
+    if (value && ORDER_NUMBERS.includes(header)) {
+      if (!(Number(value) >= 0)) throw fail("error", `“${value}” isn't a number.`);
+      value = Number(value);
+    } else if (value && /link/i.test(header) && !/^https?:\/\/\S+$/i.test(value)) {
+      throw fail("error", "The link has to start with https://");
+    }
+    if (String(order[header] ?? "") === String(value)) continue;
+    if (!buys && !isRequest) throw fail("forbidden", "Only a lead or mentor can change that.");
+    if (!buys && !isWaiting(order.Status)) throw fail("forbidden", "It's already been ordered. Ask a lead or mentor to change it.");
+    out[header] = value;
+  }
+  return out;
+}
 
 /** Stop if a row isn't how the person saw it (checkExpected_ in Code.gs). */
 function checkExpected(row, expect) {
