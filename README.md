@@ -107,6 +107,7 @@ Browser (this repo, any static host)        Google
 | `css/app.css` | All the styles. Brand colours and fonts are at the top. |
 | `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
+| `js/nav.js` | The pages in the menus, and the four in the phone's bottom bar. |
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
 | `js/fab-status.js`, `js/cam-file.js` | The fab queue's statuses and the file they need, and uploading CAM files. |
@@ -138,7 +139,8 @@ Browser (this repo, any static host)        Google
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
 | Draw shelves side by side as columns, with their boxes stacked in each (like Stereolith's shoeboxes) | Set its **Child view** to `Columns`. |
 | Turn a rack's name sideways on the storeroom map | **Edit layout**, tap the ⟳ corner of the rack, **Save**. It's stored as **Vertical label** = Yes. |
-| Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Text size**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |
+| Choose the four buttons in your phone's bottom bar | **Menu** (bottom right) → **Settings**. Saved on that phone only. Every other page is under **Menu**. |
+| Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Settings**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |
 | Make a bin draw wider or narrower | Labels starting SB, MB and LB are drawn small, medium and large. Any bin's **Layout W** on the Locations tab overrides that (1 small, 1.5 medium, 2 large). |
 | Let the app read another vendor's links | Add the site to `VENDOR_SITES` in `apps-script/Code.gs` **and** `dev-server.py`. |
 | Add a store people can look up by part number | Add a row to `PART_NUMBER_STORES` in `js/vendors.js` (and its site to `VENDOR_SITES`, as above). |

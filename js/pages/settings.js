@@ -1,9 +1,11 @@
 /**
- * Settings for this device: how big each kind of text is. Nothing here goes
- * to the sheet, so it only changes this phone or computer.
+ * Settings for this device: the buttons in the phone's bottom bar, and how
+ * big each kind of text is. Nothing here goes to the sheet, so it only
+ * changes this phone or computer.
  */
 import { h } from "../ui.js";
 import { pageBand } from "../components.js";
+import { getBottomBar, myPages, saveBottomBar } from "../nav.js";
 import { SIZE_MAX, SIZE_MIN, TEXT_KINDS, getTextSizes, saveTextSizes } from "../text-size.js";
 
 /** What each kind of text looks like, drawn with the app's own styles. */
@@ -22,6 +24,57 @@ function sample(id) {
 }
 
 const percent = (n) => `${Math.round(n * 100)}%`;
+
+/** Four dropdowns, one for each button. The bar itself shows the change. */
+function bottomBarCard() {
+  const bar = getBottomBar();
+  const pickers = bar.map((_, i) =>
+    h(
+      "select",
+      {
+        id: `bar-button-${i + 1}`,
+        onchange: (event) => {
+          // Choosing a page that's already in the bar swaps the two.
+          const other = bar.indexOf(event.target.value);
+          if (other >= 0) bar[other] = bar[i];
+          bar[i] = event.target.value;
+          save();
+        },
+      },
+      myPages().map((page) => h("option", { value: page.id }, page.label)),
+    ),
+  );
+  const sync = () => pickers.forEach((picker, i) => (picker.value = bar[i]));
+  const save = () => {
+    saveBottomBar(bar);
+    sync();
+  };
+  sync();
+  return h(
+    "section",
+    { class: "card stack settings-bar" },
+    h("h2", { style: { margin: 0 } }, "Bottom bar"),
+    h("p", { class: "small muted", style: { margin: 0 } }, "Select the four buttons, from left to right. All other pages are under Menu."),
+    h("div", { class: "form-grid" }, pickers.map((picker, i) => h("div", { class: "field" }, h("label", { for: picker.id }, `Button ${i + 1}`), picker))),
+    h(
+      "div",
+      { class: "button-row" },
+      h(
+        "button",
+        {
+          type: "button",
+          class: "button button-ghost",
+          onclick: () => {
+            saveBottomBar(null);
+            bar.splice(0, bar.length, ...getBottomBar());
+            sync();
+          },
+        },
+        "Reset to default",
+      ),
+    ),
+  );
+}
 
 export default function settingsPage(main) {
   const sizes = getTextSizes();
@@ -70,12 +123,13 @@ export default function settingsPage(main) {
   );
 
   main.append(
-    pageBand({ title: "Text size" }),
+    pageBand({ title: "Settings" }),
     h(
       "div",
-      { class: "shell page", style: { "max-width": "720px" } },
+      { class: "shell page stack", style: { "max-width": "720px" } },
+      bottomBarCard(),
       // "All text" is all most people need; the others are there if they want them.
-      h("section", { class: "card stack" }, rows[0], h("details", {}, h("summary", { class: "small" }, "More sizes"), h("div", { class: "stack" }, rows.slice(1))), h("div", { class: "button-row" }, reset)),
+      h("section", { class: "card stack" }, h("h2", { style: { margin: 0 } }, "Text size"), rows[0], h("details", {}, h("summary", { class: "small" }, "More sizes"), h("div", { class: "stack" }, rows.slice(1))), h("div", { class: "button-row" }, reset)),
     ),
   );
 }

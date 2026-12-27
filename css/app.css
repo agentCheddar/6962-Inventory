@@ -642,7 +642,7 @@ button {
     z-index: 40;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr); /* 7 buttons, all the same width */
+    grid-auto-columns: minmax(0, 1fr); /* 5 buttons, all the same width */
     /* The iPhone's home-indicator strip (safe-area-inset-bottom) is 0 while
        Chrome's toolbar covers it and about 34px once the toolbar hides on
        scroll. Adding all of it made the bar grow as it moved down, so the
@@ -667,30 +667,59 @@ button {
     background: #fff;
   }
 
-  .bottom-nav a {
+  .bottom-nav > a,
+  .bottom-nav > button {
     display: grid;
     justify-items: center;
     gap: 2px;
     padding: 6px 2px;
     border-radius: var(--radius-small);
+    border: 0;
+    background: none;
     color: var(--text-soft);
     font-family: var(--font-display-stack);
     font-size: 0.74rem;
     font-weight: 600;
+    line-height: inherit;
     text-decoration: none;
+    cursor: pointer;
   }
 
-  .bottom-nav a[aria-current="page"] {
+  .bottom-nav > [aria-current="page"],
+  .bottom-menu a[aria-current="page"] {
     color: var(--brand-light-blue);
     background: var(--tint);
   }
 
-  .bottom-nav svg {
+  .bottom-nav > * > svg,
+  .bottom-nav .add-dot svg {
     width: 22px;
     height: 22px;
   }
 
-  .bottom-nav .bottom-add span.add-dot {
+  /* The pages that aren't in the bar, just above the Menu button. */
+  .bottom-menu {
+    top: auto;
+    right: 8px;
+    bottom: calc(100% + 8px);
+    min-width: 220px;
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+  }
+
+  .bottom-menu a {
+    min-height: 44px;
+  }
+
+  .bottom-menu .bottom-menu-settings {
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  /* In the center, Add is the big yellow button. Anywhere else it looks like
+     the others. */
+  .bottom-nav .bottom-add:nth-child(3) .add-dot {
     display: grid;
     place-items: center;
     width: 44px;
@@ -3484,6 +3513,13 @@ table.table {
   gap: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
+}
+
+/* The bottom bar is only on phones, so its settings are too. */
+@media (min-width: 861px) {
+  .settings-bar {
+    display: none;
+  }
 }
 
 .settings-row-head {
