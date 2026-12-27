@@ -18,11 +18,14 @@ const ALL_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Pit 
 
 /** Which tabs each role can change. */
 const ROLES = {
-  Member: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM"],
+  Member: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM", "Locations"],
   Lead: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM", "Locations", "Events", "Pit Kit", "Part Types", "Subsystems"],
   Mentor: ALL_TABS,
   Admin: ALL_TABS,
 };
+
+/** What a Member can't change on a location: see LOCATION_LEAD_COLUMNS in Code.gs. */
+const LOCATION_LEAD_COLUMNS = ["Archived", "Layout W", "Layout H", "Vertical label"];
 
 /** Tabs where a row can be deleted. Everything else is archived instead. */
 const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations", "Subsystems", "BOM"];
@@ -328,6 +331,7 @@ function saveInto(next, changes, user) {
       records.push({ tab, record: row });
     } else if (change.action === "delete") {
       if (!DELETABLE.includes(tab)) throw fail("forbidden", `Rows on ${tab} are archived, not deleted.`);
+      if (tab === "Locations" && user.role === "Member") throw fail("forbidden", "Only a lead or mentor can delete a location.");
       const inUse = stillUsed(next, tab, change.id);
       if (inUse) throw fail("in-use", inUse);
       const index = rows.findIndex((r) => sameKey(r[keyColumn], change.id));
@@ -413,6 +417,14 @@ function checkExpected(row, expect) {
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules(tab, row, values, user) {
   if (tab === "Fab Queue") checkFab(row, values);
+  if (tab === "Locations" && row && user.role === "Member") {
+    for (const column of LOCATION_LEAD_COLUMNS) {
+      if (values[column] === undefined) continue;
+      // Moving a location somewhere else also resets the size it's drawn at.
+      if (column !== "Archived" && values.Parent !== undefined) continue;
+      if (String(row[column] ?? "") !== String(values[column])) throw fail("forbidden", "Only a lead or mentor can hide a location or change the floor plan.");
+    }
+  }
   if (tab !== "Users") return;
   if (values.Role !== undefined && !ROLES[values.Role]) throw fail("error", `“${values.Role}” is not a role.`);
   const email = String(row ? row.Email : values.Email || "").trim().toLowerCase();

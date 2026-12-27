@@ -441,6 +441,14 @@ export function can(tab) {
   return Boolean(store.user?.canEdit?.includes(tab));
 }
 
+/**
+ * Members can add, edit, move and swap locations. Deleting or hiding one, and
+ * changing the floor plan, is for leads and mentors. The server checks too.
+ */
+export function canManageLocations() {
+  return can("Locations") && store.user?.role !== "Member";
+}
+
 /* ------------------------------------------------------------------------ */
 /* Parts                                                                     */
 /* ------------------------------------------------------------------------ */

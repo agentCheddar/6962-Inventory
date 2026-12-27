@@ -77,8 +77,10 @@ app's **Users** page.
 The sign-in screen lists everyone here who is Active. Their role sets what
 they can change:
 
-- **Member**: find, add and count parts, make fab requests, use pack lists.
-- **Lead**: also locations, events, the pit kit and part types.
+- **Member**: find, add and count parts, make fab requests, use pack lists,
+  and add, edit, move and swap locations.
+- **Lead**: also hide or delete locations, change the floor plan, and change
+  subsystems, events, the pit kit and part types.
 - **Mentor** and **Admin**: everything, including Users.
 
 Someone not on the list can choose "Name not listed" and type their name.

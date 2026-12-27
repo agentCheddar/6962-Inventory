@@ -33,6 +33,7 @@
 import { h, icon, mount, openModal, field, select, toast, plural, collator } from "./ui.js";
 import {
   can,
+  canManageLocations,
   childView,
   getPart,
   trackBy,
@@ -315,7 +316,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const kids = childrenOf(loc.LocationID);
     const editable = can("Locations") && !compact;
     const actions = [];
-    if (editable && view === "Floor plan" && !editing) {
+    if (editable && canManageLocations() && view === "Floor plan" && !editing) {
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: startEditing }, icon("move"), "Edit layout"));
     }
     if (editable && !editing && swapping === null) {
@@ -767,7 +768,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   /* ---- Reordering and moving bins ------------------------------------ */
 
   /**
-   * Lets a lead or mentor drag bins around the page: into a new order on
+   * Lets people drag bins around the page: into a new order on
    * their shelf, or onto another shelf, column or drawer of the same cart
    * or case. On a computer, press and drag; on a phone, hold a bin for a
    * moment, then drag. The order is saved in each bin's Order column, and a

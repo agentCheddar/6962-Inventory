@@ -134,7 +134,8 @@ Browser (this repo, any static host)        Google
 | Add a dropdown choice (a material, a thickness, a bore, a fab process…) | Add it to its column on the **Lists** tab. No code. |
 | Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
 | Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
-| Add or rename a rack, shelf or bin | On the map, as a Lead or Mentor: "Add location" and "Edit". Drag racks with "Edit layout". |
+| Add or rename a rack, shelf or bin | On the map: "Add location" and "Edit". |
+| Rearrange the floor plan, or hide or delete a location | On the map, as a Lead or Mentor: "Edit layout" on the storeroom, or **Edit** → "More details". |
 | Change the storeroom's shape | "Edit" on the storeroom, then "More details": room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |

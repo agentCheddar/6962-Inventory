@@ -27,11 +27,17 @@ const ALL_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Pit 
 
 /** Which tabs each role can change. Everyone who can sign in can read. */
 const ROLES = {
-  Member: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM"],
+  Member: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM", "Locations"],
   Lead: ["Parts", "Stock", "Fab Queue", "Pack List", "BOM", "Locations", "Events", "Pit Kit", "Part Types", "Subsystems"],
   Mentor: ALL_TABS,
   Admin: ALL_TABS,
 };
+
+/**
+ * Members can add, edit, move and swap locations, but only a lead or mentor
+ * can delete one, hide it, or rearrange the floor plan: these columns.
+ */
+const LOCATION_LEAD_COLUMNS = ["Archived", "Layout W", "Layout H", "Vertical label"];
 
 /** Tabs where a row can be deleted. Everything else is archived instead. */
 const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations", "Subsystems", "BOM"];
@@ -487,6 +493,7 @@ function checkSave_(changes, user) {
       records.push({ tab: tab, index: index });
     } else if (change.action === "delete") {
       if (DELETABLE.indexOf(tab) < 0) throw fail_("forbidden", "Rows on " + tab + " are archived, not deleted.");
+      if (tab === "Locations" && user.role === "Member") throw fail_("forbidden", "Only a lead or mentor can delete a location.");
       const stillUsed = stillUsed_(open, tab, change.id);
       if (stillUsed) throw fail_("in-use", stillUsed);
       const index = t.byKey[String(change.id || "").trim().toLowerCase()];
@@ -530,6 +537,15 @@ function checkExpected_(t, row, expect, tz) {
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules_(tab, row, values, user, t) {
   if (tab === "Fab Queue") checkFab_(t, row, values);
+  if (tab === "Locations" && row && user.role === "Member") {
+    LOCATION_LEAD_COLUMNS.forEach((column) => {
+      if (values[column] === undefined) return;
+      // Moving a location somewhere else also resets the size it's drawn at.
+      if (column !== "Archived" && values.Parent !== undefined) return;
+      const before = row[t.headers.indexOf(column)];
+      if (String(before === undefined ? "" : before) !== String(values[column])) throw fail_("forbidden", "Only a lead or mentor can hide a location or change the floor plan.");
+    });
+  }
   if (tab !== "Users") return;
   if (values.Role !== undefined && !ROLES[values.Role]) throw fail_("error", "“" + values.Role + "” is not a role.");
   const email = String(row ? row[0] : values.Email || "").trim().toLowerCase();

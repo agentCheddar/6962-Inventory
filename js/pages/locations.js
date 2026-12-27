@@ -7,6 +7,7 @@ import { h, icon, field, select, openModal, toast, plural, confirmDialog } from 
 import { countChip, pageBand, partOrMissing, partPhoto, levelChip } from "../components.js";
 import {
   can,
+  canManageLocations,
   childView,
   childrenOf,
   getLocation,
@@ -166,7 +167,7 @@ async function moveLocation(loc) {
   }
 }
 
-/** Leads and mentors can rename a location or change how it's drawn. */
+/** Rename a location or change how it's drawn. Only leads and mentors see Hide and Delete. */
 function editLocation(loc) {
   const inputs = {
     Name: h("input", { type: "text", value: loc.Name || "" }),
@@ -177,7 +178,8 @@ function editLocation(loc) {
     Notes: h("textarea", { rows: "2" }, loc.Notes || ""),
   };
   // A room drawn as a floor plan keeps its size in squares in Layout W / H.
-  const isPlan = childView(loc) === "Floor plan";
+  const manage = canManageLocations();
+  const isPlan = manage && childView(loc) === "Floor plan";
   if (isPlan) {
     inputs["Layout W"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout W"] ?? "" });
     inputs["Layout H"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout H"] ?? "" });
@@ -196,7 +198,7 @@ function editLocation(loc) {
       field("Map view", inputs["Child view"], { hint: "Leave blank for automatic" }),
       isPlan ? field("Room width (squares)", inputs["Layout W"]) : null,
       isPlan ? field("Room length (squares)", inputs["Layout H"]) : null,
-      h(
+      manage && h(
         "button",
         {
           type: "button",
@@ -216,7 +218,7 @@ function editLocation(loc) {
         icon("archive"),
         "Hide location",
       ),
-      h(
+      manage && h(
         "button",
         {
           type: "button",

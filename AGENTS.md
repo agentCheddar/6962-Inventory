@@ -65,7 +65,8 @@ The prototype (`js/local-backend.js`) answers exactly like the server
 (`apps-script/Code.gs`). When you change one of these, change both:
 
 - `ROLES`, `DELETABLE`, `CODE_ID_TABS`, `NUMBER_COLUMNS`, `STAMPS`
-- `checkRules` / `checkRules_` (the Users-tab rules)
+- `checkRules` / `checkRules_` (the Users-tab rules, and what a Member can't
+  change on a location: `LOCATION_LEAD_COLUMNS`)
 - `stillUsed` / `stillUsed_` (when a part, location or subsystem can be
   deleted), and `checkLocally` in `js/store.js` for the BOM ones
 - `checkExpected` / `checkExpected_` (turning down a save when someone else
