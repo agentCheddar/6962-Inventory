@@ -422,12 +422,12 @@ function checkRules(tab, row, values, user) {
   }
 }
 
-/** A fab request's status needs its files (checkFab_ in Code.gs). */
+/** From "CAD done" on, a fab request needs its STEP file (checkFab_ in Code.gs). */
 function checkFab(row, values) {
   const now = { ...row, ...values };
   if (values.Status !== undefined && ![...FAB_STATUSES, CANCELLED].includes(values.Status)) throw fail("error", `“${values.Status}” is not a fab status.`);
-  if (["Status", "Files link", "CAM file"].every((column) => values[column] === undefined)) return;
-  const missing = missingFile(now.Status, now["Files link"], now["CAM file"]);
+  if (values.Status === undefined && values["Files link"] === undefined) return;
+  const missing = missingFile(now.Status, now["Files link"]);
   if (missing) throw fail("error", missing);
 }
 

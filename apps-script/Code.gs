@@ -540,8 +540,8 @@ function checkRules_(tab, row, values, user, t) {
 }
 
 /**
- * A fab request's status needs its files: a STEP file from "CAD done" on, and
- * an .SBP or .GCODE file for "CAM done". js/fab-status.js has the same rules.
+ * From "CAD done" on, a fab request needs its STEP file. The CAM file is
+ * optional. js/fab-status.js has the same rules.
  */
 function checkFab_(t, row, values) {
   const now = (column) => {
@@ -550,10 +550,9 @@ function checkFab_(t, row, values) {
   };
   if (values.Status !== undefined && FAB_STATUSES.indexOf(values.Status) < 0) throw fail_("error", "“" + values.Status + "” is not a fab status.");
   if (values["CAM file"] && t.headers.indexOf("CAM file") < 0) throw fail_("setup", "The Fab Queue tab has no “CAM file” column. Run setUp in the Apps Script editor.");
-  if (values.Status === undefined && values["Files link"] === undefined && values["CAM file"] === undefined) return;
+  if (values.Status === undefined && values["Files link"] === undefined) return;
   const status = now("Status");
   if (["CAD done", "CAM done", "Fabricated"].indexOf(status) >= 0 && !now("Files link")) throw fail_("error", "A STEP file is required for “" + status + "”.");
-  if (status === "CAM done" && !now("CAM file")) throw fail_("error", "An .SBP or .GCODE file is required for “" + status + "”.");
 }
 
 function normaliseKey_(tab, key) {

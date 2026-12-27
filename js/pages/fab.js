@@ -1,8 +1,8 @@
 /**
  * The fab queue: parts the team needs to make. A request moves
  * CAD in progress → CAD done → CAM done → Fabricated. "CAD done" needs the
- * part's STEP file and "CAM done" needs an .SBP or .GCODE file, so the app
- * asks for them on the way. Once it's fabricated, the app asks where the
+ * part's STEP file, so the app asks for it on the way. "CAM done" can take an
+ * .SBP or .GCODE file too, but doesn't have to. Once it's fabricated, the app asks where the
  * finished parts went, so they land in the inventory.
  */
 import { h, icon, field, select, openModal, toast, todayText } from "../ui.js";
@@ -14,7 +14,7 @@ import { newId } from "../api.js";
 import { busy, movedChange, newStepValues, photoChanges, stepFileOf } from "../bom.js";
 import { stepField } from "../step-file.js";
 import { camField } from "../cam-file.js";
-import { CAD_DONE, CAD_IN_PROGRESS, CAM_DONE, CANCELLED, FAB_STATUSES, FABRICATED, missingFile, needsCamFile, needsStepFile } from "../fab-status.js";
+import { CAD_DONE, CAD_IN_PROGRESS, CAM_DONE, CANCELLED, FAB_STATUSES, FABRICATED, missingFile, needsStepFile, offersCamFile } from "../fab-status.js";
 import { refresh } from "../router.js";
 
 /** What each status's main button does. */
@@ -113,10 +113,10 @@ function fabCard(row) {
   );
 }
 
-/** Move a request on, asking first for any file the new status needs. */
+/** Move a request on, asking first for the files that go with the new status. */
 function advance(row, status) {
   const step = needsStepFile(status) && !row["Files link"] ? stepField() : null;
-  const cam = needsCamFile(status) && !row["CAM file"] ? camField() : null;
+  const cam = offersCamFile(status) && !row["CAM file"] ? camField() : null;
   if (!step && !cam) return setStatus(row, status);
   const part = partOrMissing(row.PartID);
   openModal({
@@ -126,7 +126,7 @@ function advance(row, status) {
       { class: "stack" },
       h("strong", {}, part.Name),
       step ? fileBox("STEP file", step, "To export from Onshape, right-click the part and select Export, then STEP.") : null,
-      cam ? fileBox("CAM file", cam) : null,
+      cam ? fileBox("CAM file", cam, "Optional.") : null,
     ),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
@@ -135,7 +135,7 @@ function advance(row, status) {
         primary: true,
         run: (m) =>
           busy(m, async () => {
-            const missing = missingFile(status, !step || step.chosen, !cam || cam.chosen);
+            const missing = missingFile(status, !step || step.chosen);
             if (missing) throw new Error(missing);
             const { values, others } = await uploadFiles(row, step, cam);
             await save([...others, { tab: "Fab Queue", action: "update", id: row.FabID, values: { ...values, Status: status } }]);
@@ -392,7 +392,7 @@ function editRequest(row) {
   const status = select(FAB_STATUSES, row.Status || "");
   openModal({
     title: part.Name,
-    content: h("div", { class: "stack" }, field("Status", status), fields.grid, fileBox("CAM file", cam)),
+    content: h("div", { class: "stack" }, field("Status", status), fields.grid, fileBox("CAM file", cam, "Optional.")),
     actions: [
       { label: "Remove from queue", danger: true, run: (m) => busy(m, () => removeRequest(m, row)) },
       {
@@ -401,17 +401,17 @@ function editRequest(row) {
         run: (m) =>
           busy(m, async () => {
             const { values: typed, thickness } = fields.read();
-            const to = status.value;
-            // The CAM was made from the old STEP file, so it can't be kept.
-            const oldCam = fields.step.chosen ? "" : row["CAM file"];
-            if (fields.step.chosen && row["CAM file"] && to === CAM_DONE && !cam.chosen) throw new Error("The STEP file changed. Select a new CAM file, or set the status to “CAD done”.");
-            const missing = missingFile(to, fields.step.chosen || row["Files link"], cam.chosen || oldCam);
+            // The CAM was made from the old STEP file, so it has to be done again.
+            const redoCam = row.Status === CAM_DONE && status.value === CAM_DONE && fields.step.chosen && !cam.chosen;
+            const to = redoCam ? CAD_DONE : status.value;
+            const missing = missingFile(to, fields.step.chosen || row["Files link"]);
             if (missing) throw new Error(missing);
             const { values: files, others } = await uploadFiles(row, fields.step, cam);
             const values = { ...typed, ...files, Status: to };
             if (to === FABRICATED && !row["Done on"]) values["Done on"] = todayText();
             await save([...thicknessChange(getPart(row.PartID), thickness), ...others, { tab: "Fab Queue", action: "update", id: row.FabID, values }]);
             m.close();
+            if (redoCam) toast("Moved to CAD done. The CAM needs to be done again.");
             if (to === FABRICATED && row.Status !== FABRICATED) putAway(row);
             refresh();
           }),

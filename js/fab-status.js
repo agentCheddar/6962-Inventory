@@ -1,5 +1,5 @@
 /**
- * The four steps a fab request goes through, and the files each one needs.
+ * The four steps a fab request goes through, and the file they need.
  * apps-script/Code.gs has the same list and the same rules: change both.
  */
 export const CAD_IN_PROGRESS = "CAD in progress";
@@ -18,17 +18,12 @@ export function needsStepFile(status) {
   return [CAD_DONE, CAM_DONE, FABRICATED].includes(status);
 }
 
-/**
- * Only "CAM done" asks for the CAM file. "Fabricated" doesn't, because a part
- * made with hand tools never has one.
- */
-export function needsCamFile(status) {
+/** The app offers to add a CAM file at "CAM done". It's never required. */
+export function offersCamFile(status) {
   return status === CAM_DONE;
 }
 
 /** What's missing for this status, in words, or "" if nothing is. */
-export function missingFile(status, step, cam) {
-  if (needsStepFile(status) && !step) return `A STEP file is required for “${status}”.`;
-  if (needsCamFile(status) && !cam) return `An .SBP or .GCODE file is required for “${status}”.`;
-  return "";
+export function missingFile(status, step) {
+  return needsStepFile(status) && !step ? `A STEP file is required for “${status}”.` : "";
 }

@@ -37,7 +37,7 @@ to code, so keep changes small, plain and explained.
   changing it there too. The choices are the Lists tab's Thickness column.
 - A fab request's Status goes CAD in progress, CAD done, CAM done, Fabricated.
   From "CAD done" on it needs a STEP file (the `Files link` column), and
-  "CAM done" needs an .SBP or .GCODE file (`CAM file`). These names are in the
+  "CAM done" can take an .SBP or .GCODE file (`CAM file`). These names are in the
   code (`js/fab-status.js` and `Code.gs`), so changing one on the Lists tab
   isn't enough. "Cancelled" is a request taken off the queue.
 - Orders are the exception: they live in the team's purchasing tracker, another
@@ -70,7 +70,7 @@ The prototype (`js/local-backend.js`) answers exactly like the server
   changed the same thing first)
 - The orders rules: `ORDER_ROLES`, the `ORDER_…` column lists, and
   `saveOrders_` / `saveOrders`
-- The fab statuses and the files they need: `js/fab-status.js` (which the
+- The fab statuses and the file they need: `js/fab-status.js` (which the
   prototype uses) and `FAB_STATUSES` / `checkFab_`
 - The STEP and CAM file checks: `uploadStep` and `uploadCam` in both, and
   `js/step-file.js` and `js/cam-file.js`
