@@ -17,8 +17,9 @@ where things are, run the fab queue and pack the pit cases.
   down the list and tap "Move to bin" as they put each one, or some of them,
   in the subsystem's place. Custom parts take a process, a material (with its
   thickness for the CNC router) and a STEP file, and go to the fab queue by
-  themselves; the file also gives the part its picture. Tubes and
-  shafts can list the lengths to cut them to; builders tick each piece, and
+  themselves; the file also gives the part its picture. Tubes,
+  shafts and nut strips can list the lengths to cut them to (and how far the
+  first hole is from the end); builders tick each piece, and
   the last tick moves the part.
 - **Orders:** the team's purchasing tracker, shown in the app. Pick a part from
   the inventory (by name, part number or ID) and its link, part number, specs

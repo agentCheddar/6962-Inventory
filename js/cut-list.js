@@ -6,6 +6,10 @@
  *   2 x 18 1/2", 1 x 24"
  * That's two pieces 18 1/2 inches long and one piece 24 inches long. The ones
  * already cut and in the bin are kept the same way in "Cut done".
+ *
+ * Stock with a row of holes (nut strip, MAXTube) can also say where to start
+ * the cut: how far the center of the first hole is from the end.
+ *   2 x 18 1/2" (first hole 1/4")
  */
 import { h, icon } from "./ui.js";
 import { typeFields, getType } from "./store.js";
@@ -16,14 +20,20 @@ const MOST = 500; // pieces in one list; more is surely a typing slip
 
 /**
  * Parts that get cut to length: anything in the "Raw stock" group of the
- * Part Types tab that has a Length but no Width (so tubes, not sheets).
- * Parts with no type yet go by their name.
+ * Part Types tab that has a Length but no Width (so tubes, not sheets), and
+ * nut strip. Parts with no type yet go by their name.
  */
 export function isCuttable(part) {
   if (!part) return false;
-  if (!part.Type) return /\b(tube|tubing|shaft|extrusion|lumber)\b/i.test(part.Name || "");
+  if (!part.Type) return /\b(tube|tubing|shaft|extrusion|lumber|nut ?strip)\b/i.test(part.Name || "");
+  if (part.Type === "Nutstrip") return true;
   const fields = typeFields(part.Type);
   return getType(part.Type)?.Group === "Raw stock" && fields.includes("Length") && !fields.includes("Width");
+}
+
+/** Shafts and lumber have no row of holes, so they don't ask for the first one. */
+function hasHoles(part) {
+  return !/shaft|lumber/i.test(part.Type || part.Name || "");
 }
 
 /* ---- Reading lengths --------------------------------------------------- */
@@ -64,20 +74,24 @@ export function tidyLength(text) {
   return /\d$/.test(clean) ? `${clean}"` : clean;
 }
 
-/** "2 x 18 1/2\", 24" → [{ count: 2, length: '18 1/2"' }, { count: 1, length: '24"' }] */
+/**
+ * "2 x 18 1/2\" (first hole 1/4), 24" → [{ count: 2, length: '18 1/2"', hole: '1/4"' },
+ * { count: 1, length: '24"', hole: "" }]
+ */
 export function readCuts(text) {
   return String(text || "")
     .split(",")
     .map((piece) => piece.trim())
     .filter(Boolean)
     .map((piece) => {
-      const match = /^(\d+)\s*[x×]\s*(.+)$/i.exec(piece);
-      return { count: match ? Number(match[1]) : 1, length: tidyLength(match ? match[2] : piece) };
+      const [, size, hole = ""] = /^(.*?)\s*(?:\(?\s*first hole\s*([^)]*)\)?)?$/i.exec(piece);
+      const match = /^(\d+)\s*[x×]\s*(.+)$/i.exec(size);
+      return { count: match ? Number(match[1]) : 1, length: tidyLength(match ? match[2] : size), hole: tidyLength(hole) };
     });
 }
 
 function writeCuts(cuts) {
-  return cuts.map((cut) => `${cut.count} x ${cut.length}`).join(", ");
+  return cuts.map((cut) => `${cut.count} x ${cut.length}${cut.hole ? ` (first hole ${cut.hole})` : ""}`).join(", ");
 }
 
 /** Is it the same length, however it was typed? (18.5 and 18 1/2) */
@@ -85,11 +99,16 @@ function sameLength(a, b) {
   return a === b || Math.abs(parseLength(a) - parseLength(b)) < 0.001;
 }
 
-/** Two cut lists in one. The same length twice becomes one line. */
+/** The same piece: the same length, with the first hole in the same place. */
+function samePiece(a, b) {
+  return sameLength(a.length, b.length) && (a.hole || b.hole ? Boolean(a.hole && b.hole) && sameLength(a.hole, b.hole) : true);
+}
+
+/** Two cut lists in one. The same piece twice becomes one line. */
 export function joinCuts(...texts) {
   const all = [];
   for (const cut of texts.flatMap(readCuts)) {
-    const same = all.find((c) => sameLength(c.length, cut.length));
+    const same = all.find((c) => samePiece(c, cut));
     if (same) same.count += cut.count;
     else all.push(cut);
   }
@@ -117,7 +136,7 @@ function cutProgress(bom) {
   const done = readCuts(bom["Cut done"]);
   return readCuts(joinCuts(bom["Cut to"])).map((cut) => ({
     ...cut,
-    done: Math.min(cut.count, done.find((d) => sameLength(d.length, cut.length))?.count || 0),
+    done: Math.min(cut.count, done.find((d) => samePiece(d, cut))?.count || 0),
   }));
 }
 
@@ -128,11 +147,16 @@ export function hasPiecesLeft(bom) {
 
 /* ---- On screen --------------------------------------------------------- */
 
+/** ", first hole 1/4"" after a length, or nothing. */
+function holeText(cut) {
+  return cut.hole ? `, first hole ${cut.hole}` : "";
+}
+
 /** The pieces, easy to read at the saw: "Cut to  2 × 18 1/2"   1 × 24"" */
 export function cutChips(text) {
   const cuts = readCuts(text);
   if (!cuts.length) return null;
-  return h("span", { class: "cut-chips" }, h("b", {}, "Cut to"), cuts.map((cut) => h("span", { class: "chip" }, `${cut.count} × `, h("strong", {}, cut.length))));
+  return h("span", { class: "cut-chips" }, h("b", {}, "Cut to"), cuts.map((cut) => h("span", { class: "chip" }, `${cut.count} × `, h("strong", {}, cut.length), holeText(cut))));
 }
 
 /** More pieces of one length than this share a single tick box. */
@@ -148,10 +172,10 @@ export function cutTicks(bom, onTick) {
   if (!cuts.length) return null;
   const tick = (cut, done) => {
     const next = cuts.map((c) => (c === cut ? { ...c, done } : c));
-    onTick(writeCuts(next.filter((c) => c.done).map((c) => ({ count: c.done, length: c.length }))), next.every((c) => c.done >= c.count));
+    onTick(writeCuts(next.filter((c) => c.done).map((c) => ({ ...c, count: c.done }))), next.every((c) => c.done >= c.count));
   };
   const box = (cut, pressed, done, text, label) =>
-    h("button", { type: "button", class: "check", "aria-pressed": String(pressed), "aria-label": label, onclick: () => tick(cut, done) }, h("span", { class: "box" }, pressed ? icon("check") : null), h("strong", {}, text));
+    h("button", { type: "button", class: "check", "aria-pressed": String(pressed), "aria-label": label, onclick: () => tick(cut, done) }, h("span", { class: "box" }, pressed ? icon("check") : null), h("span", {}, h("strong", {}, text), holeText(cut)));
   return h(
     "div",
     { class: "cut-ticks", role: "group", "aria-label": "Pieces to cut" },
@@ -161,15 +185,16 @@ export function cutTicks(bom, onTick) {
       { class: "cut-chips" },
       cuts.flatMap((cut) =>
         cut.count > TICKS
-          ? [box(cut, cut.done >= cut.count, cut.done >= cut.count ? 0 : cut.count, `${cut.count} × ${cut.length}`, `All ${cut.count} pieces, ${cut.length}`)]
-          : Array.from({ length: cut.count }, (_, i) => box(cut, i < cut.done, cut.done + (i < cut.done ? -1 : 1), cut.length, `${cut.length}, piece ${i + 1} of ${cut.count}`)),
+          ? [box(cut, cut.done >= cut.count, cut.done >= cut.count ? 0 : cut.count, `${cut.count} × ${cut.length}`, `All ${cut.count} pieces, ${cut.length}${holeText(cut)}`)]
+          : Array.from({ length: cut.count }, (_, i) => box(cut, i < cut.done, cut.done + (i < cut.done ? -1 : 1), cut.length, `${cut.length}${holeText(cut)}, piece ${i + 1} of ${cut.count}`)),
       ),
     ),
   );
 }
 
 /**
- * Type in the lengths: how many × how long, with a button for another.
+ * Type in the lengths: how many × how long, with a button for another. Stock
+ * with a row of holes also asks for the first hole, which can stay blank.
  * onCount(n) is told how many whole ones the pieces need, whenever that can
  * be worked out from the part's own Length, and null once the last length is
  * removed. read() gives the text to save,
@@ -177,19 +202,23 @@ export function cutTicks(bom, onTick) {
  */
 export function cutEditor(part, { value = "", onCount = null } = {}) {
   const whole = parseLength(part.Length);
+  const holes = hasHoles(part) || readCuts(value).some((cut) => cut.hole);
   const list = h("div", { class: "cut-rows" });
+  const holeHelp = h("p", { class: "small muted", style: { margin: 0 } }, "First hole: distance from the end to the center of the first hole. Optional.");
   const note = h("p", { class: "small muted", role: "status", style: { margin: 0 } });
   const add = h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addRow().focus() }, icon("plus"), h("span", {}));
 
-  function addRow(cut = { count: 1, length: "" }) {
+  function addRow(cut = { count: 1, length: "", hole: "" }) {
     const count = h("input", { type: "number", min: "1", max: String(MOST), value: String(cut.count), inputmode: "numeric", "aria-label": "Number of pieces", onfocus: (e) => e.target.select() });
     const length = h("input", { type: "text", value: cut.length, placeholder: '18 1/2"', autocomplete: "off", "aria-label": "Length" });
+    const hole = holes ? h("input", { type: "text", value: cut.hole, placeholder: '1/4"', autocomplete: "off", "aria-label": "First hole" }) : null;
     const row = h(
       "div",
       { class: "cut-row" },
       count,
       h("span", { "aria-hidden": "true" }, "×"),
       length,
+      hole ? h("label", { class: "cut-hole" }, h("span", { class: "small" }, "First hole"), hole) : null,
       h("button", { type: "button", class: "icon-button", "aria-label": "Remove length", title: "Remove", onclick: () => (row.remove(), changed()) }, icon("x")),
     );
     row.addEventListener("input", changed);
@@ -207,21 +236,27 @@ export function cutEditor(part, { value = "", onCount = null } = {}) {
   const filled = () =>
     [...list.children]
       .map((row) => [...row.querySelectorAll("input")].map((input) => input.value.trim()))
-      .filter(([, length]) => length)
-      .map(([count, length]) => ({ count: Number(count), length }));
+      .filter(([, length, hole]) => length || hole)
+      .map(([count, length, hole = ""]) => ({ count: Number(count), length, hole }));
 
   function problem(cuts) {
     if (cuts.some((c) => !Number.isInteger(c.count) || c.count < 1)) return "Enter the number of pieces for each length.";
     const odd = cuts.find((c) => parseLength(c.length) === null);
+    if (odd && !odd.length) return "Enter a length for each piece.";
     if (odd) return `“${odd.length}” is not a valid length. Example: 18.5 or 18 1/2.`;
     if (cuts.reduce((sum, c) => sum + c.count, 0) > MOST) return `The limit is ${MOST} pieces.`;
     const long = whole && cuts.find((c) => parseLength(c.length) > whole + 1e-6);
     if (long) return `${tidyLength(long.length)} is too long. The stock length is ${tidyLength(part.Length)}.`;
+    const oddHole = cuts.find((c) => c.hole && parseLength(c.hole) === null);
+    if (oddHole) return `“${oddHole.hole}” is not a valid first hole distance. Example: 0.25 or 1/4.`;
+    const far = cuts.find((c) => c.hole && parseLength(c.hole) >= parseLength(c.length));
+    if (far) return `The first hole must be less than ${tidyLength(far.length)} from the end.`;
     return "";
   }
 
   function draw() {
     add.lastChild.textContent = list.children.length ? "Add length" : "Add lengths to cut";
+    holeHelp.hidden = !holes || !list.children.length;
     const cuts = filled();
     note.classList.remove("error-text");
     if (!cuts.length || problem(cuts)) note.textContent = "";
@@ -250,12 +285,12 @@ export function cutEditor(part, { value = "", onCount = null } = {}) {
   draw();
 
   return {
-    el: h("div", { class: "cut-editor", role: "group", "aria-label": "Lengths to cut" }, list, h("div", {}, add), note),
+    el: h("div", { class: "cut-editor", role: "group", "aria-label": "Lengths to cut" }, list, holeHelp, h("div", {}, add), note),
     read() {
       const cuts = filled();
       const wrong = problem(cuts);
       if (wrong) throw new Error(wrong);
-      return joinCuts(writeCuts(cuts.map((c) => ({ count: c.count, length: tidyLength(c.length) }))));
+      return joinCuts(writeCuts(cuts.map((c) => ({ count: c.count, length: tidyLength(c.length), hole: tidyLength(c.hole) }))));
     },
   };
 }

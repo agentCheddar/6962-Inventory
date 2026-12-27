@@ -319,7 +319,9 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
     let body;
     if (!kids.length) {
-      body = h("div", { class: "empty" }, h("strong", {}, "No locations inside"));
+      // Nothing inside to draw, so show the parts kept here.
+      const stock = stockAt(loc.LocationID);
+      body = stock.length ? h("div", { class: "front" }, shelfParts(stock, { links: mode === "browse" })) : h("div", { class: "empty" }, h("strong", {}, "No parts"));
     } else if (view === "Floor plan") {
       body = floorPlan(loc, kids);
     } else if (view === "Front view") {
@@ -647,6 +649,19 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
    * count instead.
    */
   function partStrip(stock) {
+    return h(
+      "span",
+      { class: "cell-parts", role: "img", "aria-label": plural(stock.length, "part") },
+      byAmount(stock).slice(0, 16).map((part) => {
+        const thumb = partPhoto(part, "cell-thumb");
+        thumb.title = part.Name;
+        return thumb;
+      }),
+    );
+  }
+
+  /** The parts in these stock rows, the ones there are most of first. */
+  function byAmount(stock) {
     const rank = (s) => {
       const part = getPart(s.PartID);
       if (part && trackBy(part) === "Level") return { Plenty: 50, Low: 5, Out: 0 }[s.Level] ?? 0;
@@ -656,17 +671,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     for (const s of [...stock].sort((a, b) => rank(b) - rank(a))) {
       const part = getPart(s.PartID);
       if (part && !parts.includes(part)) parts.push(part);
-      if (parts.length >= 16) break;
     }
-    return h(
-      "span",
-      { class: "cell-parts", role: "img", "aria-label": plural(stock.length, "part") },
-      parts.map((part) => {
-        const thumb = partPhoto(part, "cell-thumb");
-        thumb.title = part.Name;
-        return thumb;
-      }),
-    );
+    return parts;
   }
 
   /**
@@ -691,9 +697,23 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     );
   }
 
-  /** An empty shelf or drawer is still a place to put things. */
+  /** The parts kept straight on a shelf, with photos and names. */
+  function shelfParts(stock, { links = false, most = Infinity } = {}) {
+    const parts = byAmount(stock);
+    return h(
+      "span",
+      { class: "shelf-parts" },
+      parts.slice(0, most).map((part) =>
+        h(links ? "a" : "span", { class: "shelf-part", title: part.Name, href: links ? `#/part/${part.PartID}` : null }, partPhoto(part, "shelf-thumb"), h("span", { class: "shelf-part-name" }, part.Name)),
+      ),
+      parts.length > most ? h("em", {}, `+${parts.length - most} more`) : null,
+    );
+  }
+
+  /** A shelf or drawer with no bins: the parts on it, or that it's empty. */
   function wholeRowCell(row) {
-    const count = stockAt(row.LocationID).length;
+    const stock = stockAt(row.LocationID);
+    const kind = String(row.Kind || "shelf").toLowerCase();
     return h(
       "button",
       {
@@ -703,8 +723,9 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-highlight": marks.has(row.LocationID),
         onclick: () => swapping === null && tap(row.LocationID, () => setSelected(row.LocationID)),
       },
-      h("strong", {}, `Whole ${String(row.Kind || "shelf").toLowerCase()}`),
-      count ? h("em", {}, plural(count, "part")) : null,
+      h("strong", {}, stock.length ? plural(stock.length, "part") : `Empty ${kind}`),
+      // Not in the pit cases, where the drawers are too small for them.
+      stock.length && !inPitCase(row) ? shelfParts(stock, { most: 6 }) : null,
     );
   }
 

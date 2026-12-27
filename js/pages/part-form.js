@@ -21,7 +21,7 @@ import {
   save,
   typeFields,
 } from "../store.js";
-import { PART_NUMBER_STORES, cleanLink, fillTemplate, guessFromTitle, linkKey, lookupByNumber, lookupVendor, readLinkOrNumber, vendorFromHost } from "../vendors.js";
+import { PART_NUMBER_STORES, automaticName, cleanLink, guessFromTitle, linkKey, lookupByNumber, lookupVendor, readLinkOrNumber, vendorFromHost } from "../vendors.js";
 import { photoToLink } from "../photos.js";
 import { zoomedPhoto } from "../photo-zoom.js";
 import { locationChooser } from "../picker.js";
@@ -69,10 +69,10 @@ export default function partFormPage(main, { params: [id], query }) {
   const values = existing ? { ...existing } : draft ? { ...draft.values } : { Type: query.get("type") || "", "Track by": "" };
   // Has someone given the part a name of their own? Until they do, the name
   // follows the type's name template as the specs change. An existing part
-  // whose name is still exactly what the template makes counts as untouched,
+  // whose name is still exactly the automatic one counts as untouched,
   // so changing its specs renames it too.
   if (order) Object.assign(values, partFromOrder(order));
-  let nameTouched = existing ? existing.Name !== fillTemplate(getType(existing.Type)?.["Name template"], existing) : Boolean(draft?.nameTouched);
+  let nameTouched = existing ? existing.Name !== automaticName(getType(existing.Type), existing) : Boolean(draft?.nameTouched);
   let vendorName = order ? order.Item : "";
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
@@ -267,10 +267,10 @@ export default function partFormPage(main, { params: [id], query }) {
   nicknameInput.addEventListener("input", () => (values.Nickname = nicknameInput.value));
   nameInput.addEventListener("input", () => {
     values.Name = nameInput.value;
-    // Typing the same name the template makes isn't a name of your own.
-    nameTouched = nameInput.value.trim() !== "" && nameInput.value !== templateName();
+    // Typing the same name the specs make isn't a name of your own.
+    nameTouched = nameInput.value.trim() !== "" && nameInput.value !== fromSpecs();
+    renameNote.textContent = "";
     if (!nameTouched) autoName();
-    else syncRename();
   });
 
   function drawSpecs() {
@@ -304,35 +304,33 @@ export default function partFormPage(main, { params: [id], query }) {
 
   // "Use the automatic name": once someone has typed a name of their own (or the
   // part came with one), changing a spec no longer renames it by itself.
-  // This button fills the name in again from the template, and from then on
-  // it follows the specs again.
+  // This button makes the name from the specs again, and from then on it
+  // follows them. It always shows; the note beside it says why when pressing
+  // it changes nothing.
   const renameButton = h("button", { type: "button", class: "button button-ghost button-small" }, "Use the automatic name");
-  renameButton.hidden = true;
+  const renameNote = h("span", { class: "small muted", role: "status" });
   renameButton.addEventListener("click", () => {
+    const name = fromSpecs();
+    if (!name) {
+      renameNote.textContent = values.Type ? "Enter more specifications first." : "Select a type first.";
+      return;
+    }
+    const same = name === nameInput.value;
     nameTouched = false;
     autoName();
+    renameNote.textContent = same ? "This is the automatic name." : "";
   });
 
-  /** The name the type's template makes from the specs ("" if none). */
-  function templateName() {
-    return fillTemplate(getType(values.Type)?.["Name template"], values);
-  }
-
-  /** Show the button only for a name of someone's own that the specs would change. */
-  function syncRename() {
-    const fromTemplate = templateName();
-    renameButton.hidden = !nameTouched || !fromTemplate || fromTemplate === nameInput.value;
+  /** The name the type and specs make ("" if there's too little to go on). */
+  function fromSpecs() {
+    return automaticName(getType(values.Type), values, vendorName);
   }
 
   function autoName() {
-    syncRename();
+    renameNote.textContent = "";
     if (nameTouched) return;
-    const template = getType(values.Type)?.["Name template"];
-    const fromTemplate = fillTemplate(template, values);
-    const name = fromTemplate || vendorName || "";
-    nameInput.value = name;
-    values.Name = name;
-    syncRename();
+    nameInput.value = fromSpecs();
+    values.Name = nameInput.value;
   }
 
   /* ---- 4. Where it lives ---------------------------------------------- */
@@ -418,7 +416,7 @@ export default function partFormPage(main, { params: [id], query }) {
       "Part",
       field("Type", typeSelect),
       specsWrap,
-      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, h("div", {}, renameButton)),
+      h("div", { class: "field" }, h("label", { for: "part-name" }, "Name", h("span", { class: "req", "aria-hidden": "true" }, " *")), nameInput, h("div", { class: "button-row" }, renameButton, renameNote)),
     ),
     isNew
       ? section(
@@ -466,7 +464,6 @@ export default function partFormPage(main, { params: [id], query }) {
   );
 
   drawSpecs();
-  syncRename();
   syncTrackBy();
   if (isNew && linkInput.value) runLookup();
   else if (isNew) focusOnComputer(linkInput);

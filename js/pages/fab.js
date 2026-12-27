@@ -24,8 +24,16 @@ const NEXT = {
   [CAM_DONE]: { to: FABRICATED, label: "Mark as fabricated" },
 };
 
+/** The process the board is showing ("" for all). Kept while the app is open,
+ *  so it stays put when a request moves on and the page draws again. */
+let onlyProcess = "";
+const NO_PROCESS = "No process";
+const processOf = (row) => String(row.Process || "").trim() || NO_PROCESS;
+
 export default function fabPage(main) {
-  const rows = fabQueue();
+  const rows = fabQueue().filter((r) => FAB_STATUSES.includes(r.Status));
+  const chips = h("div", { class: "chip-row", role: "group", "aria-label": "Process" });
+  const board = h("div", { class: "board" });
 
   main.append(
     pageBand({
@@ -33,26 +41,37 @@ export default function fabPage(main) {
       lede: "Custom parts to fabricate.",
       actions: can("Fab Queue") ? [h("button", { type: "button", class: "button button-primary", onclick: () => openFabRequest() }, icon("plus"), "New request")] : null,
     }),
-    h(
-      "div",
-      { class: "shell-wide page" },
-      h(
-        "div",
-        { class: "board" },
-        FAB_STATUSES.map((status) => {
-          let items = rows.filter((r) => r.Status === status).sort(byPriority);
-          const total = items.length;
-          if (status === FABRICATED) items = items.sort((a, b) => String(b["Done on"]).localeCompare(String(a["Done on"]))).slice(0, 8);
-          return h(
-            "section",
-            { class: "board-col", "aria-label": status },
-            h("h2", {}, status, h("span", { class: "chip chip-tint" }, String(total))),
-            items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "None."),
-            status === FABRICATED && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
-          );
-        }),
-      ),
-    ),
+    h("div", { class: "shell-wide page" }, h("div", { class: "toolbar" }, chips), board),
+  );
+
+  // Only the processes in the queue, in the Lists tab's order. The chosen one
+  // stays even once its last request is gone.
+  const used = new Set(rows.map(processOf));
+  if (onlyProcess) used.add(onlyProcess);
+  const processes = [...new Set([...list("Fab process"), ...used])].filter((p) => p !== NO_PROCESS && used.has(p));
+  if (used.has(NO_PROCESS)) processes.push(NO_PROCESS);
+
+  function draw() {
+    const chip = (label, process) =>
+      h("button", { type: "button", class: "chip", "aria-pressed": String(onlyProcess === process), onclick: () => ((onlyProcess = onlyProcess === process ? "" : process), draw()) }, label);
+    chips.replaceChildren(chip("All", ""), ...processes.map((p) => chip(p, p)));
+    chips.hidden = !processes.length;
+    const shown = rows.filter((r) => !onlyProcess || processOf(r) === onlyProcess);
+    board.replaceChildren(...FAB_STATUSES.map((status) => column(status, shown.filter((r) => r.Status === status))));
+  }
+  draw();
+}
+
+function column(status, all) {
+  let items = all.sort(byPriority);
+  const total = items.length;
+  if (status === FABRICATED) items = items.sort((a, b) => String(b["Done on"]).localeCompare(String(a["Done on"]))).slice(0, 8);
+  return h(
+    "section",
+    { class: "board-col", "aria-label": status },
+    h("h2", {}, status, h("span", { class: "chip chip-tint" }, String(total))),
+    items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "None."),
+    status === FABRICATED && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
   );
 }
 

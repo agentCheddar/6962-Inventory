@@ -29,6 +29,8 @@ to code, so keep changes small, plain and explained.
   is really moved. `Moved` counts how many have been, `Moved to` says where.
   What's free is worked out from those (`stockSummary` in `js/store.js`).
 - A BOM row's `Cut to` is a cut list in plain words: `2 x 18 1/2", 1 x 24"`.
+  A piece can also say how far its first hole is from the end:
+  `2 x 18 1/2" (first hole 1/4")`.
   `Cut done` says which of those are ticked, the same way. `js/cut-list.js`
   reads and writes both. `Quantity` is still whole tubes.
 - A custom part's `Cross section` is its thickness, and the app calls it that.

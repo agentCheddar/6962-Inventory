@@ -516,38 +516,77 @@ export function guessFromTitle(title, knownTypes) {
 }
 
 /**
- * Fill a Part Types name template: "{Teeth}T x {Width} {Pitch / profile} pulley".
- * Blank specs drop out cleanly. Returns "" when too little is known to make a
- * useful name.
+ * The automatic name for a part, from its type's row on the Part Types tab
+ * and its specs. The first of these that gives something:
+ *   1. the type's name template, with at least two specs filled in;
+ *   2. the store's name for it, if it was just looked up;
+ *   3. the template with whatever is filled in;
+ *   4. the style and the type, for types with no template: "Kraken X60 motor".
+ * "" when there's nothing to go on yet.
  */
-export function fillTemplate(template, values) {
+export function automaticName(type, values, storeName = "") {
+  const template = type?.["Name template"];
+  return (
+    fillTemplate(template, values, type?.Type) ||
+    String(storeName || "").trim() ||
+    fillTemplate(template, values, type?.Type, 1) ||
+    (template ? "" : styleAndType(type?.Type, values.Style))
+  );
+}
+
+/** Types too general to be part of a name: "Tool", "Other electronics". */
+const GENERAL = /\b(other|misc|tool|supply|component)\b/i;
+
+function styleAndType(type, style) {
+  const kind = String(style ?? "").trim();
+  if (!kind) return "";
+  return capital(dropRepeats(GENERAL.test(type || "") || saysType(kind, type) ? kind : `${kind} ${String(type || "").toLowerCase()}`));
+}
+
+const saysType = (name, type) => name.toLowerCase().includes(String(type || "").toLowerCase());
+const capital = (name) => name.charAt(0).toUpperCase() + name.slice(1);
+/** "Flanged bearing bearing" → "Flanged bearing" */
+const dropRepeats = (name) => name.replace(/(^|\s)([a-z]+)(?: \2)+(?=[\s,]|$)/gi, "$1$2");
+
+/** Marks where a blank spec was, while a name is put together. */
+const BLANK = "\u0000";
+
+/**
+ * Fill a Part Types name template: "{Teeth}T x {Width} {Pitch / profile} pulley".
+ * Blank specs drop out cleanly, but the word for what it is always stays.
+ * Returns "" when fewer than `least` specs are filled in.
+ */
+export function fillTemplate(template, values, type = "", least = 2) {
   if (!template) return "";
   let total = 0;
   let filled = 0;
+  let named = false; // does the template itself say what the part is?
   // Work one comma-separated piece at a time, so ", {Bore} bore" disappears
   // whole when the bore is blank.
   const pieces = template.split(",").map((piece) => {
-    let pieceTotal = 0;
-    let pieceFilled = 0;
     // Text stuck to a placeholder belongs to it: the "T" in "{Teeth}T". So
     // does a label right after it: the "ID" in "{Inner diameter} ID".
-    const text = piece.replace(/\{([^}]+)\}(\S*(?: (?:bore|ID|OD)\b)?)/g, (_, name, stuck) => {
-      pieceTotal += 1;
+    const slot = /\{([^}]+)\}(\S*(?: (?:bore|ID|OD)\b)?)/g;
+    if (/[a-z]{2}/i.test(piece.replace(slot, ""))) named = true;
+    const text = piece.replace(slot, (_, name, stuck) => {
+      total += 1;
       const value = String(values[name] ?? "").trim();
-      if (!value) return "";
-      pieceFilled += 1;
-      return value + stuck;
+      if (!value) return BLANK;
+      filled += 1;
+      // Someone may have typed the label too: "60T", "1/2 hex bore".
+      return stuck && value.toLowerCase().endsWith(stuck.trim().toLowerCase()) ? value : value + stuck;
     });
-    total += pieceTotal;
-    filled += pieceFilled;
-    if (pieceTotal && !pieceFilled) return "";
-    // Drop an "x" left dangling at either end or next to another "x".
+    // An "x" goes between two sizes, so it drops out when one is blank.
     const words = text.split(/\s+/).filter(Boolean);
     return words
-      .filter((word, i) => word !== "x" || (i > 0 && i < words.length - 1 && words[i - 1] !== "x"))
+      .filter((word, i) => word !== BLANK && (word !== "x" || (words[i - 1] !== BLANK && words[i + 1] !== BLANK)))
       .join(" ");
   });
   if (!total) return template.trim();
-  if (filled < Math.min(2, total)) return "";
-  return pieces.filter(Boolean).join(", ");
+  if (filled < Math.min(least, total)) return "";
+  const name = pieces.filter(Boolean);
+  // "#10-32 x 1/2\"" could be anything: add "bolt". Not when there's a style,
+  // which already says it (SHCS).
+  if (!named && type && !String(values.Style ?? "").trim() && !saysType(name.join(", "), type)) name[0] += ` ${type.toLowerCase()}`;
+  return capital(dropRepeats(name.join(", ")));
 }

@@ -1170,10 +1170,34 @@ summary {
 
 .cut-row {
   display: grid;
-  grid-template-columns: 72px auto minmax(0, 180px) auto;
+  grid-template-columns: 72px auto minmax(0, 180px) auto auto;
   align-items: center;
   justify-content: start;
   gap: 8px;
+}
+
+.cut-hole {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.cut-hole input {
+  width: 84px;
+}
+
+/* On phones, the first hole goes on a line of its own under the length. */
+@media (max-width: 640px) {
+  .cut-row {
+    grid-template-columns: 72px auto minmax(0, 1fr) auto;
+  }
+
+  .cut-hole {
+    grid-row: 2;
+    grid-column: 3 / 5;
+    margin-bottom: 6px;
+  }
 }
 
 /* "Reserved: 4 for Intake" on a part's page. */
@@ -2587,6 +2611,60 @@ dialog.modal::backdrop {
   -webkit-line-clamp: none;
 }
 
+/* The parts kept straight on a shelf that has no bins: photo and name. */
+.front .shelf-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.front .shelf-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 130px;
+  max-width: 240px;
+  height: 46px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font-size: calc(0.78rem * var(--size-map, 1));
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+}
+
+.front a.shelf-part:hover {
+  border-color: var(--accent-mark);
+}
+
+.front .shelf-part .shelf-thumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+}
+
+.front .shelf-part .shelf-part-name {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.front .shelf-part .thumb-empty {
+  display: grid;
+}
+
+/* That shelf grows to fit them; shelves with bins all keep one height. */
+.row-cells > .cell-whole {
+  height: auto;
+  min-height: 64px;
+}
+
 .cell .cell-thumb {
   flex: 0 0 auto;
   width: 24px;
@@ -2669,6 +2747,7 @@ dialog.modal::backdrop {
 .picker-footer {
   position: sticky;
   bottom: 0;
+  z-index: 3; /* above a selected or starred location */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
