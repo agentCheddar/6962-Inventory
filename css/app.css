@@ -2665,6 +2665,56 @@ dialog.modal::backdrop {
   min-height: 64px;
 }
 
+/* Loose parts go on their own line under the shelf's bins, so they're in
+   view however many bins there are. */
+.front-row > .cell-loose {
+  grid-column: 2;
+}
+
+.cell-loose {
+  min-height: 0;
+  border-style: dashed;
+  border-radius: 8px;
+}
+
+/* Under a narrow column of boxes. */
+.front-col > .cell-loose {
+  width: 100%;
+  padding: 6px 4px;
+}
+
+.front-col > .cell-loose strong {
+  font-size: calc(0.72rem * var(--size-map, 1));
+}
+
+.front-loose {
+  margin-top: 10px;
+  padding-block: 10px;
+}
+
+.front-loose > .cell-loose {
+  width: 100%;
+}
+
+/* "This location is a shelf": on its own line under or above the location. */
+.shelf-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.shelf-warning svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--accent-mark);
+}
+
 .cell .cell-thumb {
   flex: 0 0 auto;
   width: 24px;
@@ -2724,6 +2774,10 @@ dialog.modal::backdrop {
   .front-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+  }
+
+  .front-row > .cell-loose {
+    grid-column: 1;
   }
 
   .row-label {

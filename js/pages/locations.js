@@ -130,7 +130,7 @@ export default function locationsPage(main, { params: [id], query }) {
  * its ID, and so its QR label, stay the same.
  */
 async function moveLocation(loc) {
-  const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move here" });
+  const to = await pickLocation({ title: "Move to", start: loc.Parent, confirmLabel: "Move here", forPart: false });
   if (!to || to === loc.Parent) return;
   if (to === loc.LocationID || isInside(to, loc.LocationID)) {
     toast("A location cannot be moved inside itself.", { error: true });

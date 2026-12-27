@@ -5,4 +5,4 @@
  *
  * Add 1 every time you commit a change. AGENTS.md says the same.
  */
-export const VERSION = 62;
+export const VERSION = 63;

@@ -69,7 +69,7 @@ export function needsStep(bom) {
 /** Add a subsystem, or edit one. onDone(id) runs after it's saved. */
 export function editSubsystem(subsystem = null, { onDone = null } = {}) {
   const name = h("input", { type: "text", value: subsystem?.Name || "", placeholder: "Intake" });
-  const place = locationChooser({ value: subsystem?.Location || "", title: "Location" });
+  const place = locationChooser({ value: subsystem?.Location || "", title: "Location", forPart: false });
   const notes = h("textarea", { rows: "2" }, subsystem?.Notes || "");
   const empty = subsystem && !bomFor(subsystem.SubsystemID).length;
   openModal({

@@ -149,6 +149,7 @@ Browser (this repo, any static host)        Google
 | Start a new season's orders | On the **Settings** tab, change **Order tab** to the new tab's name (and **Order sheet ID** if it's a new sheet). |
 | Add a store, priority or status to orders | Add it to the dropdown on the order sheet, and to the matching "Order …" column on the **Lists** tab, spelled the same. |
 | Let another kind of part have lengths to cut | On the **Part Types** tab, put it in the "Raw stock" group with **Length** (and not Width) in its Fields. |
+| See parts that are on a shelf but not in a bin | On the map, under the shelf's bins: "loose parts". Putting a part on a shelf shows a warning, but is allowed. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move here". Its QR label keeps working. |
 | Change what each role can do | `ROLES` (and `ORDER_ROLES`) in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

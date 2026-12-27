@@ -91,6 +91,20 @@ export function binSize(loc) {
 const FRONT_KINDS = ["Rack", "Cart", "Case", "Wall"];
 
 /**
+ * True for a shelf that holds bins. A "Shelf" sitting on another shelf is
+ * something small, like a tray, so it counts as a bin.
+ */
+function isShelf(id) {
+  const loc = getLocation(id);
+  return loc?.Kind === "Shelf" && getLocation(loc.Parent)?.Kind !== "Shelf";
+}
+
+/** Shown when a part's location is set to a shelf. It can still be used. */
+function shelfWarning() {
+  return h("p", { class: "shelf-warning", role: "status" }, icon("alert"), h("span", {}, "This location is a shelf, not a bin. Select a bin if possible."));
+}
+
+/**
  * The place to show for `id`: if it's a shelf of a cart, rack, case or
  * wall, the whole thing (every shelf at once) instead of the one shelf.
  */
@@ -99,7 +113,7 @@ function wholeFront(id) {
   return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
 }
 
-export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false, still = "" } = {}) {
+export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false, still = "", forPart = false } = {}) {
   const rootIds = (roots || [storeroomId(), ...pitCaseIds()]).filter((id, i, all) => id && all.indexOf(id) === i);
   let selected = getLocation(start) ? start : "";
   const highlightTop = highlight.map((id) => locationPath(id)[0]?.LocationID).find(Boolean);
@@ -333,6 +347,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     } else {
       body = listView(kids);
     }
+    // Parts on this shelf itself, next to its bins.
+    const loose = kids.length && view !== "Floor plan" ? looseParts(loc) : null;
 
     return h(
       "div",
@@ -358,6 +374,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           )
         : null,
       body,
+      loose ? h("div", { class: "front front-loose" }, loose) : null,
     );
   }
 
@@ -561,6 +578,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       { class: "front" },
       kids.map((row) => {
         const cells = childrenOf(row.LocationID);
+        const loose = cells.length ? looseParts(row) : null;
         return h(
           "div",
           { class: "front-row" },
@@ -579,6 +597,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                   // stacked in them, so all of it shows on the pit case page.
                   columnsView(cells)
                 : sortable(h("div", { class: "row-cells", "data-sized": cells.some((c) => binSize(c)) }, cells.map(cell)), cells, row.LocationID),
+          loose,
         );
       }),
     );
@@ -604,6 +623,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             column.Label && column.Name !== column.Label ? h("span", {}, column.Name) : null,
           ),
           sortable(h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)), cells, column.LocationID),
+          cells.length ? looseParts(column) : null,
         );
       }),
     );
@@ -714,16 +734,27 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function wholeRowCell(row) {
     const stock = stockAt(row.LocationID);
     const kind = String(row.Kind || "shelf").toLowerCase();
+    return partsCell(row, stock, stock.length ? plural(stock.length, "part") : `Empty ${kind}`);
+  }
+
+  /** The parts kept on a shelf but not in any of its bins. Null if none. */
+  function looseParts(loc) {
+    const stock = stockAt(loc.LocationID);
+    return stock.length ? partsCell(loc, stock, plural(stock.length, "loose part"), "cell-loose") : null;
+  }
+
+  /** A wide box listing the parts right on `row`. Tapping it selects `row`. */
+  function partsCell(row, stock, title, extra = "") {
     return h(
       "button",
       {
         type: "button",
-        class: "cell cell-whole",
+        class: `cell cell-whole ${extra}`,
         "data-selected": selected === row.LocationID,
         "data-highlight": marks.has(row.LocationID),
         onclick: () => swapping === null && tap(row.LocationID, () => setSelected(row.LocationID)),
       },
-      h("strong", {}, stock.length ? plural(stock.length, "part") : `Empty ${kind}`),
+      h("strong", {}, title),
       // Not in the pit cases, where the drawers are too small for them.
       stock.length && !inPitCase(row) ? shelfParts(stock, { most: 6 }) : null,
     );
@@ -882,6 +913,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     return h(
       "div",
       { class: "picker-footer", "data-scheme": "dark" },
+      forPart && isShelf(selected) ? shelfWarning() : null,
       selected ? locationCrumbs(selected, { link: false }) : h("span", { class: "muted" }, "Select a location"),
       h("button", { type: "button", class: "button button-primary", disabled: !selected, onclick: () => onSelect && onSelect(selected) }, confirmLabel),
     );
@@ -948,9 +980,10 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
 /**
  * Ask where something goes. Resolves the chosen location ID, or null if the
- * person closed the map.
+ * person closed the map. `forPart: false` is for moving a bin or anything
+ * else that belongs on a shelf: it leaves out the warning about shelves.
  */
-export function pickLocation({ title = "Select location", start = "", roots = null, highlight = [], confirmLabel } = {}) {
+export function pickLocation({ title = "Select location", start = "", roots = null, highlight = [], confirmLabel, forPart = true } = {}) {
   let modal;
   const map = locationMap({
     mode: "pick",
@@ -958,6 +991,7 @@ export function pickLocation({ title = "Select location", start = "", roots = nu
     roots,
     highlight,
     confirmLabel,
+    forPart,
     onSelect: (id) => modal.close(id),
   });
   modal = openModal({ title, content: map.el, wide: true });
@@ -988,7 +1022,7 @@ export function locationGuide(id) {
 }
 
 /** A row showing the chosen location, with a button to change it. */
-export function locationChooser({ value = "", title, roots = null, onChange = null, emptyText = "" } = {}) {
+export function locationChooser({ value = "", title, roots = null, onChange = null, emptyText = "", forPart = true } = {}) {
   let current = value;
   const el = h("div", { class: "picked-location" });
   const draw = () => {
@@ -1001,7 +1035,7 @@ export function locationChooser({ value = "", title, roots = null, onChange = nu
           type: "button",
           class: current ? "button button-ghost button-small" : "button button-primary button-small",
           onclick: async () => {
-            const id = await pickLocation({ title, start: current, roots });
+            const id = await pickLocation({ title, start: current, roots, forPart });
             if (id) {
               current = id;
               draw();
@@ -1011,6 +1045,7 @@ export function locationChooser({ value = "", title, roots = null, onChange = nu
         },
         current ? "Change" : "Select location",
       ),
+      ...(forPart && isShelf(current) ? [shelfWarning()] : []),
     );
   };
   draw();
