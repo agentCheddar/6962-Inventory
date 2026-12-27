@@ -642,7 +642,7 @@ button {
     z-index: 40;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr); /* 5 or 6 buttons, all the same width */
+    grid-auto-columns: minmax(0, 1fr); /* 7 buttons, all the same width */
     /* The iPhone's home-indicator strip (safe-area-inset-bottom) is 0 while
        Chrome's toolbar covers it and about 34px once the toolbar hides on
        scroll. Adding all of it made the bar grow as it moved down, so the

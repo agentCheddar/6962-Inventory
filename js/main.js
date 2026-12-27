@@ -385,8 +385,9 @@ function showApp() {
   const bottomLinks = [
     { id: "parts", href: "#/parts", label: "Parts", icon: "box" },
     { id: "locations", href: "#/locations", label: "Map", icon: "map" },
-    { id: "add", href: "#/add", label: "Add", icon: "plus", add: true },
     can("BOM") ? { id: "bom", href: "#/bom", label: "BOM", icon: "list" } : null,
+    // Add stays fourth of the seven, so it sits in the center of the bar.
+    { id: "add", href: "#/add", label: "Add", icon: "plus", add: true },
     { id: "fab", href: "#/fab", label: "Fab", icon: "wrench" },
     can("Orders") ? { id: "orders", href: "#/orders", label: "Orders", icon: "cart" } : null,
     { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
