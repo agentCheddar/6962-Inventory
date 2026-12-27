@@ -11,6 +11,7 @@
  *   save        a list of changes to rows, applied together
  *   uploadPhoto a photo, saved to the Drive folder on the Settings tab
  *   uploadStep  a custom part's STEP file, saved in the same place
+ *   uploadCam   a fab request's .SBP or .GCODE file, saved there too
  *   fetchPage   a vendor's product page, for filling in a new part
  *
  * js/local-backend.js is a copy of these rules for the local prototype. If
@@ -67,6 +68,11 @@ const ORDER_DATES = ["Request Date", "Desired Delivery Date", "Status Date", "Ex
 /** Together these tell which row is which: the order sheet has no ID column. */
 const ORDER_IDENTITY = ["Item", "Specs", "part number", "link (URL to specific item required)", "Request Person", "Request Date"];
 
+/** What a fab request's Status can be. Keep in step with js/fab-status.js. */
+const FAB_STATUSES = ["CAD in progress", "CAD done", "CAM done", "Fabricated", "Cancelled"];
+/** The statuses used before those, and what setUp() changes each one to. */
+const OLD_FAB_STATUSES = { "Needs files": "CAD in progress", Ready: "CAD done", "In progress": "CAD done", Done: "Fabricated" };
+
 /** Columns only the server writes. */
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
@@ -87,6 +93,9 @@ const NEW_TABS = {
     auto: { "Part name (auto)": ["PartID", "Parts"], "Subsystem (auto)": ["SubsystemID", "Subsystems"] },
   },
 };
+
+/** Columns added to the first tabs later. setUp() adds any that are missing. */
+const NEW_COLUMNS = { "Fab Queue": ["CAM file"] };
 
 /**
  * Dropdowns added after the sheet was first made: setUp() puts each on the
@@ -152,6 +161,7 @@ const ACTIONS = {
   save: save_,
   uploadPhoto: uploadPhoto_,
   uploadStep: uploadStep_,
+  uploadCam: uploadCam_,
   fetchPage: fetchPage_,
   orders: orders_,
   saveOrders: saveOrders_,
@@ -449,7 +459,7 @@ function checkSave_(changes, user) {
       if (!key) key = uniqueId_(t);
       if (CODE_ID_TABS.indexOf(tab) >= 0 && !/^[0-9a-f]{8}$/.test(key)) throw fail_("error", "“" + key + "” is not an 8-character ID.");
       if (t.byKey[key.toLowerCase()] !== undefined) throw fail_("exists", tab + " already has “" + key + "”.");
-      checkRules_(tab, null, values, user);
+      checkRules_(tab, null, values, user, t);
       const row = t.headers.map(() => "");
       row[0] = key;
       assign_(t, row, values, null, tz);
@@ -467,7 +477,7 @@ function checkSave_(changes, user) {
       }
       const row = t.rows[index];
       checkExpected_(t, row, change.expect, tz);
-      checkRules_(tab, row, values, user);
+      checkRules_(tab, row, values, user, t);
       const changedColumns = {};
       assign_(t, row, values, changedColumns, tz, (column, before, after) =>
         log.push([now, user.email || user.name, "update", tab, row[0], column, text_(before, tz), text_(after, tz)]),
@@ -518,7 +528,8 @@ function checkExpected_(t, row, expect, tz) {
 }
 
 /** Extra rules beyond "which tabs can this role change". */
-function checkRules_(tab, row, values, user) {
+function checkRules_(tab, row, values, user, t) {
+  if (tab === "Fab Queue") checkFab_(t, row, values);
   if (tab !== "Users") return;
   if (values.Role !== undefined && !ROLES[values.Role]) throw fail_("error", "“" + values.Role + "” is not a role.");
   const email = String(row ? row[0] : values.Email || "").trim().toLowerCase();
@@ -526,6 +537,23 @@ function checkRules_(tab, row, values, user) {
     const losesAccess = (values.Active !== undefined && values.Active !== "Yes") || (values.Role !== undefined && ROLES[values.Role].indexOf("Users") < 0);
     if (losesAccess) throw fail_("forbidden", "You cannot remove your own access. Contact another mentor.");
   }
+}
+
+/**
+ * A fab request's status needs its files: a STEP file from "CAD done" on, and
+ * an .SBP or .GCODE file for "CAM done". js/fab-status.js has the same rules.
+ */
+function checkFab_(t, row, values) {
+  const now = (column) => {
+    const i = t.headers.indexOf(column);
+    return String(values[column] !== undefined ? values[column] : row && i >= 0 ? row[i] : "").trim();
+  };
+  if (values.Status !== undefined && FAB_STATUSES.indexOf(values.Status) < 0) throw fail_("error", "“" + values.Status + "” is not a fab status.");
+  if (values["CAM file"] && t.headers.indexOf("CAM file") < 0) throw fail_("setup", "The Fab Queue tab has no “CAM file” column. Run setUp in the Apps Script editor.");
+  if (values.Status === undefined && values["Files link"] === undefined && values["CAM file"] === undefined) return;
+  const status = now("Status");
+  if (["CAD done", "CAM done", "Fabricated"].indexOf(status) >= 0 && !now("Files link")) throw fail_("error", "A STEP file is required for “" + status + "”.");
+  if (status === "CAM done" && !now("CAM file")) throw fail_("error", "An .SBP or .GCODE file is required for “" + status + "”.");
 }
 
 function normaliseKey_(tab, key) {
@@ -1006,35 +1034,59 @@ function photoFolder_() {
 }
 
 /* ------------------------------------------------------------------------ */
-/* STEP files                                                                */
+/* STEP and CAM files                                                        */
 /* ------------------------------------------------------------------------ */
 
-const STEP_MAX_BYTES = 25 * 1024 * 1024; // keep in step with js/step-file.js
+const FILE_MAX_BYTES = 25 * 1024 * 1024; // keep in step with js/step-file.js and js/cam-file.js
 
-/**
- * Save a custom part's 3D file in a "STEP files" folder inside the photo
- * folder. Anyone with the link can download it, like the photos, because the
- * people making parts don't sign in to Google.
- */
+/** Save a custom part's 3D file in a "STEP files" folder. */
 function uploadStep_(request, user) {
   if (!canEdit_(user, "BOM")) throw fail_("forbidden", "Your role cannot add files.");
-  const name = String(request.name || "").replace(/[^\w .()#-]+/g, " ").trim().slice(-100);
+  const name = fileName_(request);
   if (!/\.(step|stp)$/i.test(name)) throw fail_("error", "This is not a STEP file. The name must end in .step or .stp.");
+  const bytes = fileBytes_(request);
+  // Every STEP file starts with this line, whatever program made it.
+  const start = Utilities.newBlob(bytes.slice(0, 200)).getDataAsString();
+  if (start.indexOf("ISO-10303-21") < 0) throw fail_("error", "This is not a valid STEP file. Export it again as STEP.");
+  return saveFile_("STEP files", Utilities.newBlob(bytes, "application/step", name), user);
+}
+
+/** Save the file a machine cuts or prints from in a "CAM files" folder. */
+function uploadCam_(request, user) {
+  if (!canEdit_(user, "Fab Queue")) throw fail_("forbidden", "Your role cannot add files.");
+  const name = fileName_(request);
+  if (!/\.(sbp|gcode)$/i.test(name)) throw fail_("error", "This is not a CAM file. The name must end in .sbp or .gcode.");
+  const bytes = fileBytes_(request);
+  if (!bytes.length) throw fail_("error", "The file is empty. Export it again.");
+  // Not "text/plain", or Drive may add .txt to the name when it's downloaded.
+  return saveFile_("CAM files", Utilities.newBlob(bytes, "application/octet-stream", name), user);
+}
+
+function fileName_(request) {
+  return String(request.name || "").replace(/[^\w .()#-]+/g, " ").trim().slice(-100);
+}
+
+function fileBytes_(request) {
   let bytes;
   try {
     bytes = Utilities.base64Decode(String(request.data || ""));
   } catch (error) {
     throw fail_("error", "The file upload was incomplete. Try again.");
   }
-  if (bytes.length > STEP_MAX_BYTES) throw fail_("error", "The file is too large. The limit is 25 MB.");
-  // Every STEP file starts with this line, whatever program made it.
-  const start = Utilities.newBlob(bytes.slice(0, 200)).getDataAsString();
-  if (start.indexOf("ISO-10303-21") < 0) throw fail_("error", "This is not a valid STEP file. Export it again as STEP.");
+  if (bytes.length > FILE_MAX_BYTES) throw fail_("error", "The file is too large. The limit is 25 MB.");
+  return bytes;
+}
 
+/**
+ * Put a file in a folder inside the photo folder. Anyone with the link can
+ * download it, like the photos, because the people making parts don't sign in
+ * to Google.
+ */
+function saveFile_(folderName, blob, user) {
   const parent = photoFolder_();
-  const found = parent.getFoldersByName("STEP files");
-  const folder = found.hasNext() ? found.next() : parent.createFolder("STEP files");
-  const file = folder.createFile(Utilities.newBlob(bytes, "application/step", name));
+  const found = parent.getFoldersByName(folderName);
+  const folder = found.hasNext() ? found.next() : parent.createFolder(folderName);
+  const file = folder.createFile(blob);
   file.setDescription("Added by " + (user.email || user.name) + " in the inventory app.");
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
@@ -1090,12 +1142,14 @@ function fetchPage_(request) {
 /**
  * Run after pasting this file: it approves the permissions the app needs and
  * adds any tab in NEW_TABS and any dropdown in NEW_LISTS the sheet doesn't
- * have, or any column missing from a new tab. Safe to run again: it never
- * changes what's already there.
+ * have, or any missing column. It also changes the old fab statuses to the
+ * new ones. Safe to run again: it changes nothing else that's already there.
  */
 function setUp() {
   addNewTabs_();
+  Object.keys(NEW_COLUMNS).forEach((name) => addNewColumns_(name, NEW_COLUMNS[name], []));
   addNewLists_();
+  updateFabStatuses_();
   const sheet = SpreadsheetApp.getActive();
   ALL_TABS.concat(["Lists", "Settings", "Log"]).forEach((tab) => sheet_(tab));
   DriveApp.getRootFolder();
@@ -1114,7 +1168,7 @@ function setUp() {
 function addNewTabs_() {
   const book = SpreadsheetApp.getActive();
   Object.keys(NEW_TABS).forEach((name) => {
-    if (book.getSheetByName(name)) return addNewColumns_(name);
+    if (book.getSheetByName(name)) return addNewColumns_(name, NEW_TABS[name].headers, NEW_TABS[name].text);
     const headers = NEW_TABS[name].headers;
     const auto = NEW_TABS[name].auto;
     const sheet = book.insertSheet(name, book.getNumSheets());
@@ -1159,16 +1213,39 @@ function addReceiving_() {
   console.log("Received parts go to the Receiving location.");
 }
 
-/** Columns added to NEW_TABS after the tab was made go on its right-hand end. */
-function addNewColumns_(name) {
+/** Columns added after a tab was made go on its right-hand end. */
+function addNewColumns_(name, headers, text) {
   const grid = readGrid_(name);
-  NEW_TABS[name].headers.filter((header) => grid.headers.indexOf(header) < 0).forEach((header, i) => {
+  headers.filter((header) => grid.headers.indexOf(header) < 0).forEach((header, i) => {
     const column = grid.headers.length + 1 + i;
     if (column > grid.sheet.getMaxColumns()) grid.sheet.insertColumnAfter(column - 1);
     grid.sheet.getRange(1, column).setValues([[header]]).setFontWeight("bold").setBackground("#d9e1f3");
-    if (NEW_TABS[name].text.indexOf(header) >= 0) grid.sheet.getRange(2, column, grid.sheet.getMaxRows() - 1, 1).setNumberFormat("@");
+    if (text.indexOf(header) >= 0) grid.sheet.getRange(2, column, grid.sheet.getMaxRows() - 1, 1).setNumberFormat("@");
     console.log("Added the " + header + " column to " + name + ".");
   });
+}
+
+/**
+ * Change the fab statuses used before to the ones in FAB_STATUSES. The Lists
+ * tab goes first: the Status cells only accept what's on it.
+ */
+function updateFabStatuses_() {
+  const lists = readGrid_("Lists");
+  const c = lists.headers.indexOf("Fab status");
+  if (c < 0 || !lists.rows.some((row) => OLD_FAB_STATUSES[String(row[c]).trim()])) return;
+  const length = Math.max(lists.rows.length, FAB_STATUSES.length);
+  const cells = [];
+  for (let i = 0; i < length; i++) cells.push([FAB_STATUSES[i] || ""]);
+  lists.sheet.getRange(2, c + 1, length, 1).setValues(cells);
+  SpreadsheetApp.flush();
+
+  const queue = readGrid_("Fab Queue");
+  const s = queue.headers.indexOf("Status");
+  queue.rows.forEach((row, i) => {
+    const next = OLD_FAB_STATUSES[String(row[s]).trim()];
+    if (next) queue.sheet.getRange(i + 2, s + 1).setValue(next);
+  });
+  console.log("Changed the fab statuses to " + FAB_STATUSES.slice(0, 4).join(", ") + ".");
 }
 
 /** Each dropdown is a column on the Lists tab: its name, then its choices. */

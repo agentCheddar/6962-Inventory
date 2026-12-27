@@ -6,7 +6,7 @@ import { h, icon } from "./ui.js";
 import { call } from "./api.js";
 import { markPicture, stepPicture } from "./step-preview.js";
 
-const MAX_BYTES = 25 * 1024 * 1024; // keep in step with STEP_MAX_BYTES in Code.gs
+const MAX_BYTES = 25 * 1024 * 1024; // keep in step with FILE_MAX_BYTES in Code.gs
 
 /** Check a chosen file really is STEP, so mistakes show before uploading. */
 async function checkStep(file) {
@@ -95,7 +95,8 @@ export function stepField({ alreadyHave = false, onChange = null } = {}) {
   };
 }
 
-function toBase64(file) {
+/** A file as base64 text, the way it's sent to the server. */
+export function toBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] || "");

@@ -110,12 +110,22 @@ export function levelChip(level) {
 }
 
 /**
- * A link to a file: a web address, or (in the prototype only) a STEP file kept
- * in this browser. Never a script: link.
+ * A link to a file: a web address, or (in the prototype only) a STEP or CAM
+ * file kept in this browser. Never a script: link.
  */
 export function safeFile(value) {
   const text = String(value || "").trim();
-  return safeLink(text) || (/^data:application\/step;base64,/i.test(text) ? text : "");
+  return safeLink(text) || (/^data:(application\/step|text\/plain;name=[\w.%()-]+);base64,/i.test(text) ? text : "");
+}
+
+/** A small button that downloads a file, or null if there isn't one. */
+export function fileButton(value, label, name) {
+  const file = safeFile(value);
+  if (!file) return null;
+  // Only the prototype's own files need a name; Drive already knows theirs.
+  const kept = /^data:text\/plain;name=([^;]+)/i.exec(file);
+  const how = file.startsWith("data:") ? { download: kept ? decodeURIComponent(kept[1]) : name } : { target: "_blank", rel: "noopener noreferrer" };
+  return h("a", { class: "button button-quiet button-small", href: file, ...how }, `${label} `, icon("external"));
 }
 
 /**

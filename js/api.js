@@ -5,6 +5,7 @@
  *   save        → a list of changes to rows, applied together
  *   uploadPhoto → a photo, saved to the team's Drive folder
  *   uploadStep  → a custom part's STEP file, saved in the same place
+ *   uploadCam   → a fab request's .SBP or .GCODE file, saved there too
  *   orders      → the order sheet (the team's purchasing tracker)
  *   saveOrders  → adding, changing or removing orders on it
  *   fetchPage   → a vendor's product page, for filling in a new part

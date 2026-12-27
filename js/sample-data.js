@@ -91,7 +91,8 @@ export const SAMPLE = {
    "Requested by",
    "Requested on",
    "Done on",
-   "Notes"
+   "Notes",
+   "CAM file"
   ],
   "Pack List": [
    "PackID",
@@ -7696,7 +7697,7 @@ export const SAMPLE = {
     "Quantity": 2,
     "Process": "CNC router",
     "Material": "Aluminum",
-    "Status": "Needs files",
+    "Status": "CAD in progress",
     "Priority": "P1 High",
     "Subsystem": "Intake",
     "Assigned to": "",
@@ -7705,7 +7706,8 @@ export const SAMPLE = {
     "Requested by": "Test Lead",
     "Requested on": "2026-12-14T14:00:00Z",
     "Done on": "",
-    "Notes": ""
+    "Notes": "",
+    "CAM file": ""
    },
    {
     "FabID": "2841a195",
@@ -7713,16 +7715,17 @@ export const SAMPLE = {
     "Quantity": 4,
     "Process": "3D print",
     "Material": "PETG",
-    "Status": "Ready",
+    "Status": "CAD done",
     "Priority": "P2 Normal",
     "Subsystem": "Shooter",
     "Assigned to": "",
     "Onshape link": "",
-    "Files link": "",
+    "Files link": "data:application/step;base64,SVNPLTEwMzAzLTIxOwpIRUFERVI7CkZJTEVfREVTQ1JJUFRJT04oKCdTYW1wbGUgZmlsZScpLCcyOzEnKTsKRklMRV9OQU1FKCdzYW1wbGUuc3RlcCcsJycsKCcnKSwoJycpLCcnLCcnLCcnKTsKRklMRV9TQ0hFTUEoKCdBVVRPTU9USVZFX0RFU0lHTicpKTsKRU5EU0VDOwpEQVRBOwpFTkRTRUM7CkVORC1JU08tMTAzMDMtMjE7Cg==",
     "Requested by": "Test Member",
     "Requested on": "2026-12-12T14:00:00Z",
     "Done on": "",
-    "Notes": ""
+    "Notes": "",
+    "CAM file": ""
    },
    {
     "FabID": "cedf6d0e",
@@ -7730,16 +7733,17 @@ export const SAMPLE = {
     "Quantity": 1,
     "Process": "CNC router",
     "Material": "Polycarbonate",
-    "Status": "In progress",
+    "Status": "CAM done",
     "Priority": "P0 Urgent",
     "Subsystem": "Drivetrain",
     "Assigned to": "Test Member",
     "Onshape link": "",
-    "Files link": "",
+    "Files link": "data:application/step;base64,SVNPLTEwMzAzLTIxOwpIRUFERVI7CkZJTEVfREVTQ1JJUFRJT04oKCdTYW1wbGUgZmlsZScpLCcyOzEnKTsKRklMRV9OQU1FKCdzYW1wbGUuc3RlcCcsJycsKCcnKSwoJycpLCcnLCcnLCcnKTsKRklMRV9TQ0hFTUEoKCdBVVRPTU9USVZFX0RFU0lHTicpKTsKRU5EU0VDOwpEQVRBOwpFTkRTRUM7CkVORC1JU08tMTAzMDMtMjE7Cg==",
     "Requested by": "Test Mentor",
     "Requested on": "2026-12-11T14:00:00Z",
     "Done on": "",
-    "Notes": ""
+    "Notes": "",
+    "CAM file": "data:text/plain;name=sample.sbp;base64,J1NhbXBsZSBDQU0gZmlsZSBmb3IgdGhlIHByb3RvdHlwZS4gSXQgZG9lcyBub3QgY3V0IGFueXRoaW5nLgpFTkQK"
    },
    {
     "FabID": "a2debe04",
@@ -7747,16 +7751,17 @@ export const SAMPLE = {
     "Quantity": 4,
     "Process": "Mill",
     "Material": "Aluminum",
-    "Status": "Done",
+    "Status": "Fabricated",
     "Priority": "P2 Normal",
     "Subsystem": "Bumpers",
     "Assigned to": "Test Lead",
     "Onshape link": "",
-    "Files link": "",
+    "Files link": "data:application/step;base64,SVNPLTEwMzAzLTIxOwpIRUFERVI7CkZJTEVfREVTQ1JJUFRJT04oKCdTYW1wbGUgZmlsZScpLCcyOzEnKTsKRklMRV9OQU1FKCdzYW1wbGUuc3RlcCcsJycsKCcnKSwoJycpLCcnLCcnLCcnKTsKRklMRV9TQ0hFTUEoKCdBVVRPTU9USVZFX0RFU0lHTicpKTsKRU5EU0VDOwpEQVRBOwpFTkRTRUM7CkVORC1JU08tMTAzMDMtMjE7Cg==",
     "Requested by": "Test Lead",
     "Requested on": "2026-12-02T14:00:00Z",
     "Done on": "2026-12-09",
-    "Notes": ""
+    "Notes": "",
+    "CAM file": "data:text/plain;name=sample.sbp;base64,J1NhbXBsZSBDQU0gZmlsZSBmb3IgdGhlIHByb3RvdHlwZS4gSXQgZG9lcyBub3QgY3V0IGFueXRoaW5nLgpFTkQK"
    }
   ],
   "Pack List": [
@@ -8510,10 +8515,10 @@ export const SAMPLE = {
    "Outsourced"
   ],
   "Fab status": [
-   "Needs files",
-   "Ready",
-   "In progress",
-   "Done",
+   "CAD in progress",
+   "CAD done",
+   "CAM done",
+   "Fabricated",
    "Cancelled"
   ],
   "Priority": [

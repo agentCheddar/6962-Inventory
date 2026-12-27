@@ -3,6 +3,7 @@
  * here or from the Parts page; builders go down the list, fetch each part and
  * tap "Move to bin", which records it in the subsystem's place.
  */
+import { FABRICATED } from "../fab-status.js";
 import { h, icon, collator, field, openModal, plural, toast } from "../ui.js";
 import { locationCrumbs, pageBand, partFinder, partOrMissing, partPhoto, safeFile, stepper } from "../components.js";
 import { bomFor, can, getLocation, getPart, getSubsystem, isCustom, locationPath, locationTitle, pickPlan, save, stillToMove, stockFor, subsystems, trackBy } from "../store.js";
@@ -133,7 +134,7 @@ function bomRow(bom, { take, ready, short }) {
   const moved = Number(bom.Moved) || 0;
   const step = safeFile(bom["STEP file"]);
   const fab = fabFor(bom);
-  const making = fab && fab.Status !== "Done";
+  const making = fab && fab.Status !== FABRICATED;
   // A cut list is ticked off piece by piece, and the last tick moves the part.
   const cutting = hasPiecesLeft(bom);
   // How many to move now. It starts at all of them.

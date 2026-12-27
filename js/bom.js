@@ -15,6 +15,7 @@ import { locationChooser } from "./picker.js";
 import { navigate, refresh } from "./router.js";
 import { cutEditor, isCuttable, joinCuts } from "./cut-list.js";
 import { stepField } from "./step-file.js";
+import { CAD_DONE, CAD_IN_PROGRESS, CAM_DONE, CANCELLED, FABRICATED } from "./fab-status.js";
 import { canReplacePhoto } from "./step-preview.js";
 import {
   bomFor,
@@ -42,13 +43,13 @@ import {
 /** Remembered while the app is open, so adding many parts means picking once. */
 let lastSubsystem = "";
 
-/** The fab request can still change: nobody has started making it. */
-const notStarted = (fab) => fab && ["Needs files", "Ready"].includes(fab.Status);
+/** The fab request can still change: its CAM isn't done yet. */
+const notStarted = (fab) => fab && [CAD_IN_PROGRESS, CAD_DONE].includes(fab.Status);
 
 /** A BOM row's fab request, unless it was called off. */
 export function fabFor(bom) {
   const fab = getFab(bom?.FabID);
-  return fab?.Status === "Cancelled" ? undefined : fab;
+  return fab?.Status === CANCELLED ? undefined : fab;
 }
 
 /** The part's STEP file, if it was uploaded for any subsystem. */
@@ -125,6 +126,18 @@ export function editSubsystem(subsystem = null, { onDone = null } = {}) {
 /* ------------------------------------------------------------------------ */
 
 /**
+ * What changes on a fab request when it gets a STEP file. The CAD is then
+ * done. If the CAM was done too, it was made from the old file, so it has to
+ * be done again.
+ */
+export function newStepValues(fab, step) {
+  const values = { "Files link": step };
+  if ([CAD_IN_PROGRESS, CAM_DONE].includes(fab.Status)) values.Status = CAD_DONE;
+  if (fab["CAM file"] && fab.Status !== FABRICATED) values["CAM file"] = "";
+  return values;
+}
+
+/**
  * The fab-queue change for a custom part: make `make` more, and pass on the
  * STEP file. Adds to the request this BOM row already has if nobody has
  * started it; otherwise makes a new one. Returns { changes, fabId }.
@@ -134,8 +147,7 @@ function fabChanges({ part, subsystem, bom = null, make, step, process = "" }) {
   if (fab && (notStarted(fab) || !make)) {
     const values = {};
     if (make && notStarted(fab)) values.Quantity = (Number(fab.Quantity) || 0) + make;
-    if (step) values["Files link"] = step;
-    if (step && fab.Status === "Needs files") values.Status = "Ready";
+    if (step && step !== fab["Files link"]) Object.assign(values, newStepValues(fab, step));
     return { fabId: fab.FabID, changes: Object.keys(values).length ? [{ tab: "Fab Queue", action: "update", id: fab.FabID, values }] : [] };
   }
   if (!make) return { fabId: "", changes: [] };
@@ -152,7 +164,7 @@ function fabChanges({ part, subsystem, bom = null, make, step, process = "" }) {
           Quantity: make,
           Process: process,
           Material: part.Material || "",
-          Status: step ? "Ready" : "Needs files",
+          Status: step ? CAD_DONE : CAD_IN_PROGRESS,
           Priority: list("Priority").find((p) => p.startsWith("P2")) || "",
           Subsystem: subsystem.Name,
           "Onshape link": part["Onshape link"] || "",
@@ -164,7 +176,7 @@ function fabChanges({ part, subsystem, bom = null, make, step, process = "" }) {
 }
 
 /** Use the picture made from the STEP file as the part's photo. */
-function photoChanges(part, photo) {
+export function photoChanges(part, photo) {
   if (!photo || !can("Parts") || !canReplacePhoto(part.Photo)) return [];
   return [{ tab: "Parts", action: "update", id: part.PartID, values: { Photo: photo } }];
 }
@@ -336,7 +348,7 @@ export function addStepFile(bom) {
   const step = stepField({ alreadyHave: Boolean(bom["STEP file"]) });
   openModal({
     title: bom["STEP file"] ? "Change STEP file" : "Add STEP file",
-    content: h("div", { class: "stack" }, h("strong", {}, part?.Name || ""), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "To export from Onshape, right-click the part and select Export, then STEP.")),
+    content: h("div", { class: "stack" }, h("strong", {}, part?.Name || ""), step.el, h("p", { class: "small muted", style: { margin: 0 } }, "To export from Onshape, right-click the part and select Export, then STEP."), fabFor(bom)?.Status === CAM_DONE ? h("p", { class: "small", style: { margin: 0 } }, "The CAM will need to be done again. The request will return to “CAD done”.") : null),
     actions: [
       { label: "Cancel", run: (m) => m.close() },
       {
@@ -360,7 +372,7 @@ export function addStepFile(bom) {
 }
 
 /** Run a dialog's save with its buttons off, so a slow upload isn't sent twice. */
-async function busy(modal, work) {
+export async function busy(modal, work) {
   const buttons = [...modal.foot.querySelectorAll("button")];
   const main = buttons.at(-1);
   const label = main.textContent;
@@ -530,14 +542,14 @@ export function countChanges(bom, count) {
   const fab = fabFor(bom);
   if (!notStarted(fab)) return [row];
   const making = Math.max(0, (Number(fab.Quantity) || 0) + by);
-  return [{ tab: "Fab Queue", action: "update", id: fab.FabID, values: making ? { Quantity: making } : { Status: "Cancelled" } }, row];
+  return [{ tab: "Fab Queue", action: "update", id: fab.FabID, values: making ? { Quantity: making } : { Status: CANCELLED } }, row];
 }
 
 /** Take a row off the list. A fab request nobody has started is called off. */
 export function removeChanges(bom) {
   const fab = fabFor(bom);
   return [
-    ...(notStarted(fab) ? [{ tab: "Fab Queue", action: "update", id: fab.FabID, values: { Status: "Cancelled" } }] : []),
+    ...(notStarted(fab) ? [{ tab: "Fab Queue", action: "update", id: fab.FabID, values: { Status: CANCELLED } }] : []),
     { tab: "BOM", action: "delete", id: bom.BOMID },
   ];
 }

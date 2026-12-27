@@ -9,8 +9,9 @@ where things are, run the fab queue and pack the pit cases.
   type and specs fill themselves in. Tap where it lives on the map.
 - **Map:** a top-down plan of the room, then a front view of each rack
   with its shelves and bins. The pit cases work the same way.
-- **Fab queue:** custom parts to make, from "Needs files" to "Done". Finished
-  parts get put away into the inventory.
+- **Fab queue:** custom parts to make. Each goes from "CAD in progress" to
+  "CAD done" (needs a STEP file), "CAM done" (needs an .SBP or .GCODE file) and
+  "Fabricated". Finished parts get put away into the inventory.
 - **Bill of materials (BOM):** the parts each subsystem needs. Designers
   reserve parts for a subsystem; the parts stay on their shelf. Builders go
   down the list and tap "Move to bin" as they put each one, or some of them,
@@ -108,6 +109,7 @@ Browser (this repo, any static host)        Google
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
+| `js/fab-status.js`, `js/cam-file.js` | The fab queue's statuses and the files each one needs, and uploading CAM files. |
 | `js/orders.js` | Reading the order sheet, and the dialogs for asking for a part and changing an order. |
 | `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |

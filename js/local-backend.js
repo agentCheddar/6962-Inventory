@@ -8,6 +8,7 @@
  * truth.
  */
 import { SAMPLE } from "./sample-data.js";
+import { CANCELLED, FAB_STATUSES, missingFile } from "./fab-status.js";
 
 const STORAGE_KEY = "antares-inventory-prototype-v1";
 
@@ -74,6 +75,12 @@ function withNewTabs(saved) {
   }
   saved.orders ||= structuredClone(SAMPLE.orders);
   saved.lists = { ...structuredClone(SAMPLE.lists), ...saved.lists };
+  // The fab statuses used before "CAD in progress" and the rest.
+  if (saved.lists["Fab status"].includes("Needs files")) {
+    saved.lists["Fab status"] = structuredClone(SAMPLE.lists["Fab status"]);
+    const now = { "Needs files": "CAD in progress", Ready: "CAD done", "In progress": "CAD done", Done: "Fabricated" };
+    for (const row of saved.tables["Fab Queue"]) row.Status = now[row.Status] || row.Status;
+  }
   // Added with receiving. Its location comes with it.
   const receiving = "Receiving location ID";
   if (saved.settings[receiving] === undefined) {
@@ -253,6 +260,15 @@ const ACTIONS = {
     return { url: `data:application/step;base64,${data}` };
   },
 
+  uploadCam(request) {
+    const name = String(request.name || "");
+    if (!/\.(sbp|gcode)$/i.test(name)) throw fail("error", "This is not a CAM file. The name must end in .sbp or .gcode.");
+    const data = String(request.data || "");
+    if (!data) throw fail("error", "The file is empty. Export it again.");
+    if (data.length > 700000) throw fail("storage", "The prototype accepts CAM files up to 500 KB. The live app accepts up to 25 MB.");
+    return { url: `data:text/plain;name=${encodeURIComponent(name.replace(/[^\w .()-]+/g, " ").trim())};base64,${data}` };
+  },
+
   async fetchPage(request) {
     const devServerMissing = fail(
       "vendor",
@@ -396,6 +412,7 @@ function checkExpected(row, expect) {
 
 /** Extra rules beyond "which tabs can this role change". */
 function checkRules(tab, row, values, user) {
+  if (tab === "Fab Queue") checkFab(row, values);
   if (tab !== "Users") return;
   if (values.Role !== undefined && !ROLES[values.Role]) throw fail("error", `“${values.Role}” is not a role.`);
   const email = String(row ? row.Email : values.Email || "").trim().toLowerCase();
@@ -403,6 +420,15 @@ function checkRules(tab, row, values, user) {
     const losesAccess = (values.Active !== undefined && values.Active !== "Yes") || (values.Role !== undefined && !ROLES[values.Role].includes("Users"));
     if (losesAccess) throw fail("forbidden", "You cannot remove your own access. Contact another mentor.");
   }
+}
+
+/** A fab request's status needs its files (checkFab_ in Code.gs). */
+function checkFab(row, values) {
+  const now = { ...row, ...values };
+  if (values.Status !== undefined && ![...FAB_STATUSES, CANCELLED].includes(values.Status)) throw fail("error", `“${values.Status}” is not a fab status.`);
+  if (["Status", "Files link", "CAM file"].every((column) => values[column] === undefined)) return;
+  const missing = missingFile(now.Status, now["Files link"], now["CAM file"]);
+  if (missing) throw fail("error", missing);
 }
 
 function normaliseKey(tab, key) {

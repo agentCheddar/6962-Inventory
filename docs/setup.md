@@ -28,7 +28,8 @@ You'll need:
 
 Photos people take in the app go here, shared so that anyone with the link can
 view them (that's how they show up in the app). STEP files for custom parts go
-in a `STEP files` folder inside it, shared the same way.
+in a `STEP files` folder inside it, and .SBP and .GCODE files in a `CAM files`
+folder, shared the same way.
 
 ## 2. Add the server to the sheet
 
@@ -162,7 +163,8 @@ After changing `apps-script/Code.gs` in this repo:
    says where), and approve the new permission when Google asks.
 2. Choose `setUp` in the toolbar and click **Run**. It adds any tab,
    column or dropdown the new version needs (such as **Subsystems**, **BOM**
-   and the **Thickness** list) and leaves the others alone.
+   and the **Thickness** list) and leaves the others alone. It also changes
+   the fab queue's old statuses to the new ones.
 3. **Deploy → Manage deployments** → pencil icon → **Version: New version** →
    **Deploy**.
 
@@ -179,6 +181,7 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "… is inactive on the Users tab" | Set Active to `Yes` on their row. |
 | "Photos and files require a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
 | The BOM page says "Not set up" | Do all three steps in "Updating the server", then reload the app. |
+| "The Fab Queue tab has no “CAM file” column", or a fab status won't save | Do all three steps in "Updating the server", then reload the app. |
 | The Orders page is missing | Fill in **Order sheet ID** on the Settings tab, and do "Updating the server". |
 | "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | "The order sheet has no status “homed”" | Add it to the Status dropdown on the tracker (see "Orders"). |

@@ -1,27 +1,30 @@
 /**
  * The fab queue: parts the team needs to make. A request moves
- * Needs files → Ready → In progress → Done. When it's done, the app asks
- * where the finished parts went, so they land in the inventory.
+ * CAD in progress → CAD done → CAM done → Fabricated. "CAD done" needs the
+ * part's STEP file and "CAM done" needs an .SBP or .GCODE file, so the app
+ * asks for them on the way. Once it's fabricated, the app asks where the
+ * finished parts went, so they land in the inventory.
  */
 import { h, icon, field, select, openModal, toast, todayText } from "../ui.js";
-import { makingFields, pageBand, partFinder, partOrMissing, partPhoto, photoField, safeFile, safeLink } from "../components.js";
-import { bomForFab, bomPlace, can, fabQueue, getLocation, getPart, getSubsystem, isCustom, list, save, stillToMove, stockFor, store } from "../store.js";
+import { fileButton, makingFields, pageBand, partFinder, partOrMissing, partPhoto, photoField, safeLink } from "../components.js";
+import { bomForFab, bomPlace, can, fabQueue, getLocation, getPart, getSubsystem, isCustom, list, save, stillToMove, stockFor } from "../store.js";
 import { locationChooser } from "../picker.js";
 import { photoToLink } from "../photos.js";
 import { newId } from "../api.js";
-import { addStepFile, movedChange, needsStep } from "../bom.js";
+import { busy, movedChange, newStepValues, photoChanges, stepFileOf } from "../bom.js";
+import { stepField } from "../step-file.js";
+import { camField } from "../cam-file.js";
+import { CAD_DONE, CAD_IN_PROGRESS, CAM_DONE, CANCELLED, FAB_STATUSES, FABRICATED, missingFile, needsCamFile, needsStepFile } from "../fab-status.js";
 import { refresh } from "../router.js";
 
 /** What each status's main button does. */
 const NEXT = {
-  "Needs files": { to: "Ready", label: "Mark as ready" },
-  Ready: { to: "In progress", label: "Start" },
-  "In progress": { to: "Done", label: "Mark as done" },
+  [CAD_IN_PROGRESS]: { to: CAD_DONE, label: "Mark CAD as done" },
+  [CAD_DONE]: { to: CAM_DONE, label: "Mark CAM as done" },
+  [CAM_DONE]: { to: FABRICATED, label: "Mark as fabricated" },
 };
 
 export default function fabPage(main) {
-  const statuses = list("Fab status").filter((s) => s !== "Cancelled");
-  const columns = statuses.length ? statuses : ["Needs files", "Ready", "In progress", "Done"];
   const rows = fabQueue();
 
   main.append(
@@ -36,16 +39,16 @@ export default function fabPage(main) {
       h(
         "div",
         { class: "board" },
-        columns.map((status) => {
+        FAB_STATUSES.map((status) => {
           let items = rows.filter((r) => r.Status === status).sort(byPriority);
           const total = items.length;
-          if (status === "Done") items = items.sort((a, b) => String(b["Done on"]).localeCompare(String(a["Done on"]))).slice(0, 8);
+          if (status === FABRICATED) items = items.sort((a, b) => String(b["Done on"]).localeCompare(String(a["Done on"]))).slice(0, 8);
           return h(
             "section",
             { class: "board-col", "aria-label": status },
             h("h2", {}, status, h("span", { class: "chip chip-tint" }, String(total))),
             items.length ? items.map(fabCard) : h("p", { class: "small muted", style: { margin: "4px" } }, "None."),
-            status === "Done" && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
+            status === FABRICATED && total > items.length ? h("p", { class: "small muted", style: { margin: "4px" } }, `Showing the latest ${items.length}.`) : null,
           );
         }),
       ),
@@ -60,11 +63,8 @@ function byPriority(a, b) {
 function fabCard(row) {
   const part = partOrMissing(row.PartID);
   const onshape = safeLink(row["Onshape link"] || part["Onshape link"]);
-  const files = safeFile(row["Files link"]);
-  const bom = bomForFab(row.FabID); // asked for from a bill of materials
+  const files = [fileButton(row["Files link"], "STEP file", `${part.Name}.step`), fileButton(row["CAM file"], "CAM file", "cam-file")].filter(Boolean);
   const next = NEXT[row.Status];
-  // A custom part can't leave "Needs files" without its STEP file.
-  const wantsStep = row.Status === "Needs files" && bom && needsStep(bom) && can("BOM");
   const priority = String(row.Priority || "").slice(0, 2);
   return h(
     "article",
@@ -94,41 +94,93 @@ function fabCard(row) {
       row["Requested by"] ? h("div", {}, `Requested by ${row["Requested by"]}`) : null,
       row.Notes ? h("div", {}, row.Notes) : null,
     ),
-    onshape || files
+    onshape || files.length
       ? h(
           "div",
           { class: "button-row" },
           onshape ? h("a", { class: "button button-quiet button-small", href: onshape, target: "_blank", rel: "noopener noreferrer" }, "Onshape ", icon("external")) : null,
-          files ? h("a", { class: "button button-quiet button-small", href: files, ...(files.startsWith("data:") ? { download: "part.step" } : { target: "_blank", rel: "noopener noreferrer" }) }, files === bom?.["STEP file"] ? "STEP file " : "Files ", icon("external")) : null,
+          files,
         )
       : null,
     can("Fab Queue")
       ? h(
           "div",
           { class: "button-row" },
-          wantsStep
-            ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => addStepFile(bom) }, "Add STEP file")
-            : next
-              ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => advance(row, next.to) }, next.label)
-              : null,
+          next ? h("button", { type: "button", class: "button button-primary button-small", onclick: () => advance(row, next.to) }, next.label) : null,
           h("button", { type: "button", class: "button button-ghost button-small", onclick: () => editRequest(row) }, "Edit"),
         )
       : null,
   );
 }
 
-async function advance(row, status) {
-  const values = { Status: status };
-  if (status === "In progress" && !row["Assigned to"]) values["Assigned to"] = store.user.name;
-  if (status === "Done") values["Done on"] = todayText();
+/** Move a request on, asking first for any file the new status needs. */
+function advance(row, status) {
+  const step = needsStepFile(status) && !row["Files link"] ? stepField() : null;
+  const cam = needsCamFile(status) && !row["CAM file"] ? camField() : null;
+  if (!step && !cam) return setStatus(row, status);
+  const part = partOrMissing(row.PartID);
+  openModal({
+    title: NEXT[row.Status].label,
+    content: h(
+      "div",
+      { class: "stack" },
+      h("strong", {}, part.Name),
+      step ? fileBox("STEP file", step, "To export from Onshape, right-click the part and select Export, then STEP.") : null,
+      cam ? fileBox("CAM file", cam) : null,
+    ),
+    actions: [
+      { label: "Cancel", run: (m) => m.close() },
+      {
+        label: "Save",
+        primary: true,
+        run: (m) =>
+          busy(m, async () => {
+            const missing = missingFile(status, !step || step.chosen, !cam || cam.chosen);
+            if (missing) throw new Error(missing);
+            const { values, others } = await uploadFiles(row, step, cam);
+            await save([...others, { tab: "Fab Queue", action: "update", id: row.FabID, values: { ...values, Status: status } }]);
+            m.close();
+            toast(`Moved to ${status}.`);
+            refresh();
+          }),
+      },
+    ],
+  });
+}
+
+async function setStatus(row, status) {
   try {
-    await save([{ tab: "Fab Queue", action: "update", id: row.FabID, values }]);
-    if (status === "Done") putAway(row);
+    await save([{ tab: "Fab Queue", action: "update", id: row.FabID, values: { Status: status, ...(status === FABRICATED ? { "Done on": todayText() } : {}) } }]);
+    if (status === FABRICATED) putAway(row);
     else toast(`Moved to ${status}.`);
     refresh();
   } catch (error) {
     toast(error.message, { error: true });
   }
+}
+
+function fileBox(label, picker, help = "") {
+  return h("div", { class: "field" }, h("span", { class: "label" }, label), picker.el, help ? h("p", { class: "small muted", style: { margin: 0 } }, help) : null);
+}
+
+/**
+ * Upload the files picked for a request. values: what changes on the request.
+ * others: the changes that go with a new STEP file, which are the part's
+ * photo and its row on the bill of materials.
+ */
+async function uploadFiles(row, step, cam) {
+  const values = {};
+  const others = [];
+  if (step?.chosen) {
+    const { step: link, photo } = await step.upload();
+    Object.assign(values, newStepValues(row, link));
+    const part = getPart(row.PartID);
+    const bom = bomForFab(row.FabID);
+    if (part) others.push(...photoChanges(part, photo));
+    if (bom && can("BOM")) others.push({ tab: "BOM", action: "update", id: bom.BOMID, values: { "STEP file": link } });
+  }
+  if (cam?.chosen) values["CAM file"] = await cam.upload();
+  return { values, others };
 }
 
 /**
@@ -187,9 +239,10 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     Subsystem: h("input", { type: "text", value: row.Subsystem || "", placeholder: "Intake, drivetrain…" }),
     "Assigned to": h("input", { type: "text", value: row["Assigned to"] || "" }),
     "Onshape link": h("input", { type: "url", value: row["Onshape link"] || part?.["Onshape link"] || "", placeholder: "https://cad.onshape.com/…" }),
-    "Files link": h("input", { type: "text", inputmode: "url", value: row["Files link"] || "", placeholder: "DXF, STL or drawing" }),
     Notes: h("textarea", { rows: "2" }, row.Notes || ""),
   };
+  const knownStep = row["Files link"] || (part ? stepFileOf(part.PartID) : "");
+  const step = stepField({ alreadyHave: Boolean(knownStep) });
   const making = makingFields({ process: row.Process, material: row.Material || part?.Material, thickness: part?.["Cross section"], askThickness: !part || isCustom(part) });
   // The few things every request needs; the rest can wait or be left blank.
   const grid = h(
@@ -203,6 +256,7 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
       field("Onshape link", inputs["Onshape link"], { wide: true }),
       field("Notes", inputs.Notes, { wide: true }),
     ),
+    fileBox("STEP file", step, row.FabID ? "" : "Required when the CAD is done. It can be added later."),
     h(
       "details",
       { open: showAll },
@@ -213,7 +267,6 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
         making.fields,
         field("Subsystem", inputs.Subsystem),
         field("Assigned to", inputs["Assigned to"]),
-        field("Files link", inputs["Files link"], { wide: true }),
       ),
     ),
   );
@@ -223,12 +276,10 @@ function requestFields(row = {}, part = null, { showAll = false } = {}) {
     const { thickness, ...made } = making.read();
     Object.assign(values, made);
     values.Quantity = Math.max(1, Math.round(Number(values.Quantity) || 1));
-    for (const column of ["Onshape link", "Files link"]) {
-      if (values[column] && !safeFile(values[column])) throw new Error(`The ${column.toLowerCase()} must start with https://`);
-    }
+    if (values["Onshape link"] && !safeLink(values["Onshape link"])) throw new Error("The Onshape link must start with https://");
     return { values, thickness };
   };
-  return { grid, read };
+  return { grid, read, step, knownStep };
 }
 
 /** Thickness belongs to the part, not the request. */
@@ -303,32 +354,32 @@ export function openFabRequest({ part = null } = {}) {
       {
         label: "Submit request",
         primary: true,
-        run: async (m) => {
-          try {
+        run: (m) =>
+          busy(m, async () => {
             const { values, thickness } = fields.read();
             const changes = thicknessChange(chosen, thickness);
             let partId = chosen?.PartID;
-            if (!partId) {
-              if (!makingNew) throw new Error("Select a part.");
-              if (!newName.value.trim()) throw new Error("Enter a name.");
+            if (!partId && !makingNew) throw new Error("Select a part.");
+            if (!partId && !newName.value.trim()) throw new Error("Enter a name.");
+            const { step, photo: picture } = await fields.step.upload();
+            if (partId) changes.push(...photoChanges(chosen, picture));
+            else {
               partId = newId();
-              const photo = await photoToLink(newPhoto.value, newName.value);
+              const photo = (await photoToLink(newPhoto.value, newName.value)) || picture;
               changes.push({
                 tab: "Parts",
                 action: "add",
                 values: { PartID: partId, Name: newName.value, Type: "Custom part", Photo: photo, Material: values.Material, "Cross section": thickness, "Onshape link": values["Onshape link"], "Track by": "Count" },
               });
             }
-            values.Status = values["Files link"] ? "Ready" : "Needs files";
+            values["Files link"] = step || fields.knownStep;
+            values.Status = values["Files link"] ? CAD_DONE : CAD_IN_PROGRESS;
             changes.push({ tab: "Fab Queue", action: "add", values: { FabID: newId(), PartID: partId, ...values } });
             await save(changes);
             m.close();
             toast("Added to the fab queue.");
             refresh();
-          } catch (error) {
-            toast(error.message, { error: true });
-          }
-        },
+          }),
       },
     ],
   });
@@ -337,31 +388,45 @@ export function openFabRequest({ part = null } = {}) {
 function editRequest(row) {
   const part = partOrMissing(row.PartID);
   const fields = requestFields(row, part, { showAll: true });
-  const status = select(list("Fab status"), row.Status || "");
+  const cam = camField({ alreadyHave: Boolean(row["CAM file"]) });
+  const status = select(FAB_STATUSES, row.Status || "");
   openModal({
     title: part.Name,
-    content: h("div", { class: "stack" }, field("Status", status), fields.grid),
+    content: h("div", { class: "stack" }, field("Status", status), fields.grid, fileBox("CAM file", cam)),
     actions: [
-      { label: "Cancel", run: (m) => m.close() },
+      { label: "Remove from queue", danger: true, run: (m) => busy(m, () => removeRequest(m, row)) },
       {
         label: "Save",
         primary: true,
-        run: async (m) => {
-          try {
+        run: (m) =>
+          busy(m, async () => {
             const { values: typed, thickness } = fields.read();
-            const values = { ...typed, Status: status.value };
-            const bom = bomForFab(row.FabID);
-            if (bom && needsStep(bom) && !["Needs files", "Cancelled"].includes(status.value)) throw new Error("A STEP file is required first. Select “Add STEP file”.");
-            if (status.value === "Done" && !row["Done on"]) values["Done on"] = todayText();
-            await save([...thicknessChange(getPart(row.PartID), thickness), { tab: "Fab Queue", action: "update", id: row.FabID, values }]);
+            const to = status.value;
+            // The CAM was made from the old STEP file, so it can't be kept.
+            const oldCam = fields.step.chosen ? "" : row["CAM file"];
+            if (fields.step.chosen && row["CAM file"] && to === CAM_DONE && !cam.chosen) throw new Error("The STEP file changed. Select a new CAM file, or set the status to “CAD done”.");
+            const missing = missingFile(to, fields.step.chosen || row["Files link"], cam.chosen || oldCam);
+            if (missing) throw new Error(missing);
+            const { values: files, others } = await uploadFiles(row, fields.step, cam);
+            const values = { ...typed, ...files, Status: to };
+            if (to === FABRICATED && !row["Done on"]) values["Done on"] = todayText();
+            await save([...thicknessChange(getPart(row.PartID), thickness), ...others, { tab: "Fab Queue", action: "update", id: row.FabID, values }]);
             m.close();
-            if (status.value === "Done" && row.Status !== "Done") putAway(row);
+            if (to === FABRICATED && row.Status !== FABRICATED) putAway(row);
             refresh();
-          } catch (error) {
-            toast(error.message, { error: true });
-          }
-        },
+          }),
       },
     ],
   });
+}
+
+/** Take a request off the queue. "Undo" puts it back where it was. */
+async function removeRequest(modal, row) {
+  const before = row.Status;
+  const change = (status) => save([{ tab: "Fab Queue", action: "update", id: row.FabID, values: { Status: status } }]);
+  await change(CANCELLED);
+  modal.close();
+  const undo = () => change(before).then(refresh, (error) => toast(error.message, { error: true }));
+  toast("Removed from the fab queue.", { action: { label: "Undo", run: undo } });
+  refresh();
 }

@@ -35,6 +35,11 @@ to code, so keep changes small, plain and explained.
   It has to be filled in for the "CNC router" process (`makingFields` in
   `js/components.js`), so renaming that process on the Lists tab means
   changing it there too. The choices are the Lists tab's Thickness column.
+- A fab request's Status goes CAD in progress, CAD done, CAM done, Fabricated.
+  From "CAD done" on it needs a STEP file (the `Files link` column), and
+  "CAM done" needs an .SBP or .GCODE file (`CAM file`). These names are in the
+  code (`js/fab-status.js` and `Code.gs`), so changing one on the Lists tab
+  isn't enough. "Cancelled" is a request taken off the queue.
 - Orders are the exception: they live in the team's purchasing tracker, another
   Google Sheet named on the Settings tab ("Order sheet ID", "Order tab").
   People use it directly too, so never move its columns or type over its
@@ -65,7 +70,10 @@ The prototype (`js/local-backend.js`) answers exactly like the server
   changed the same thing first)
 - The orders rules: `ORDER_ROLES`, the `ORDER_…` column lists, and
   `saveOrders_` / `saveOrders`
-- The STEP file checks: `uploadStep` in both, and `js/step-file.js`
+- The fab statuses and the files they need: `js/fab-status.js` (which the
+  prototype uses) and `FAB_STATUSES` / `checkFab_`
+- The STEP and CAM file checks: `uploadStep` and `uploadCam` in both, and
+  `js/step-file.js` and `js/cam-file.js`
 - `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 
 `js/store.js` also has `NUMBER_COLUMNS` and `STAMPS`: it shows a change on
