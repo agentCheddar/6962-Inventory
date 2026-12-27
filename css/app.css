@@ -487,6 +487,46 @@ button {
   margin-left: 8px;
 }
 
+/* A page's name always stays on one line. */
+.nav-link,
+.nav .button-primary,
+.brand,
+.saving {
+  white-space: nowrap;
+}
+
+/* Narrower computer windows: make room for every page in the top bar. */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .app-header-inner {
+    gap: 12px;
+  }
+
+  .brand-app,
+  .brand-text .brand-number {
+    display: none;
+  }
+
+  .nav {
+    gap: 0;
+  }
+
+  .nav-link {
+    padding-inline: 8px;
+  }
+
+  .nav-link::after {
+    left: 8px;
+    right: 8px;
+  }
+}
+
+/* The narrowest ones: the star alone still goes home. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .brand-text {
+    display: none;
+  }
+}
+
 .user-button {
   display: inline-flex;
   align-items: center;
@@ -3743,4 +3783,66 @@ table.table {
   cursor: grabbing;
   transform: scale(1.06);
   box-shadow: 0 0 0 3px var(--brand-light-blue), var(--shadow-card);
+}
+
+/* ======================================================================== */
+/* Labels page                                                              */
+/* ======================================================================== */
+
+.label-toggle,
+.label-type-head,
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.label-toggle input,
+.label-type-head input,
+.label-row input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand-light-blue);
+}
+
+.label-type-head {
+  margin-bottom: 10px;
+}
+
+.label-type-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.label-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 20px;
+}
+
+.label-row {
+  align-items: flex-start;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.label-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.label-why {
+  display: block;
+}
+
+.label-type > .button {
+  margin-top: 10px;
+}
+
+.label-summary {
+  margin: 0;
+  padding-left: 20px;
 }

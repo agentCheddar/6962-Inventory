@@ -22,6 +22,7 @@ const PAGES = [
   { id: "fab", href: "#/fab", label: "Fab queue", short: "Fab", icon: "wrench" },
   { id: "orders", href: "#/orders", label: "Orders", icon: "cart", needs: "Orders" },
   { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
+  { id: "labels", href: "#/labels", label: "Labels", icon: "tag", needs: "Locations" },
   { id: "scan", href: "#/scan", label: "Scan a label", short: "Scan", icon: "scan", phoneOnly: true },
   { id: "users", href: "#/users", label: "Users", icon: "users", needs: "Users" },
 ];

@@ -156,6 +156,25 @@ The tab needs its headers in row 1. The app adds new orders under the last one
 and leaves the formula columns alone. Changes show up on both sides: people can
 keep using the tracker directly.
 
+## Labels
+
+The Labels page works at once, but it only knows which labels changed after
+the **Locations** tab has a **Printed label** column. Doing "Updating the
+server" below adds it.
+
+The first time, every label is listed as "Not printed yet". Choose one:
+
+- The labels already on the shelves are correct: select **Mark as printed**.
+- Some are missing or out of date: clear the ones that are correct, print the
+  rest, then select **Mark as printed**. Do the same for the correct ones.
+
+After that, a label is listed only when something printed on it changes: a
+location is added, renamed, given a new label code, or (for a bin) moved to
+another shelf. Edits typed straight into the sheet count too.
+
+Print at **actual size (100%)**, not "fit to page", or the labels come out too
+small. Before printing a lot of them, print one page and check the size.
+
 ## Updating the server
 
 After changing `apps-script/Code.gs` in this repo:
@@ -184,6 +203,7 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "Photos and files require a Drive folder" | Fill in **Photo folder ID** on the Settings tab (step 1). |
 | The BOM page says "Not set up" | Do all three steps in "Updating the server", then reload the app. |
 | "The Fab Queue tab has no “CAM file” column", or a fab status won't save | Do all three steps in "Updating the server", then reload the app. |
+| The Labels page says the queue "is not set up" | Do all three steps in "Updating the server", then reload the app. |
 | The Orders page is missing | Fill in **Order sheet ID** on the Settings tab, and do "Updating the server". |
 | "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | "The order sheet has no status “homed”" | Add it to the Status dropdown on the tracker (see "Orders"). |

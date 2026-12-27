@@ -64,7 +64,8 @@ export const SAMPLE = {
    "Notes",
    "Archived",
    "Created on",
-   "Order"
+   "Order",
+   "Printed label"
   ],
   "Stock": [
    "StockID",
@@ -1127,7 +1128,8 @@ export const SAMPLE = {
     "Layout H": 24,
     "Notes": "Sample floor plan: the racks and pit cases are real, their positions are a guess. Use Edit layout to drag them where they really are.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "5a3e00f1",
@@ -1144,7 +1146,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "Sample: where received parts wait to be homed.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "95c33fb1",
@@ -1161,7 +1164,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "f5cd997d",
@@ -1178,7 +1182,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "060cfabb",
@@ -1195,7 +1200,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Yellow Bin, Single-Wide | - | Shelf-A-1\nShelf tag: Yellow Bin, Single-Wide | -"
    },
    {
     "LocationID": "354225ee",
@@ -1212,7 +1218,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Yellow Bin, Triple-Wide | - | Shelf-A-1\nShelf tag: Yellow Bin, Triple-Wide | -"
    },
    {
     "LocationID": "360fb60a",
@@ -1229,7 +1236,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Yellow Bin, Double-Wide | - | Shelf-A-1\nShelf tag: Yellow Bin, Double-Wide | -"
    },
    {
     "LocationID": "02daf4e5",
@@ -1246,7 +1254,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-A-2"
    },
    {
     "LocationID": "13af4a09",
@@ -1263,7 +1272,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Assorted MAXTube Stock | - | Shelf-A-2\nShelf tag: Assorted MAXTube Stock | -"
    },
    {
     "LocationID": "1d7f66e7",
@@ -1280,7 +1290,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Lights, 3’ | - | Shelf-A-2\nShelf tag: Lights, 3’ | -"
    },
    {
     "LocationID": "b41d1758",
@@ -1297,7 +1308,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-A-3"
    },
    {
     "LocationID": "1f64380c",
@@ -1314,7 +1326,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Box, Rivets Overstock | - | Shelf-A-3\nShelf tag: Box, Rivets Overstock | -"
    },
    {
     "LocationID": "f2f41679",
@@ -1331,7 +1344,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Baking Soda | - | Shelf-A-3\nShelf tag: Baking Soda | -"
    },
    {
     "LocationID": "621b5453",
@@ -1348,7 +1362,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-A-4"
    },
    {
     "LocationID": "9132d7f5",
@@ -1365,7 +1380,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "ff9960a1",
@@ -1382,7 +1398,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-1"
    },
    {
     "LocationID": "eacfada7",
@@ -1399,7 +1416,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-2"
    },
    {
     "LocationID": "40ac7158",
@@ -1416,7 +1434,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sample old name | LB-13 | Shelf-B-2\nShelf tag: Sample old name | LB-13"
    },
    {
     "LocationID": "d064e376",
@@ -1433,7 +1452,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Brackets, Single-Plane | SB-28 | Shelf-A-1\nShelf tag: Brackets, Single-Plane | SB-28"
    },
    {
     "LocationID": "ca66ed2f",
@@ -1450,7 +1470,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Brackets, Multi-Plane | SB-38 | Shelf-A-1\nShelf tag: Brackets, Multi-Plane | SB-38"
    },
    {
     "LocationID": "b9844b7f",
@@ -1467,7 +1488,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "6a1b8c6c",
@@ -1484,7 +1506,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Assorted Gussets | SB-22 | Shelf-B-2\nShelf tag: Assorted Gussets | SB-22"
    },
    {
     "LocationID": "000528bc",
@@ -1501,7 +1524,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Angle Brackets | SB-18 | Shelf-B-2\nShelf tag: Angle Brackets | SB-18"
    },
    {
     "LocationID": "d99373e6",
@@ -1518,7 +1542,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Raspberry Pi | SB-26 | Shelf-B-2\nShelf tag: Raspberry Pi | SB-26"
    },
    {
     "LocationID": "b91b478b",
@@ -1535,7 +1560,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Black Polycord | - | Shelf-B-2\nShelf tag: Black Polycord | -"
    },
    {
     "LocationID": "81d4d57c",
@@ -1552,7 +1578,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Compliant Wheels, Skinned (Green) | - | Shelf-B-2\nShelf tag: Compliant Wheels, Skinned (Green) | -"
    },
    {
     "LocationID": "5f6d1db7",
@@ -1569,7 +1596,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Ion Grip Wheel, soft, 2\" d, 1/2 hex | - | Shelf-B-2\nShelf tag: Ion Grip Wheel, soft, 2\" d, 1/2 hex | -"
    },
    {
     "LocationID": "181bed54",
@@ -1586,7 +1614,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Quick Release Pin | - | Shelf-B-2\nShelf tag: Quick Release Pin | -"
    },
    {
     "LocationID": "e44e07c2",
@@ -1603,7 +1632,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: soft 1\" grip wheel - 1/2 hex | - | Shelf-B-2\nShelf tag: soft 1\" grip wheel - 1/2 hex | -"
    },
    {
     "LocationID": "061b964c",
@@ -1620,7 +1650,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sushi Roller Bin | - | Shelf-B-2\nShelf tag: Sushi Roller Bin | -"
    },
    {
     "LocationID": "d535bad5",
@@ -1637,7 +1668,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-3"
    },
    {
     "LocationID": "b729b9dd",
@@ -1654,7 +1686,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: NutStrips | SB-57 | Shelf-B-3\nShelf tag: NutStrips | SB-57"
    },
    {
     "LocationID": "940d245b",
@@ -1671,7 +1704,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: HTD Pulley Rack | - | Shelf-B-3\nShelf tag: HTD Pulley Rack | -"
    },
    {
     "LocationID": "643034fe",
@@ -1688,7 +1722,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Assorted Compliant Wheels | MB-25 | Shelf-B-3\nShelf tag: Assorted Compliant Wheels | MB-25"
    },
    {
     "LocationID": "fa669dbb",
@@ -1705,7 +1740,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Carbon Fiber Tubes & Metal Gears | MB-34 | Shelf-B-3\nShelf tag: Carbon Fiber Tubes & Metal Gears | MB-34"
    },
    {
     "LocationID": "5a939bde",
@@ -1722,7 +1758,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Star Wheels 30A | SB-46 | Shelf-B-3\nShelf tag: Star Wheels 30A | SB-46"
    },
    {
     "LocationID": "7bad1307",
@@ -1739,7 +1776,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Star Wheels 45A & 60A | SB-48 | Shelf-B-3\nShelf tag: Star Wheels 45A & 60A | SB-48"
    },
    {
     "LocationID": "85e698af",
@@ -1756,7 +1794,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Medium Wheels(Blue) | SB-8 | Shelf-B-3\nShelf tag: Medium Wheels(Blue) | SB-8"
    },
    {
     "LocationID": "00ce8688",
@@ -1773,7 +1812,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Half Pulleys | SB-36 | Shelf-B-3\nShelf tag: Half Pulleys | SB-36"
    },
    {
     "LocationID": "2c0781fc",
@@ -1790,7 +1830,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Hex Hubs | SB-30 | Shelf-B-3\nShelf tag: Hex Hubs | SB-30"
    },
    {
     "LocationID": "07c95de6",
@@ -1807,7 +1848,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Compliant Wheels 40A | SB-10 | Shelf-B-3\nShelf tag: Compliant Wheels 40A | SB-10"
    },
    {
     "LocationID": "53355a73",
@@ -1824,7 +1866,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-4"
    },
    {
     "LocationID": "c7975726",
@@ -1841,7 +1884,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Medium Compliant Wheels 40A | MB-13 | Shelf-B-4\nShelf tag: Medium Compliant Wheels 40A | MB-13"
    },
    {
     "LocationID": "d786bbe1",
@@ -1858,7 +1902,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Large Compliant Wheels 35A | MB-1 | Shelf-B-4\nShelf tag: Large Compliant Wheels 35A | MB-1"
    },
    {
     "LocationID": "9722b79b",
@@ -1875,7 +1920,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Large Compliant Wheels 50A+ | MB-10 | Shelf-B-4\nShelf tag: Large Compliant Wheels 50A+ | MB-10"
    },
    {
     "LocationID": "82dc3f6d",
@@ -1892,7 +1938,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Assorted Small Wheels | MB-23 | Shelf-B-4\nShelf tag: Assorted Small Wheels | MB-23"
    },
    {
     "LocationID": "e690621c",
@@ -1909,7 +1956,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Star Flex Wheels Bin | - | Shelf-B-4\nShelf tag: Star Flex Wheels Bin | -"
    },
    {
     "LocationID": "dff96152",
@@ -1926,7 +1974,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 70T x 15mm | - | Shelf-B-4\nShelf tag: Timing Belt 70T x 15mm | -"
    },
    {
     "LocationID": "5f630c86",
@@ -1943,7 +1992,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Billet Wheels Bin | - | Shelf-B-4\nShelf tag: Billet Wheels Bin | -"
    },
    {
     "LocationID": "43338106",
@@ -1960,7 +2010,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Rope & Cord Box | - | Shelf-B-4\nShelf tag: Rope & Cord Box | -"
    },
    {
     "LocationID": "435bfa18",
@@ -1977,7 +2028,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-5"
    },
    {
     "LocationID": "4e49b33f",
@@ -1994,7 +2046,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 1.625” Compliant Wheels | SB-19 | Shelf-B-5\nShelf tag: 1.625” Compliant Wheels | SB-19"
    },
    {
     "LocationID": "92a13b84",
@@ -2011,7 +2064,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 35A & 40A Compliant Wheels | SB-7 | Shelf-B-5\nShelf tag: 35A & 40A Compliant Wheels | SB-7"
    },
    {
     "LocationID": "4be5c749",
@@ -2028,7 +2082,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Small Compliant Wheels (40A) | SB-31 | Shelf-B-5\nShelf tag: Small Compliant Wheels (40A) | SB-31"
    },
    {
     "LocationID": "0ad4b22b",
@@ -2045,7 +2100,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wheels, 4\" (40A) | LB-1 | Shelf-B-5\nShelf tag: Wheels, 4\" (40A) | LB-1"
    },
    {
     "LocationID": "8ddc5c60",
@@ -2062,7 +2118,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Springs, assortment | - | Shelf-B-5\nShelf tag: Springs, assortment | -"
    },
    {
     "LocationID": "5b6bc193",
@@ -2079,7 +2136,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Springs, Assortment | - | Shelf-B-5\nShelf tag: Springs, Assortment | -"
    },
    {
     "LocationID": "a19dfb07",
@@ -2096,7 +2154,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-B-6"
    },
    {
     "LocationID": "02b04f01",
@@ -2113,7 +2172,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 4\" Wheels (60A/60C/50A/35A) | LB-9 | Shelf-B-6\nShelf tag: 4\" Wheels (60A/60C/50A/35A) | LB-9"
    },
    {
     "LocationID": "2ca0e52d",
@@ -2130,7 +2190,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Traction Wheels | MB-19 | Shelf-B-6\nShelf tag: Traction Wheels | MB-19"
    },
    {
     "LocationID": "054aadd9",
@@ -2147,7 +2208,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Mecanum Wheels | MB-32 | Shelf-B-6\nShelf tag: Mecanum Wheels | MB-32"
    },
    {
     "LocationID": "a60002b6",
@@ -2164,7 +2226,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Casters, Heavy-Duty | - | Shelf-B-6\nShelf tag: Casters, Heavy-Duty | -"
    },
    {
     "LocationID": "42f7ad30",
@@ -2181,7 +2244,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Springs Bin | Springs | Shelf-B-6\nShelf tag: Springs Bin | Springs"
    },
    {
     "LocationID": "edae5879",
@@ -2198,7 +2262,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "9410b0db",
@@ -2215,7 +2280,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-1"
    },
    {
     "LocationID": "615161f1",
@@ -2232,7 +2298,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: USB Cable Holder Prototype | - | Shelf-C-1\nShelf tag: USB Cable Holder Prototype | -"
    },
    {
     "LocationID": "785403f0",
@@ -2249,7 +2316,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wiring, 6 AWG | MB-2 | Shelf-C-1\nShelf tag: Wiring, 6 AWG | MB-2"
    },
    {
     "LocationID": "9c8e8140",
@@ -2266,7 +2334,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-2"
    },
    {
     "LocationID": "4f36a43d",
@@ -2283,7 +2352,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 8” Zip Ties | - | Shelf-C-2\nShelf tag: 8” Zip Ties | -"
    },
    {
     "LocationID": "130ec1c6",
@@ -2300,7 +2370,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Electrical Tape | MB-15 | Shelf-C-2\nShelf tag: Electrical Tape | MB-15"
    },
    {
     "LocationID": "d43cd17b",
@@ -2317,7 +2388,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Heat Shrink | SB-32 | Shelf-C-2\nShelf tag: Heat Shrink | SB-32"
    },
    {
     "LocationID": "933259e0",
@@ -2334,7 +2406,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 6\" Zip Ties | SB-24 | Shelf-C-2\nShelf tag: 6\" Zip Ties | SB-24"
    },
    {
     "LocationID": "e023bfbb",
@@ -2351,7 +2424,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Molex Cables | MB-12 | Shelf-C-2\nShelf tag: Molex Cables | MB-12"
    },
    {
     "LocationID": "baa9001b",
@@ -2368,7 +2442,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Zip Tie Downs | SB-41 | Shelf-C-2\nShelf tag: Zip Tie Downs | SB-41"
    },
    {
     "LocationID": "327cf1ab",
@@ -2385,7 +2460,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Energy Chain | MB-5 | Shelf-C-2\nShelf tag: Energy Chain | MB-5"
    },
    {
     "LocationID": "d8a6dca5",
@@ -2402,7 +2478,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 11\" Zip Ties | SB-15 | Shelf-C-2\nShelf tag: 11\" Zip Ties | SB-15"
    },
    {
     "LocationID": "e94a2c19",
@@ -2419,7 +2496,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 4\" Zip Ties | SB-23 | Shelf-C-2\nShelf tag: 4\" Zip Ties | SB-23"
    },
    {
     "LocationID": "e979e721",
@@ -2436,7 +2514,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-3"
    },
    {
     "LocationID": "098dd520",
@@ -2453,7 +2532,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: CANivores & CANdis | SB-37 | Shelf-C-3\nShelf tag: CANivores & CANdis | SB-37"
    },
    {
     "LocationID": "40249607",
@@ -2470,7 +2550,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: CAN Wire | SB-45 | Shelf-C-3\nShelf tag: CAN Wire | SB-45"
    },
    {
     "LocationID": "c7a26b15",
@@ -2487,7 +2568,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: DuPont Wire | SB-44 | Shelf-C-3\nShelf tag: DuPont Wire | SB-44"
    },
    {
     "LocationID": "6968c49d",
@@ -2504,7 +2586,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Robot Safety Lights (RSLs) | SB-11 | Shelf-C-3\nShelf tag: Robot Safety Lights (RSLs) | SB-11"
    },
    {
     "LocationID": "f7fb8476",
@@ -2521,7 +2604,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Encoders | SB-43 | Shelf-C-3\nShelf tag: Encoders | SB-43"
    },
    {
     "LocationID": "22756f8d",
@@ -2538,7 +2622,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Limelights & Corals (TPUs) | SB-35 | Shelf-C-3\nShelf tag: Limelights & Corals (TPUs) | SB-35"
    },
    {
     "LocationID": "569f3413",
@@ -2555,7 +2640,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: USB Cables Bin | SB-4 | Shelf-C-3\nShelf tag: USB Cables Bin | SB-4"
    },
    {
     "LocationID": "f4be1117",
@@ -2572,7 +2658,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Distance Sensors & Gyroscopes | SB-3 | Shelf-C-3\nShelf tag: Distance Sensors & Gyroscopes | SB-3"
    },
    {
     "LocationID": "838b14d6",
@@ -2589,7 +2676,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Power Distribution Hub | - | Shelf-C-3\nShelf tag: Power Distribution Hub | -"
    },
    {
     "LocationID": "5d0f59f6",
@@ -2606,7 +2694,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-4"
    },
    {
     "LocationID": "1140bf22",
@@ -2623,7 +2712,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Soldering & Heat Gun | MB-11 | Shelf-C-4\nShelf tag: Soldering & Heat Gun | MB-11"
    },
    {
     "LocationID": "de6b691d",
@@ -2640,7 +2730,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Spare? Swerve Modules | LB-8 | Shelf-C-4\nShelf tag: Spare? Swerve Modules | LB-8"
    },
    {
     "LocationID": "a856005c",
@@ -2657,7 +2748,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wiring, 22 AWG | MB-14 | Shelf-C-4\nShelf tag: Wiring, 22 AWG | MB-14"
    },
    {
     "LocationID": "ce6980ff",
@@ -2674,7 +2766,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wiring, 16-18 AWG | MB-3 | Shelf-C-4\nShelf tag: Wiring, 16-18 AWG | MB-3"
    },
    {
     "LocationID": "008fbbe9",
@@ -2691,7 +2784,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-5"
    },
    {
     "LocationID": "8acca4e4",
@@ -2708,7 +2802,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: RoboRIOs & Radios | SB-27 | Shelf-C-5\nShelf tag: RoboRIOs & Radios | SB-27"
    },
    {
     "LocationID": "602bae82",
@@ -2725,7 +2820,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Kraken Motors | LB-3 | Shelf-C-5\nShelf tag: Kraken Motors | LB-3"
    },
    {
     "LocationID": "58240d27",
@@ -2742,7 +2838,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: PDH & PDP | MB-30 | Shelf-C-5\nShelf tag: PDH & PDP | MB-30"
    },
    {
     "LocationID": "c2eb26bb",
@@ -2759,7 +2856,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Kraken Bits | MB-6 | Shelf-C-5\nShelf tag: Kraken Bits | MB-6"
    },
    {
     "LocationID": "97729f6f",
@@ -2776,7 +2874,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belts | MB-29 | Shelf-C-5\nShelf tag: Timing Belts | MB-29"
    },
    {
     "LocationID": "f2631946",
@@ -2793,7 +2892,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Power Modules (MPMs & VRMs) | SB-2 | Shelf-C-5\nShelf tag: Power Modules (MPMs & VRMs) | SB-2"
    },
    {
     "LocationID": "d62af4ea",
@@ -2810,7 +2910,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Tote-B | T-B | Shelf-C-5\nShelf tag: Tote-B | T-B"
    },
    {
     "LocationID": "3a5b2776",
@@ -2827,7 +2928,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-C-6"
    },
    {
     "LocationID": "a350de4b",
@@ -2844,7 +2946,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Ethernet Cords | MB-24 | Shelf-C-6\nShelf tag: Ethernet Cords | MB-24"
    },
    {
     "LocationID": "81c3d519",
@@ -2861,7 +2964,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Lights | MB-4 | Shelf-C-6\nShelf tag: Lights | MB-4"
    },
    {
     "LocationID": "0e98dc54",
@@ -2878,7 +2982,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: USB Hubs | SB-34 | Shelf-C-6\nShelf tag: USB Hubs | SB-34"
    },
    {
     "LocationID": "7f0a42d9",
@@ -2895,7 +3000,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "a2b4f17f",
@@ -2912,7 +3018,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-1"
    },
    {
     "LocationID": "99d7789e",
@@ -2929,7 +3036,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-2"
    },
    {
     "LocationID": "08ef8490",
@@ -2946,7 +3054,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Long Timing Belts | LB-4 | Shelf-D-2\nShelf tag: Long Timing Belts | LB-4"
    },
    {
     "LocationID": "95c21c50",
@@ -2963,7 +3072,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Swerve Parts | LB-5 | Shelf-D-2\nShelf tag: Swerve Parts | LB-5"
    },
    {
     "LocationID": "2380a0b3",
@@ -2980,7 +3090,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Digital Multimeter | DMM | Shelf-D-2\nShelf tag: Digital Multimeter | DMM"
    },
    {
     "LocationID": "6f9a5f1f",
@@ -2997,7 +3108,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Tape, Reflective | - | Shelf-D-2\nShelf tag: Tape, Reflective | -"
    },
    {
     "LocationID": "de2d6bec",
@@ -3014,7 +3126,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-3"
    },
    {
     "LocationID": "66e448bb",
@@ -3031,7 +3144,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Silicone Tubing | MB-41 | Shelf-D-3\nShelf tag: Silicone Tubing | MB-41"
    },
    {
     "LocationID": "4b5abf7f",
@@ -3048,7 +3162,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: MAXPlanetary Bits | SB-40 | Shelf-D-3\nShelf tag: MAXPlanetary Bits | SB-40"
    },
    {
     "LocationID": "b4a2ea05",
@@ -3065,7 +3180,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Elastics | MB-8 | Shelf-D-3\nShelf tag: Elastics | MB-8"
    },
    {
     "LocationID": "74f8ee0e",
@@ -3082,7 +3198,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Ropes, Medium Thickness | SB-9 | Shelf-D-3\nShelf tag: Ropes, Medium Thickness | SB-9"
    },
    {
     "LocationID": "ab9fcd07",
@@ -3099,7 +3216,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Padding, Felt & Duro | SB-1 | Shelf-D-3\nShelf tag: Padding, Felt & Duro | SB-1"
    },
    {
     "LocationID": "e5a48799",
@@ -3116,7 +3234,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bin 16 | SB-16 | Shelf-D-3\nShelf tag: Bin 16 | SB-16"
    },
    {
     "LocationID": "f02c338b",
@@ -3133,7 +3252,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Limelights & Corals | - | Shelf-D-3\nShelf tag: Limelights & Corals | -"
    },
    {
     "LocationID": "0069a582",
@@ -3150,7 +3270,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Robot Safety Lights | - | Shelf-D-3\nShelf tag: Robot Safety Lights | -"
    },
    {
     "LocationID": "a384b4d5",
@@ -3167,7 +3288,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-4"
    },
    {
     "LocationID": "9d388a30",
@@ -3184,7 +3306,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: MAXTube Supports | SB-47 | Shelf-D-4\nShelf tag: MAXTube Supports | SB-47"
    },
    {
     "LocationID": "530eb15b",
@@ -3201,7 +3324,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Endcaps & Inserts | SB-42 | Shelf-D-4\nShelf tag: Endcaps & Inserts | SB-42"
    },
    {
     "LocationID": "81a9f85e",
@@ -3218,7 +3342,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: String/Cord Pulleys | SB-14 | Shelf-D-4\nShelf tag: String/Cord Pulleys | SB-14"
    },
    {
     "LocationID": "2042c49b",
@@ -3235,7 +3360,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belts, Small and Medium | LB-10 | Shelf-D-4\nShelf tag: Timing Belts, Small and Medium | LB-10"
    },
    {
     "LocationID": "adcaafa7",
@@ -3252,7 +3378,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wiring & Cabling | - | Shelf-D-4\nShelf tag: Wiring & Cabling | -"
    },
    {
     "LocationID": "6d0ce038",
@@ -3269,7 +3396,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 26 awg ethernet wire black | - | Shelf-D-4\nShelf tag: 26 awg ethernet wire black | -"
    },
    {
     "LocationID": "41d68657",
@@ -3286,7 +3414,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 22 awg zip tied cables ~18inches | - | Shelf-D-4\nShelf tag: 22 awg zip tied cables ~18inches | -"
    },
    {
     "LocationID": "19719ef2",
@@ -3303,7 +3432,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wiring, Battery Misc | - | Shelf-D-4\nShelf tag: Wiring, Battery Misc | -"
    },
    {
     "LocationID": "9c6764ba",
@@ -3320,7 +3450,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: ethernet cable, 26 awg short | - | Shelf-D-4\nShelf tag: ethernet cable, 26 awg short | -"
    },
    {
     "LocationID": "7bf1f56d",
@@ -3337,7 +3468,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Cable, 12 AWG Insulated Silicon Copper ( | - | Shelf-D-4\nShelf tag: Cable, 12 AWG Insulated Silicon Copper ( | -"
    },
    {
     "LocationID": "13a423dc",
@@ -3354,7 +3486,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: wire, 16 AWG bntechgo | - | Shelf-D-4\nShelf tag: wire, 16 AWG bntechgo | -"
    },
    {
     "LocationID": "d02bbb48",
@@ -3371,7 +3504,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wire, 22 AWG, 6', Yellow | - | Shelf-D-4\nShelf tag: Wire, 22 AWG, 6', Yellow | -"
    },
    {
     "LocationID": "4ee77efc",
@@ -3388,7 +3522,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Grip Tape | SB-12 | Shelf-D-4\nShelf tag: Grip Tape | SB-12"
    },
    {
     "LocationID": "31f1fd86",
@@ -3405,7 +3540,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-5"
    },
    {
     "LocationID": "19ee4aa3",
@@ -3422,7 +3558,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 115T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 115T x 15mm | -"
    },
    {
     "LocationID": "dd1b026b",
@@ -3439,7 +3576,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 201T x 5mm | - | Shelf-D-5\nShelf tag: Timing Belt 201T x 5mm | -"
    },
    {
     "LocationID": "4d20d5da",
@@ -3456,7 +3594,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 110T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 110T x 15mm | -"
    },
    {
     "LocationID": "51c86058",
@@ -3473,7 +3612,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 112T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 112T x 15mm | -"
    },
    {
     "LocationID": "f1af904c",
@@ -3490,7 +3630,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 150T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 150T x 15mm | -"
    },
    {
     "LocationID": "f3a35a47",
@@ -3507,7 +3648,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 114T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 114T x 15mm | -"
    },
    {
     "LocationID": "85ceb25a",
@@ -3524,7 +3666,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 130T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 130T x 15mm | -"
    },
    {
     "LocationID": "29bd859b",
@@ -3541,7 +3684,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 112T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 112T x 15mm | -"
    },
    {
     "LocationID": "75cf604a",
@@ -3558,7 +3702,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bearing Blocks | SB-33 | Shelf-D-5\nShelf tag: Bearing Blocks | SB-33"
    },
    {
     "LocationID": "b359e373",
@@ -3575,7 +3720,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sprockets, #25 | SB-20 | Shelf-D-5\nShelf tag: Sprockets, #25 | SB-20"
    },
    {
     "LocationID": "cce9d0fe",
@@ -3592,7 +3738,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Springs | MB-7 | Shelf-D-5\nShelf tag: Springs | MB-7"
    },
    {
     "LocationID": "c751472c",
@@ -3609,7 +3756,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sprockets, #35 | MB-36 | Shelf-D-5\nShelf tag: Sprockets, #35 | MB-36"
    },
    {
     "LocationID": "5ded3a0c",
@@ -3626,7 +3774,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Chains, #35 | SB-13 | Shelf-D-5\nShelf tag: Chains, #35 | SB-13"
    },
    {
     "LocationID": "c0d79060",
@@ -3643,7 +3792,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Gearboxes Bin | - | Shelf-D-5\nShelf tag: Gearboxes Bin | -"
    },
    {
     "LocationID": "c49cead9",
@@ -3660,7 +3810,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 570t x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 570t x 15mm | -"
    },
    {
     "LocationID": "da690e89",
@@ -3677,7 +3828,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 160T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 160T x 15mm | -"
    },
    {
     "LocationID": "8c303838",
@@ -3694,7 +3846,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Timing Belt 170T x 15mm | - | Shelf-D-5\nShelf tag: Timing Belt 170T x 15mm | -"
    },
    {
     "LocationID": "b1d11d57",
@@ -3711,7 +3864,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Chains, #25 | SB-5 | Shelf-D-5\nShelf tag: Chains, #25 | SB-5"
    },
    {
     "LocationID": "5375aa29",
@@ -3728,7 +3882,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-D-6"
    },
    {
     "LocationID": "25fd1554",
@@ -3745,7 +3900,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Climber-In-A-Box (Spares) | - | Shelf-D-6\nShelf tag: Climber-In-A-Box (Spares) | -"
    },
    {
     "LocationID": "722f2b6f",
@@ -3762,7 +3918,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "aba47484",
@@ -3779,7 +3936,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-E-1"
    },
    {
     "LocationID": "265a9042",
@@ -3796,7 +3954,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Paper plates | - | Shelf-E-1\nShelf tag: Paper plates | -"
    },
    {
     "LocationID": "fd42e271",
@@ -3813,7 +3972,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Cups | - | Shelf-E-1\nShelf tag: Cups | -"
    },
    {
     "LocationID": "1ed125ae",
@@ -3830,7 +3990,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Button Consumables | - | Shelf-E-1\nShelf tag: Button Consumables | -"
    },
    {
     "LocationID": "7c534b81",
@@ -3847,7 +4008,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-E-2"
    },
    {
     "LocationID": "d3b7db60",
@@ -3864,7 +4026,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Yoga Mat (Blue) | - | Shelf-E-2\nShelf tag: Yoga Mat (Blue) | -"
    },
    {
     "LocationID": "d78043fe",
@@ -3881,7 +4044,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Ring Bearing | - | Shelf-E-2\nShelf tag: Ring Bearing | -"
    },
    {
     "LocationID": "691547ce",
@@ -3898,7 +4062,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Radios - No Longer Legal | SB-17 | Shelf-E-2\nShelf tag: Radios - No Longer Legal | SB-17"
    },
    {
     "LocationID": "44dc30e4",
@@ -3915,7 +4080,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-E-3"
    },
    {
     "LocationID": "3e6f0728",
@@ -3932,7 +4098,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Cable Ramp | COVR | Shelf-E-3\nShelf tag: Cable Ramp | COVR"
    },
    {
     "LocationID": "613e5b7f",
@@ -3949,7 +4116,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bungee Cords & Carabiners | - | Shelf-E-3\nShelf tag: Bungee Cords & Carabiners | -"
    },
    {
     "LocationID": "35692495",
@@ -3966,7 +4134,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sensors Bin (Overflow) | SB-O | Shelf-E-3\nShelf tag: Sensors Bin (Overflow) | SB-O"
    },
    {
     "LocationID": "bc8e15d8",
@@ -3983,7 +4152,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: GT2 Belting | SB-21 | Shelf-E-3\nShelf tag: GT2 Belting | SB-21"
    },
    {
     "LocationID": "dff08476",
@@ -4000,7 +4170,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-E-4"
    },
    {
     "LocationID": "ffb5930c",
@@ -4017,7 +4188,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Blue Jolly Ranchers Expires Dec 21 2026 | - | Shelf-E-4\nShelf tag: Blue Jolly Ranchers Expires Dec 21 2026 | -"
    },
    {
     "LocationID": "276284aa",
@@ -4034,7 +4206,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: HDMI Cables | MB-17 | Shelf-E-4\nShelf tag: HDMI Cables | MB-17"
    },
    {
     "LocationID": "e0e89233",
@@ -4051,7 +4224,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Pneumatics | MB-18 | Shelf-E-4\nShelf tag: Pneumatics | MB-18"
    },
    {
     "LocationID": "f2fd1976",
@@ -4068,7 +4242,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Felt Blankets | - | Shelf-E-4\nShelf tag: Felt Blankets | -"
    },
    {
     "LocationID": "be42b496",
@@ -4085,7 +4260,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Carbon Fiber Tubes, 39.5” (1” OD) | - | Shelf-E-4\nShelf tag: Carbon Fiber Tubes, 39.5” (1” OD) | -"
    },
    {
     "LocationID": "61d5f33c",
@@ -4102,7 +4278,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Neoprene Rubber Strip, 4”x36”x3/8”, | - | Shelf-E-4\nShelf tag: Neoprene Rubber Strip, 4”x36”x3/8”, | -"
    },
    {
     "LocationID": "7b18cafe",
@@ -4119,7 +4296,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Battery Tester, 6/12 Volt, 100A | - | Shelf-E-4\nShelf tag: Battery Tester, 6/12 Volt, 100A | -"
    },
    {
     "LocationID": "57ef7f60",
@@ -4136,7 +4314,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Charger, Battery (NOCO) | NOCO | Shelf-E-4\nShelf tag: Charger, Battery (NOCO) | NOCO"
    },
    {
     "LocationID": "92f9f189",
@@ -4153,7 +4332,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-E-5"
    },
    {
     "LocationID": "368210cf",
@@ -4170,7 +4350,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bulk Wood Screws | MB-9 | Shelf-E-5\nShelf tag: Bulk Wood Screws | MB-9"
    },
    {
     "LocationID": "8bc1c2d8",
@@ -4187,7 +4368,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "0a9c1dad",
@@ -4204,7 +4386,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-1"
    },
    {
     "LocationID": "9c799afa",
@@ -4221,7 +4404,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-2"
    },
    {
     "LocationID": "299b5eda",
@@ -4238,7 +4422,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Cricut Supplies | MB-35 | Shelf-F-2\nShelf tag: Cricut Supplies | MB-35"
    },
    {
     "LocationID": "abd97224",
@@ -4255,7 +4440,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 1/2 inch hex hubs | - | Shelf-F-2\nShelf tag: 1/2 inch hex hubs | -"
    },
    {
     "LocationID": "4cb0b1cd",
@@ -4272,7 +4458,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-3"
    },
    {
     "LocationID": "b6e19fe0",
@@ -4289,7 +4476,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Button Supplies #2 (Marketing) | MB-16 | Shelf-F-3\nShelf tag: Button Supplies #2 (Marketing) | MB-16"
    },
    {
     "LocationID": "1367ee5b",
@@ -4306,7 +4494,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Candy (Marketing) | MB-28 | Shelf-F-3\nShelf tag: Candy (Marketing) | MB-28"
    },
    {
     "LocationID": "54288c16",
@@ -4323,7 +4512,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Gift Bags / Marketing | LB-7 | Shelf-F-3\nShelf tag: Gift Bags / Marketing | LB-7"
    },
    {
     "LocationID": "d1a85fff",
@@ -4340,7 +4530,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Assorted Velcro Box | - | Shelf-F-3\nShelf tag: Assorted Velcro Box | -"
    },
    {
     "LocationID": "7b234343",
@@ -4357,7 +4548,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: SPO, Sport Gearboxes | - | Shelf-F-3\nShelf tag: SPO, Sport Gearboxes | -"
    },
    {
     "LocationID": "bf5be865",
@@ -4374,7 +4566,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Compliant Wheels, 60A, 2.25\" HD, 1/2\" he | - | Shelf-F-3\nShelf tag: Compliant Wheels, 60A, 2.25\" HD, 1/2\" he | -"
    },
    {
     "LocationID": "fdb7fc2f",
@@ -4391,7 +4584,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Slides, 14\" | - | Shelf-F-3\nShelf tag: Slides, 14\" | -"
    },
    {
     "LocationID": "8172306e",
@@ -4408,7 +4602,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-4"
    },
    {
     "LocationID": "0bb28579",
@@ -4425,7 +4620,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Button Supplies #1 (Marketing) | MB-22 | Shelf-F-4\nShelf tag: Button Supplies #1 (Marketing) | MB-22"
    },
    {
     "LocationID": "7e7375a4",
@@ -4442,7 +4638,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Fairy Lights & Gift Bags | MB-27 | Shelf-F-4\nShelf tag: Fairy Lights & Gift Bags | MB-27"
    },
    {
     "LocationID": "2a3759d3",
@@ -4459,7 +4656,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Gifts (Marketing) | LB-11 | Shelf-F-4\nShelf tag: Gifts (Marketing) | LB-11"
    },
    {
     "LocationID": "1f8a6808",
@@ -4476,7 +4674,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Pit Decoration (Marketing) | MB-33 | Shelf-F-4\nShelf tag: Pit Decoration (Marketing) | MB-33"
    },
    {
     "LocationID": "85881214",
@@ -4493,7 +4692,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-5"
    },
    {
     "LocationID": "c994c50a",
@@ -4510,7 +4710,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: April Tags | - | Shelf-F-5\nShelf tag: April Tags | -"
    },
    {
     "LocationID": "8a430659",
@@ -4527,7 +4728,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Beads (Marketing) | MB-21 | Shelf-F-5\nShelf tag: Beads (Marketing) | MB-21"
    },
    {
     "LocationID": "b268ed61",
@@ -4544,7 +4746,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Split Sleeving Bin | - | Shelf-F-5\nShelf tag: Split Sleeving Bin | -"
    },
    {
     "LocationID": "4517ac0c",
@@ -4561,7 +4764,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Hot Knife | - | Shelf-F-5\nShelf tag: Hot Knife | -"
    },
    {
     "LocationID": "8ee91ae1",
@@ -4578,7 +4782,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Display Cables Bin | HDMI | Shelf-F-5\nShelf tag: Display Cables Bin | HDMI"
    },
    {
     "LocationID": "147b5183",
@@ -4595,7 +4800,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Extension Cords Bin | - | Shelf-F-5\nShelf tag: Extension Cords Bin | -"
    },
    {
     "LocationID": "9366bf58",
@@ -4612,7 +4818,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Dongles | - | Shelf-F-5\nShelf tag: Dongles | -"
    },
    {
     "LocationID": "7d54cda2",
@@ -4629,7 +4836,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: USB Cabling Box | - | Shelf-F-5\nShelf tag: USB Cabling Box | -"
    },
    {
     "LocationID": "26833f6a",
@@ -4646,7 +4854,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-F-6"
    },
    {
     "LocationID": "ca192748",
@@ -4663,7 +4872,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: SPO, Wire Racks & Dividers | - | Shelf-F-6\nShelf tag: SPO, Wire Racks & Dividers | -"
    },
    {
     "LocationID": "ec8d8834",
@@ -4680,7 +4890,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Spur Gears Board"
    },
    {
     "LocationID": "ea8c9969",
@@ -4697,7 +4908,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: 10t Spur Gear, 20DP, 1/2” Hex Bore | - | Spur Gears Board\nShelf tag: 10t Spur Gear, 20DP, 1/2” Hex Bore | -"
    },
    {
     "LocationID": "43338107",
@@ -4714,7 +4926,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "9ccb8577",
@@ -4731,7 +4944,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-G-1"
    },
    {
     "LocationID": "4493d0b1",
@@ -4748,7 +4962,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Elevator | SPO-13 | Shelf-G-1\nShelf tag: Elevator | SPO-13"
    },
    {
     "LocationID": "b6b72a2c",
@@ -4765,7 +4980,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-G-2"
    },
    {
     "LocationID": "6f9f0202",
@@ -4782,7 +4998,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-G-3"
    },
    {
     "LocationID": "5dc8541c",
@@ -4799,7 +5016,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Tote-A | T-A | Shelf-G-3\nShelf tag: Tote-A | T-A"
    },
    {
     "LocationID": "e825be28",
@@ -4816,7 +5034,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-G-4"
    },
    {
     "LocationID": "84608ad8",
@@ -4833,7 +5052,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-1"
    },
    {
     "LocationID": "bd725f01",
@@ -4850,7 +5070,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wire clamps, Assorted | - | Shelf-H-1\nShelf tag: Wire clamps, Assorted | -"
    },
    {
     "LocationID": "d0bff70d",
@@ -4867,7 +5088,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-2"
    },
    {
     "LocationID": "7bd89b28",
@@ -4884,7 +5106,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Heat Shrink Overstock | - | Shelf-H-2\nShelf tag: Heat Shrink Overstock | -"
    },
    {
     "LocationID": "9bc99fa0",
@@ -4901,7 +5124,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bumpers Hardware | SB-39 | Shelf-H-2\nShelf tag: Bumpers Hardware | SB-39"
    },
    {
     "LocationID": "47a6f629",
@@ -4918,7 +5142,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Extra Candy Box | - | Shelf-H-2\nShelf tag: Extra Candy Box | -"
    },
    {
     "LocationID": "0bcad27f",
@@ -4935,7 +5160,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "fd41bc29",
@@ -4952,7 +5178,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-3"
    },
    {
     "LocationID": "1879db88",
@@ -4969,7 +5196,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Stapling Supplies | SB-58 | Shelf-H-3\nShelf tag: Stapling Supplies | SB-58"
    },
    {
     "LocationID": "5c8977fb",
@@ -4986,7 +5214,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Allen Keys | E-10 | Shelf-H-3\nShelf tag: Allen Keys | E-10"
    },
    {
     "LocationID": "09b3096e",
@@ -5003,7 +5232,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Rivets Stock | MB-40 | Shelf-H-3\nShelf tag: Rivets Stock | MB-40"
    },
    {
     "LocationID": "1cee0f47",
@@ -5020,7 +5250,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bolt Stock | LB-22 | Shelf-H-3\nShelf tag: Bolt Stock | LB-22"
    },
    {
     "LocationID": "4f985019",
@@ -5037,7 +5268,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Velcro | MB-31 | Shelf-H-3\nShelf tag: Velcro | MB-31"
    },
    {
     "LocationID": "9a44f317",
@@ -5054,7 +5286,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sticker Container | - | Shelf-H-3\nShelf tag: Sticker Container | -"
    },
    {
     "LocationID": "d8eb97ba",
@@ -5071,7 +5304,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Sticker Jar | - | Shelf-H-3\nShelf tag: Sticker Jar | -"
    },
    {
     "LocationID": "bbc922bd",
@@ -5088,7 +5322,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Competition Pit Marketing | PIT | Shelf-H-3\nShelf tag: Competition Pit Marketing | PIT"
    },
    {
     "LocationID": "d9a62fa5",
@@ -5105,7 +5340,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Box of Shirts | - | Shelf-H-3\nShelf tag: Box of Shirts | -"
    },
    {
     "LocationID": "70ae0d82",
@@ -5122,7 +5358,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bulk Mechanical Screws | - | Shelf-H-3\nShelf tag: Bulk Mechanical Screws | -"
    },
    {
     "LocationID": "0f782726",
@@ -5139,7 +5376,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-4"
    },
    {
     "LocationID": "831732c0",
@@ -5156,7 +5394,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: GuliKit Controllers | MB-44 | Shelf-H-4\nShelf tag: GuliKit Controllers | MB-44"
    },
    {
     "LocationID": "b15b5c9c",
@@ -5173,7 +5412,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Wire Wraps (Snakeskins) | SB-6 | Shelf-H-4\nShelf tag: Wire Wraps (Snakeskins) | SB-6"
    },
    {
     "LocationID": "d0bfd710",
@@ -5190,7 +5430,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Door Hinges | SB-25 | Shelf-H-4\nShelf tag: Door Hinges | SB-25"
    },
    {
     "LocationID": "02767f6b",
@@ -5207,7 +5448,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Springs Hardware | SB-29 | Shelf-H-4\nShelf tag: Springs Hardware | SB-29"
    },
    {
     "LocationID": "3fa7f35e",
@@ -5224,7 +5466,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Fabric Box | - | Shelf-H-4\nShelf tag: Fabric Box | -"
    },
    {
     "LocationID": "382e9a0b",
@@ -5241,7 +5484,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Bandanas | - | Shelf-H-4\nShelf tag: Bandanas | -"
    },
    {
     "LocationID": "ce978541",
@@ -5258,7 +5502,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-5"
    },
    {
     "LocationID": "03722cae",
@@ -5275,7 +5520,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Cleaning Wipes | - | Shelf-H-5\nShelf tag: Cleaning Wipes | -"
    },
    {
     "LocationID": "0856c956",
@@ -5292,7 +5538,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Tote-D | T-D | Shelf-H-5\nShelf tag: Tote-D | T-D"
    },
    {
     "LocationID": "e3229ad3",
@@ -5309,7 +5556,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-H-6"
    },
    {
     "LocationID": "6b3fbb",
@@ -5326,7 +5574,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "0fb4ed2e",
@@ -5343,7 +5592,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-1"
    },
    {
     "LocationID": "4907985b",
@@ -5360,7 +5610,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-2"
    },
    {
     "LocationID": "da81c9ec",
@@ -5377,7 +5628,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Shelf Spare Parts | - | Shelf-J-2\nShelf tag: Shelf Spare Parts | -"
    },
    {
     "LocationID": "afe2b2f3",
@@ -5394,7 +5646,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-3"
    },
    {
     "LocationID": "2b0d5edc",
@@ -5411,7 +5664,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Extra Ferrules & WAGOs | SP-39 | Shelf-J-3\nShelf tag: Extra Ferrules & WAGOs | SP-39"
    },
    {
     "LocationID": "977ce027",
@@ -5428,7 +5682,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: VersaPlanetary | SPO-40 | Shelf-J-3\nShelf tag: VersaPlanetary | SPO-40"
    },
    {
     "LocationID": "c2ddf90a",
@@ -5445,7 +5700,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-4"
    },
    {
     "LocationID": "0f9c01d7",
@@ -5462,7 +5718,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-5"
    },
    {
     "LocationID": "28c0886c",
@@ -5479,7 +5736,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-J-6"
    },
    {
     "LocationID": "e888ad",
@@ -5496,7 +5754,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "77f96690",
@@ -5513,7 +5772,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-1"
    },
    {
     "LocationID": "ef961980",
@@ -5530,7 +5790,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-2"
    },
    {
     "LocationID": "60881df0",
@@ -5547,7 +5808,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-3"
    },
    {
     "LocationID": "20a80980",
@@ -5564,7 +5826,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-4"
    },
    {
     "LocationID": "190d0e3c",
@@ -5581,7 +5844,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-5"
    },
    {
     "LocationID": "d6b32fdb",
@@ -5598,7 +5862,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-K-6"
    },
    {
     "LocationID": "c8c2db",
@@ -5615,7 +5880,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "cedc5610",
@@ -5632,7 +5898,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-1"
    },
    {
     "LocationID": "a42b6ac9",
@@ -5649,7 +5916,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-2"
    },
    {
     "LocationID": "38dd335b",
@@ -5666,7 +5934,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-3"
    },
    {
     "LocationID": "0857cafa",
@@ -5683,7 +5952,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-4"
    },
    {
     "LocationID": "9188bfe6",
@@ -5700,7 +5970,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Large Bin #19 | LB-19 | Shelf-L-4\nShelf tag: Large Bin #19 | LB-19"
    },
    {
     "LocationID": "b6eaffe6",
@@ -5717,7 +5988,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Shooter Bin | LB-24 | Shelf-L-4\nShelf tag: Shooter Bin | LB-24"
    },
    {
     "LocationID": "8ae9a6f6",
@@ -5734,7 +6006,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-5"
    },
    {
     "LocationID": "ead16ee8",
@@ -5751,7 +6024,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-L-6"
    },
    {
     "LocationID": "c8c2df",
@@ -5768,7 +6042,8 @@ export const SAMPLE = {
     "Layout H": 3,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "6320199b",
@@ -5785,7 +6060,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-1"
    },
    {
     "LocationID": "762d18b3",
@@ -5802,7 +6078,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-2"
    },
    {
     "LocationID": "5f4d1817",
@@ -5819,7 +6096,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-3"
    },
    {
     "LocationID": "e63d5a0b",
@@ -5836,7 +6114,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Bin: Short Churro Stock | - | Shelf-M-3\nShelf tag: Short Churro Stock | -"
    },
    {
     "LocationID": "63fabad7",
@@ -5853,7 +6132,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-4"
    },
    {
     "LocationID": "f07423b6",
@@ -5870,7 +6150,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-5"
    },
    {
     "LocationID": "a670fd34",
@@ -5887,7 +6168,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-M-6"
    },
    {
     "LocationID": "cf31177f",
@@ -5904,7 +6186,8 @@ export const SAMPLE = {
     "Layout H": 1.5,
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "a4c3b94b",
@@ -5921,7 +6204,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-P-1"
    },
    {
     "LocationID": "40bc5493",
@@ -5938,7 +6222,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-P-2"
    },
    {
     "LocationID": "eda6f67a",
@@ -5955,7 +6240,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-P-3"
    },
    {
     "LocationID": "06edca83",
@@ -5972,7 +6258,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-P-4"
    },
    {
     "LocationID": "fd4b1307",
@@ -5989,7 +6276,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shelf: Shelf-P-5"
    },
    {
     "LocationID": "4f4c6193",
@@ -6006,7 +6294,8 @@ export const SAMPLE = {
     "Layout H": 2.5,
     "Notes": "Built from the old AppSheet locations for the prototype. Check it against the real case.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "7b463282",
@@ -6023,7 +6312,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "4 columns (A-D) of 8 rows (1-8). The letter is the column, the number the row.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "7ad5e504",
@@ -6040,7 +6330,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: Sample old name"
    },
    {
     "LocationID": "8ccbb939",
@@ -6057,7 +6348,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "05dac742",
@@ -6074,7 +6366,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-3"
    },
    {
     "LocationID": "2b51e07e",
@@ -6091,7 +6384,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-4"
    },
    {
     "LocationID": "eeee9709",
@@ -6108,7 +6402,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-5"
    },
    {
     "LocationID": "75413a4f",
@@ -6125,7 +6420,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-6"
    },
    {
     "LocationID": "66bab82d",
@@ -6142,7 +6438,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-7"
    },
    {
     "LocationID": "cfc46bc1",
@@ -6159,7 +6456,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO A-8"
    },
    {
     "LocationID": "cc2c04a0",
@@ -6176,7 +6474,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-1"
    },
    {
     "LocationID": "97d1d3b5",
@@ -6193,7 +6492,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-2"
    },
    {
     "LocationID": "9ceff63d",
@@ -6210,7 +6510,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-3"
    },
    {
     "LocationID": "a1370df5",
@@ -6227,7 +6528,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-4"
    },
    {
     "LocationID": "2618f758",
@@ -6244,7 +6546,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-5"
    },
    {
     "LocationID": "7ab4c48f",
@@ -6261,7 +6564,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-6"
    },
    {
     "LocationID": "e9c258b5",
@@ -6278,7 +6582,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-7"
    },
    {
     "LocationID": "5cba6e9c",
@@ -6295,7 +6600,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO B-8"
    },
    {
     "LocationID": "3904eaaf",
@@ -6312,7 +6618,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-1"
    },
    {
     "LocationID": "28aaec7b",
@@ -6329,7 +6636,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-2"
    },
    {
     "LocationID": "f9c780f3",
@@ -6346,7 +6654,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-3"
    },
    {
     "LocationID": "564a4dd8",
@@ -6363,7 +6672,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-4"
    },
    {
     "LocationID": "911caa10",
@@ -6380,7 +6690,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-5"
    },
    {
     "LocationID": "bc025263",
@@ -6397,7 +6708,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-6"
    },
    {
     "LocationID": "9f27c800",
@@ -6414,7 +6726,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-7"
    },
    {
     "LocationID": "4f0b5223",
@@ -6431,7 +6744,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO C-8"
    },
    {
     "LocationID": "49706f37",
@@ -6448,7 +6762,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-1"
    },
    {
     "LocationID": "d7b5689d",
@@ -6465,7 +6780,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-2"
    },
    {
     "LocationID": "604201ff",
@@ -6482,7 +6798,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-3"
    },
    {
     "LocationID": "10869cb8",
@@ -6499,7 +6816,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-4"
    },
    {
     "LocationID": "fd39f215",
@@ -6516,7 +6834,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-5"
    },
    {
     "LocationID": "7f718b2d",
@@ -6533,7 +6852,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-6"
    },
    {
     "LocationID": "7491df2f",
@@ -6550,7 +6870,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-7"
    },
    {
     "LocationID": "5b0e7c21",
@@ -6567,7 +6888,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: SPO D-8"
    },
    {
     "LocationID": "08a1d508",
@@ -6584,7 +6906,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "Was SPO E-1 in the old sheet, but the case has no column E. It may belong somewhere else: move it to its real spot.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "SPO or drawer: Gears and Pulleys"
    },
    {
     "LocationID": "7a58aa66",
@@ -6601,7 +6924,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "1bf6e049",
@@ -6618,7 +6942,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "dff5ec74",
@@ -6635,7 +6960,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "0e025404",
@@ -6652,7 +6978,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "1405256e",
@@ -6669,7 +6996,8 @@ export const SAMPLE = {
     "Layout H": 2.5,
     "Notes": "Built from the old AppSheet locations for the prototype. Check it against the real case.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "6d9e1e76",
@@ -6686,7 +7014,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "Sample: no bins listed yet.",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "5f51a106",
@@ -6703,7 +7032,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "104a52d7",
@@ -6720,7 +7050,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Sample old name | AX-1"
    },
    {
     "LocationID": "980ca5c6",
@@ -6737,7 +7068,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "79737304",
@@ -6754,7 +7086,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #3 | AX-3"
    },
    {
     "LocationID": "a0cc38bf",
@@ -6771,7 +7104,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #4 | AX-4"
    },
    {
     "LocationID": "d8627ead",
@@ -6788,7 +7122,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "a9160ab1",
@@ -6805,7 +7140,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #5 | BX-1"
    },
    {
     "LocationID": "6dde8743",
@@ -6822,7 +7158,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #6 | BX-2"
    },
    {
     "LocationID": "74124b07",
@@ -6839,7 +7176,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #7 | BX-3"
    },
    {
     "LocationID": "574cab51",
@@ -6856,7 +7194,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #8 | BX-4"
    },
    {
     "LocationID": "3e0d7aea",
@@ -6873,7 +7212,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "c34c7abc",
@@ -6890,7 +7230,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #9 | CX-1"
    },
    {
     "LocationID": "4d2e5de7",
@@ -6907,7 +7248,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #10 | CX-2"
    },
    {
     "LocationID": "592faffd",
@@ -6924,7 +7266,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #11 | CX-3"
    },
    {
     "LocationID": "6866f9c3",
@@ -6941,7 +7284,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #12 | CX-4"
    },
    {
     "LocationID": "055b661b",
@@ -6958,7 +7302,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "656a2b25",
@@ -6975,7 +7320,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Small Clamps (Marketing) | DX-1"
    },
    {
     "LocationID": "92427f74",
@@ -6992,7 +7338,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Tarp, Blue | DX-2"
    },
    {
     "LocationID": "93acde44",
@@ -7009,7 +7356,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #15 | DX-3"
    },
    {
     "LocationID": "2e2b6d1e",
@@ -7026,7 +7374,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #16 | DX-4"
    },
    {
     "LocationID": "d49b1bd0",
@@ -7043,7 +7392,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "a2bd14d8",
@@ -7060,7 +7410,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #17 | EX-1"
    },
    {
     "LocationID": "c23697e5",
@@ -7077,7 +7428,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #18 | EX-2"
    },
    {
     "LocationID": "db4923fb",
@@ -7094,7 +7446,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #19 | EX-3"
    },
    {
     "LocationID": "a8816011",
@@ -7111,7 +7464,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Battery supplies | EX-4"
    },
    {
     "LocationID": "a22e0bc5",
@@ -7128,7 +7482,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "a64be282",
@@ -7145,7 +7500,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #21 | FX-1"
    },
    {
     "LocationID": "90f4441e",
@@ -7162,7 +7518,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #22 | FX-2"
    },
    {
     "LocationID": "26b36ce2",
@@ -7179,7 +7536,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #23 | FX-3"
    },
    {
     "LocationID": "032f23c7",
@@ -7196,7 +7554,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #24 | FX-4"
    },
    {
     "LocationID": "a4231ba1",
@@ -7213,7 +7572,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "f9e6e126",
@@ -7230,7 +7590,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Fairy Lights | GX-1"
    },
    {
     "LocationID": "39454a20",
@@ -7247,7 +7608,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #26 | GX-2"
    },
    {
     "LocationID": "6b654f5b",
@@ -7264,7 +7626,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #27 | GX-3"
    },
    {
     "LocationID": "1c0939f5",
@@ -7281,7 +7644,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #28 | GX-4"
    },
    {
     "LocationID": "42aa5a76",
@@ -7298,7 +7662,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "fe653856",
@@ -7315,7 +7680,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #29 | HX-1"
    },
    {
     "LocationID": "d7107188",
@@ -7332,7 +7698,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #30 | HX-2"
    },
    {
     "LocationID": "b9dba108",
@@ -7349,7 +7716,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #31 | HX-3"
    },
    {
     "LocationID": "522e989a",
@@ -7366,7 +7734,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #32 | HX-4"
    },
    {
     "LocationID": "6f854207",
@@ -7383,7 +7752,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": ""
    },
    {
     "LocationID": "bf40ba9d",
@@ -7400,7 +7770,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #33 | JX-1"
    },
    {
     "LocationID": "552be3f4",
@@ -7417,7 +7788,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #34 | JX-2"
    },
    {
     "LocationID": "149a468e",
@@ -7434,7 +7806,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #35 | JX-3"
    },
    {
     "LocationID": "60c6e8fa",
@@ -7451,7 +7824,8 @@ export const SAMPLE = {
     "Layout H": "",
     "Notes": "",
     "Archived": "",
-    "Created on": ""
+    "Created on": "",
+    "Printed label": "Shoebox: Shoebox #36 | JX-4"
    }
   ],
   "Stock": [

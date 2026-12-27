@@ -37,6 +37,11 @@ to code, so keep changes small, plain and explained.
   It has to be filled in for the "CNC router" process (`makingFields` in
   `js/components.js`), so renaming that process on the Lists tab means
   changing it there too. The choices are the Lists tab's Thickness column.
+- A location's `Printed label` is what its label said when it was last printed,
+  a line for each label: `Bin: Hex Hubs | SB-30 | Shelf-B-2`. A label is in the
+  queue when `js/labels.js` would write something else now. So nothing has to
+  "add" a label to the queue, and changing what a label says (`says` in
+  `LABEL_TYPES`) puts every label of that type back in it.
 - A fab request's Status goes CAD in progress, CAD done, CAM done, Fabricated.
   From "CAD done" on it needs a STEP file (the `Files link` column), and
   "CAM done" can take an .SBP or .GCODE file (`CAM file`). These names are in the

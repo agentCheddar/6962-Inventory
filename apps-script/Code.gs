@@ -101,7 +101,11 @@ const NEW_TABS = {
 };
 
 /** Columns added to the first tabs later. setUp() adds any that are missing. */
-const NEW_COLUMNS = { "Fab Queue": ["CAM file"] };
+const NEW_COLUMNS = {
+  "Fab Queue": ["CAM file"],
+  // What each location's label said when it was last printed: see js/labels.js.
+  Locations: ["Printed label"],
+};
 
 /**
  * Dropdowns added after the sheet was first made: setUp() puts each on the

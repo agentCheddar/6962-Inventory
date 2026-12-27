@@ -76,6 +76,8 @@ function withNewTabs(saved) {
     saved.headers[tab] = structuredClone(SAMPLE.headers[tab]);
     saved.tables[tab] = structuredClone(SAMPLE.tables[tab]);
   }
+  // Added with the Labels page: what each location's label last said.
+  for (const row of saved.tables.Locations) row["Printed label"] ??= SAMPLE.tables.Locations.find((l) => l.LocationID === row.LocationID)?.["Printed label"] ?? "";
   saved.orders ||= structuredClone(SAMPLE.orders);
   saved.lists = { ...structuredClone(SAMPLE.lists), ...saved.lists };
   // The fab statuses used before "CAD in progress" and the rest.

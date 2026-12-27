@@ -29,6 +29,10 @@ where things are, run the fab queue and pack the pit cases.
   The tracker is still a normal Google Sheet: "Open the sheet" goes to it.
 - **Pack lists:** what to bring to each event, where it is now, and where it
   goes in the pit cases. The pit kit copies in with one tap.
+- **Labels:** prints the QR labels for bins, their shelf tags, SPOs, pit case
+  drawers, shoeboxes and shelves. When a location is added, renamed or moved,
+  its label joins the list by itself. "Create PDF" puts them on letter pages,
+  one type on each, with faint lines to cut along.
 
 ## Try it on your computer
 
@@ -109,10 +113,11 @@ Browser (this repo, any static host)        Google
 | `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/nav.js` | The pages in the menus, and the four in the phone's bottom bar. |
-| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, users, scan. |
+| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, labels, users, scan. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
 | `js/fab-status.js`, `js/cam-file.js` | The fab queue's statuses and the file they need, and uploading CAM files. |
 | `js/orders.js` | Reading the order sheet, and the dialogs for asking for a part and changing an order. |
+| `js/labels.js`, `js/label-pdf.js`, `js/qr.js` | Which locations have a label, what it says and when it needs printing again; drawing the labels into a PDF; making the QR codes. |
 | `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
@@ -152,6 +157,8 @@ Browser (this repo, any static host)        Google
 | Let another kind of part have lengths to cut | On the **Part Types** tab, put it in the "Raw stock" group with **Length** (and not Width) in its Fields. |
 | See parts that are on a shelf but not in a bin | On the map, under the shelf's bins: "loose parts". Putting a part on a shelf shows a warning, but is allowed. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move here". Its QR label keeps working. |
+| Change a label's size | `LABEL_TYPES` in `js/labels.js` (inches, and how many fit on a page). Where things go on it: `DRAW` in `js/label-pdf.js`. |
+| Print a label again (lost or damaged) | **Labels** → "Show unchanged labels", then select it. |
 | Change what each role can do | `ROLES` (and `ORDER_ROLES`) in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |
 
@@ -162,7 +169,7 @@ editor and deploy a new version (docs/setup.md, "Updating the server").
 
 - **Onshape.** Fab requests hold an Onshape link; nothing reads the robot
   assembly automatically yet.
-- **Printing QR labels** for new parts and bins.
+- **Printing QR labels for parts.** Locations have them (the Labels page).
 - **Moving the old data in.** The real sheet is still empty, so the map has
   nothing to show until the Locations tab is filled. The racks, shelves and
   bins in the prototype came from the old AppSheet sheet and could be
