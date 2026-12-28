@@ -1,10 +1,11 @@
 /**
  * Search by photo: take a photo of a part, and an AI service picks out the
- * parts it could be. This file has the camera button and does the searching;
- * js/pages/photo.js shows what was found. The AI is asked by the server
- * (searchPhoto_ in apps-script/Code.gs), which has the key.
+ * parts it could be. The photo is taken on the Scan page (js/pages/scan.js),
+ * this file does the searching, and js/pages/photo.js shows what was found.
+ * The AI is asked by the server (searchPhoto_ in apps-script/Code.gs), which
+ * has the key.
  */
-import { h, icon, openModal } from "./ui.js";
+import { h, icon } from "./ui.js";
 import { call } from "./api.js";
 import { can } from "./store.js";
 import { currentHash, navigate, refresh } from "./router.js";
@@ -12,9 +13,6 @@ import { shrinkPhoto } from "./photos.js";
 
 /** Big enough to read the print on a part, small enough to send quickly. */
 const PHOTO_SIZE = 800;
-
-/** Set once this device has shown the note about where photos go. */
-const NOTE_KEY = "inventory-photo-note";
 
 /**
  * The latest search. It's kept while the app is open, so going back from a
@@ -27,64 +25,57 @@ export const latest = { status: "", photo: "", ids: [], sample: false, error: ""
 /** Goes up by one for each search, so a slow old answer can't replace a new one. */
 let searches = 0;
 
-/** The camera button for the end of a search box. Null until the server has a key. */
-export function photoButton() {
-  if (!can("Photo search")) return null;
-  return h("button", { type: "button", class: "search-action search-photo", "aria-label": "Search by photo", title: "Search by photo", onclick: takePhoto }, icon("camera"));
+/** The camera button for the end of a search box. It opens the Scan page. */
+export function cameraLink() {
+  const label = can("Photo search") ? "Scan a label or take a photo" : "Scan a label";
+  return h("a", { class: "search-action", href: "#/scan", "aria-label": label, title: label }, icon("camera"));
 }
 
-/** Open the camera (or, on a computer, the file window) and search with the photo. */
-export function takePhoto() {
-  let seen = false;
-  try {
-    seen = Boolean(localStorage.getItem(NOTE_KEY));
-  } catch {
-    // Private browsing can refuse; the note then shows each time.
-  }
-  if (seen) return openCamera();
-  openModal({
-    title: "Search by photo",
-    content: h("p", { style: { margin: 0 } }, "Photograph one part, close up, with no people in the photo. The photo is sent to an AI service to find matching parts. The inventory does not save it."),
-    actions: [
-      {
-        label: "Take photo",
-        primary: true,
-        run: (modal) => {
-          try {
-            localStorage.setItem(NOTE_KEY, "1");
-          } catch {
-            // As above.
-          }
-          modal.close();
-          // Straight from the tap: phones only open the camera then.
-          openCamera();
-        },
-      },
-    ],
-  });
+/** Search with what the camera shows right now. */
+export function searchWithVideo(video) {
+  // Copied at once: the camera turns off when the page changes.
+  const photo = grabFrame(video);
+  search(() => photo);
 }
 
-function openCamera() {
-  // "capture" opens the back camera at once instead of asking where from.
-  const input = h("input", { type: "file", accept: "image/*", capture: "environment", class: "visually-hidden", "aria-hidden": "true", tabindex: "-1" });
+/** Search with a photo that's already on the device, for when the camera can't be used. */
+export function choosePhoto() {
+  const input = h("input", { type: "file", accept: "image/*", class: "visually-hidden", "aria-hidden": "true", tabindex: "-1" });
   const done = () => input.remove();
   input.addEventListener("cancel", done);
   input.addEventListener("change", () => {
     const file = input.files[0];
     done();
-    if (file) searchWith(file);
+    if (file) search(() => shrinkPhoto(file, PHOTO_SIZE, 0.8));
   });
   // iPhones ignore a file box that isn't on the page.
   document.body.append(input);
   input.click();
 }
 
-async function searchWith(file) {
+/**
+ * The part of the video that's on screen, as a small JPEG. The video is wider
+ * or taller than its box, and the edges that are cut off aren't sent.
+ */
+function grabFrame(video) {
+  const box = video.getBoundingClientRect();
+  const zoom = Math.max(box.width / video.videoWidth, box.height / video.videoHeight);
+  const width = box.width / zoom;
+  const height = box.height / zoom;
+  const scale = Math.min(1, PHOTO_SIZE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d").drawImage(video, (video.videoWidth - width) / 2, (video.videoHeight - height) / 2, width, height, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+async function search(getPhoto) {
   const mine = ++searches;
   Object.assign(latest, { status: "searching", photo: "", ids: [], sample: false, error: "", sizes: {}, sizeType: "" });
   navigate("/photo");
   try {
-    const photo = await shrinkPhoto(file, PHOTO_SIZE, 0.8);
+    const photo = await getPhoto();
     if (mine !== searches) return;
     latest.photo = photo;
     redraw();

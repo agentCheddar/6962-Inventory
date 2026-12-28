@@ -909,7 +909,7 @@ main {
   font-size: 1.15rem;
 }
 
-/* A button inside the right end of a search bar (Scan a label). */
+/* A button inside the right end of a search bar (the camera). */
 .search-action {
   position: absolute;
   right: 6px;
@@ -934,17 +934,6 @@ main {
 
 .search:has(.search-action) input[type] {
   padding-right: 60px;
-}
-
-/* The camera (search by photo) sits to the left of it. */
-.search-action.search-photo {
-  right: 56px;
-  border: 0;
-  cursor: pointer;
-}
-
-.search:has(.search-photo) input[type] {
-  padding-right: 110px;
 }
 
 [data-scheme="dark"] .search input[type] {
@@ -3444,11 +3433,15 @@ table.table {
   overflow: hidden;
   max-width: 520px;
   aspect-ratio: 3 / 4;
+  /* Short enough that "Take photo" is on screen without scrolling. */
+  max-height: 58svh;
   border-radius: var(--radius);
   background: var(--brand-dark-blue);
 }
 
 .scanner video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -3456,10 +3449,18 @@ table.table {
 
 .scanner-frame {
   position: absolute;
-  inset: 22%;
+  inset: 10% 16% 88px;
   border: 3px solid var(--brand-yellow);
   border-radius: 18px;
   box-shadow: 0 0 0 999px rgba(29, 35, 53, 0.45);
+}
+
+/* Takes the photo, over the bottom of the picture. */
+.scanner-shutter {
+  position: absolute;
+  inset: auto 0 18px;
+  width: fit-content;
+  margin-inline: auto;
 }
 
 /* ======================================================================== */
@@ -3563,6 +3564,8 @@ table.table {
 #toasts {
   /* The browser's own popover look, switched off. */
   top: auto;
+  right: auto;
+  height: auto;
   margin: 0;
   border: 0;
   padding: 0;
@@ -3574,6 +3577,8 @@ table.table {
   bottom: 24px;
   z-index: 200;
   display: grid;
+  /* Each message is as tall as its words, even if this box is stretched. */
+  align-content: end;
   gap: 8px;
   width: min(440px, 100% - 24px);
   transform: translateX(-50%);

@@ -1,5 +1,7 @@
 /**
- * Scan a QR label or a vendor barcode with the phone camera, or type the code.
+ * The camera page. It looks for a QR label or a vendor barcode the whole time
+ * and opens what it finds. For a part with no label, "Take photo" searches
+ * with what the camera shows (js/photo-search.js). A code can also be typed.
  * The team's QR labels hold the 8-character ID of a part or a location.
  *
  * Scanning uses the browser's built-in BarcodeDetector where there is one
@@ -9,8 +11,9 @@
  */
 import { h, icon, toast } from "../ui.js";
 import { pageBand } from "../components.js";
-import { allLocations, allParts } from "../store.js";
+import { allLocations, allParts, can } from "../store.js";
 import { navigate } from "../router.js";
+import { choosePhoto, searchWithVideo } from "../photo-search.js";
 
 /** Find what a code points to: a part or a location, by any of its numbers. */
 export function resolveCode(raw) {
@@ -86,9 +89,13 @@ function go(result) {
 }
 
 export default function scanPage(main) {
+  const photos = can("Photo search");
   const status = h("p", { class: "muted", role: "status" });
   const video = h("video", { playsinline: true, muted: true, autoplay: true });
-  const scanner = h("div", { class: "scanner", hidden: true }, video, h("div", { class: "scanner-frame" }));
+  const shutter = photos ? h("button", { type: "button", class: "button button-primary scanner-shutter", disabled: true, onclick: () => searchWithVideo(video) }, icon("camera"), "Take photo") : null;
+  const scanner = h("div", { class: "scanner", hidden: true }, video, h("div", { class: "scanner-frame" }), shutter);
+  // For when the camera can't be used: search with a photo already taken.
+  const choose = h("button", { type: "button", class: "button button-primary", hidden: true, style: { "justify-self": "start" }, onclick: choosePhoto }, icon("image"), "Choose photo");
   const input = h("input", { type: "text", placeholder: "Example: SB-30", autocomplete: "off", autocapitalize: "off", "aria-label": "Code" });
   const typed = h(
     "form",
@@ -106,49 +113,63 @@ export default function scanPage(main) {
   );
 
   main.append(
-    pageBand({ title: "Scan a label" }),
-    h("div", { class: "shell page stack", style: { "max-width": "640px" } }, scanner, status, h("div", { class: "card stack" }, h("h2", {}, "Enter a code"), typed)),
+    pageBand({ title: photos ? "Scan or take a photo" : "Scan a label" }),
+    h(
+      "div",
+      { class: "shell page stack", style: { "max-width": "640px" } },
+      scanner,
+      status,
+      choose,
+      photos ? h("p", { class: "small muted", style: { margin: 0 } }, "Photos are sent to an AI service to find matching parts, and are not saved. Photograph only the part.") : null,
+      h("div", { class: "card stack" }, h("h2", {}, "Enter a code"), typed),
+    ),
   );
 
   let stream = null;
   let stopped = false;
   let timer = null;
 
+  // A photo works as soon as there's a picture, before the scanner has loaded.
+  if (shutter) video.addEventListener("loadeddata", () => (shutter.disabled = false));
+
+  function noCamera(message) {
+    status.textContent = message;
+    choose.hidden = !photos;
+  }
+
   async function start() {
-    if (!window.isSecureContext) {
-      // Phones only allow the camera on https:// pages, like the live site.
-      // The dev server opened over Wi-Fi is plain http://.
-      status.textContent = "The camera is only available on the live site.";
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = "The camera is not available on this device.";
-      return;
-    }
-    let detector;
-    let barcodes = false;
+    // Phones only allow the camera on https:// pages, like the live site.
+    // The dev server opened over Wi-Fi is plain http://.
+    if (!window.isSecureContext) return noCamera("The camera is only available on the live site.");
+    if (!navigator.mediaDevices?.getUserMedia) return noCamera("The camera is not available on this device.");
     try {
-      ({ reader: detector, barcodes } = await makeDetector());
-    } catch {
-      status.textContent = "The scanner could not be loaded. Reload the page.";
-      return;
-    }
-    if (stopped) return;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-    } catch {
-      status.textContent = "Camera access is blocked. Allow it in the browser settings.";
-      return;
+      // Sharp enough to read small print on a part. Without asking, phones give a small picture.
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch (error) {
+      if (stopped) return;
+      return noCamera(error.name === "NotFoundError" ? "No camera was found on this device." : "Camera access is blocked. Allow it in the browser settings.");
     }
     if (stopped) return stop();
     video.srcObject = stream;
     scanner.hidden = false;
     video.play().catch(() => {});
-    status.textContent = barcodes ? "Point the camera at a label or barcode." : "Point the camera at a QR label. For a barcode, enter the number.";
+
+    let detector;
+    let barcodes = false;
+    try {
+      ({ reader: detector, barcodes } = await makeDetector());
+    } catch {
+      status.textContent = "Labels cannot be scanned right now. Reload the page.";
+      return;
+    }
+    if (stopped) return;
+    status.textContent = [barcodes ? "Point the camera at a label or barcode to scan it." : "Point the camera at a QR label to scan it.", photos ? "For a part with no label, take a photo." : ""].filter(Boolean).join(" ");
     const tick = async () => {
       if (stopped) return;
       try {
         const codes = await detector.detect(video);
+        // The person may have taken a photo or left while this was looking.
+        if (stopped) return;
         for (const code of codes) {
           const result = resolveCode(code.rawValue);
           if (result) {
@@ -177,5 +198,3 @@ export default function scanPage(main) {
   // Turn the camera off when leaving the page.
   return stop;
 }
-
-export { icon };

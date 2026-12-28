@@ -177,8 +177,8 @@ small. Before printing a lot of them, print one page and check the size.
 
 ## Search by photo
 
-The camera button in the search boxes stays hidden until the server has a key
-for an AI service. It works with Anthropic (Claude) or OpenAI (GPT). One is
+The camera page always scans labels. Its **Take photo** button stays hidden
+until the server has a key for an AI service. It works with Anthropic (Claude) or OpenAI (GPT). One is
 enough; with both you can compare them.
 
 1. Do "Updating the server" below, so the script has this feature.
@@ -201,7 +201,7 @@ enough; with both you can compare them.
    has a key. For each it logs "Found", "Right type" (the right kind of part in
    another size, which "Narrow by size" is for) or "Missed", with what the AI
    saw. This uses the key, so it costs a cent or two.
-6. Reload the app. The camera button is in the search boxes.
+6. Reload the app. The camera page has a **Take photo** button.
 
 With these two models a search should cost about a tenth of a cent. That is an
 estimate from the length of the parts list; the account's usage page shows the
@@ -249,7 +249,7 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | "The order sheet has no status “homed”" | Add it to the Status dropdown on the tracker (see "Orders"). |
 | "No receiving location is set" | Run `setUp`, or put a location's ID next to **Receiving location ID** on the Settings tab. |
-| There is no camera button in the search boxes | Add a key that matches **Photo search model** (see "Search by photo"), then reload the app. |
+| The camera page has no **Take photo** button | Add a key that matches **Photo search model** (see "Search by photo"), then reload the app. |
 | "The photo search key was not accepted" | The key is wrong, turned off, or for the other service. Check it in Script Properties. |
 | "Photo search is busy" or "is not working" | **Executions** shows the service's own message. Often the account is out of credit, or **Photo search model** is misspelled. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |

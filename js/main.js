@@ -50,7 +50,7 @@ const ROUTES = [
   { pattern: /^\/orders$/, page: ordersPage, nav: "orders", title: "Orders" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
-  { pattern: /^\/photo$/, page: photoPage, nav: "photo", title: "Search by photo" },
+  { pattern: /^\/photo$/, page: photoPage, nav: "scan", title: "Search by photo" },
   { pattern: /^\/labels$/, page: labelsPage, nav: "labels", title: "Labels" },
   { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Settings" },
 ];
@@ -418,7 +418,7 @@ function showApp() {
     "div",
     { class: "menu", hidden: true, role: "menu" },
     h("div", { class: "menu-head" }, h("strong", {}, user.name), h("span", { class: "small muted" }, user.role || "")),
-    h("a", { href: "#/scan", role: "menuitem" }, icon("scan"), "Scan a label"),
+    h("a", { href: "#/scan", role: "menuitem" }, icon("camera"), "Scan"),
     can("Users") ? h("a", { href: "#/users", role: "menuitem" }, icon("users"), "Users") : null,
     h("a", { href: "#/settings", role: "menuitem" }, icon("sliders"), "Settings"),
     h("button", { type: "button", role: "menuitem", onclick: signOut }, icon("logout"), "Sign out"),

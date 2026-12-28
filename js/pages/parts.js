@@ -24,7 +24,7 @@ import {
 import { pickLocation } from "../picker.js";
 import { reserveParts } from "../bom.js";
 import { newId } from "../api.js";
-import { photoButton } from "../photo-search.js";
+import { cameraLink } from "../photo-search.js";
 
 const PAGE_SIZE = 120;
 
@@ -59,7 +59,7 @@ export default function partsPage(main, { query }) {
     h(
       "div",
       { class: "shell-wide page" },
-      h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input, photoButton(), h("a", { class: "search-action", href: "#/scan", "aria-label": "Scan a label", title: "Scan a label" }, icon("scan"))), chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
+      h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input, cameraLink()), chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
       grid,
       more,
       places,

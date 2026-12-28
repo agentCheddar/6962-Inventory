@@ -28,14 +28,17 @@ import { refresh } from "../router.js";
 export default function locationsPage(main, { params: [id], query }) {
   const partId = query.get("part") || "";
   const part = partId ? getPart(partId) : null;
-  const highlight = part ? stockFor(partId).map((s) => s.LocationID) : [];
+  // Where the part is now, or its home if there's none in stock. The map opens
+  // on the storeroom with these starred, like the map on the part's page.
+  const stocked = part ? stockFor(partId).map((s) => s.LocationID) : [];
+  const highlight = stocked.length ? stocked : [part?.["Home location"]].filter((home) => getLocation(home));
   const panel = h("aside", { class: "stack" });
   let ready = false;
 
   const map = locationMap({
     mode: "browse",
     reorder: true,
-    start: id || highlight[0] || "",
+    start: id || "",
     highlight,
     onChange: (selected) => {
       drawPanel(selected);
@@ -53,7 +56,7 @@ export default function locationsPage(main, { params: [id], query }) {
   main.append(
     pageBand({
       title: part ? part.Name : "Map",
-      actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "Back")] : null,
+      actions: part ? [h("a", { class: "button button-ghost", href: `#/part/${part.PartID}` }, "View part")] : null,
     }),
     h("div", { class: "shell-wide page" }, h("div", { class: "locations-layout" }, h("div", {}, map.el), panel)),
   );

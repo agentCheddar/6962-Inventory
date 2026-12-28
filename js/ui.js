@@ -120,11 +120,12 @@ export function toast(message, { error = false, action = null, timeout = 4200 } 
   );
   host.appendChild(el);
   // An open dialog covers the whole page, messages included. Showing the
-  // messages again as a "popover" puts them back on top of it.
+  // messages again as a "popover" puts them back on top of it. Only then:
+  // browsers give popovers a size of their own, which can fill a phone.
   if (host.showPopover) {
-    host.popover = "manual";
     if (host.matches(":popover-open")) host.hidePopover();
-    host.showPopover();
+    host.popover = document.querySelector("dialog[open]") ? "manual" : null;
+    if (host.popover) host.showPopover();
   }
   setTimeout(() => el.remove(), error ? timeout * 2 : timeout);
 }

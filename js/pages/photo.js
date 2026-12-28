@@ -4,12 +4,12 @@
  * holding the part can tell faster than a computer. "Narrow by size" is for
  * parts that differ only in size, like belts.
  *
- * Taking the photo and searching are in js/photo-search.js.
+ * The photo is taken on the Scan page. The searching is in js/photo-search.js.
  */
 import { collator, field, h, icon, plural, select } from "../ui.js";
 import { pageBand, partCard, specLabel } from "../components.js";
 import { allParts, can, getLocation, getPart, stockFor, typeFields } from "../store.js";
-import { latest, takePhoto } from "../photo-search.js";
+import { latest } from "../photo-search.js";
 
 export default function photoPage(main) {
   const body = h("div", { class: "shell-wide page stack" });
@@ -44,7 +44,7 @@ export default function photoPage(main) {
 }
 
 function cameraButton(label, primary = false) {
-  return h("button", { type: "button", class: `button ${primary ? "button-primary" : "button-ghost"}`, onclick: takePhoto }, icon("camera"), label);
+  return h("a", { class: `button ${primary ? "button-primary" : "button-ghost"}`, href: "#/scan" }, icon("camera"), label);
 }
 
 /** The photo, and how the search is going. */
@@ -74,14 +74,14 @@ function photoTaken(found) {
   );
 }
 
-/** A part's card, and a button to where it's kept: its home, or where it is now. */
+/** A part's card, and a button to the storeroom map with its places starred. */
 function match(part) {
-  const place = getLocation(part["Home location"]) ? part["Home location"] : stockFor(part.PartID)[0]?.LocationID;
+  const place = getLocation(part["Home location"]) || stockFor(part.PartID).length;
   return h(
     "div",
     { class: "photo-match" },
     partCard(part),
-    place ? h("a", { class: "button button-ghost button-small", href: `#/locations/${place}`, "aria-label": `Show where ${part.Name || "this part"} is kept` }, icon("map"), "Show on map") : null,
+    place ? h("a", { class: "button button-ghost button-small", href: `#/locations?part=${part.PartID}`, "aria-label": `Show where ${part.Name || "this part"} is kept` }, icon("map"), "Show on map") : null,
   );
 }
 
