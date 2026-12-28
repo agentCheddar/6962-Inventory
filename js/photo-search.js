@@ -20,9 +20,9 @@ const NOTE_KEY = "inventory-photo-note";
  * The latest search. It's kept while the app is open, so going back from a
  * part shows the same results again without another search.
  *   status  "" (none yet), "searching", "done" or "failed"
- *   sizes   the specs picked under "Narrow by size"
+ *   sizes   the specs picked under "Narrow by size", and sizeType their type
  */
-export const latest = { status: "", photo: "", ids: [], sample: false, error: "", sizes: {} };
+export const latest = { status: "", photo: "", ids: [], sample: false, error: "", sizes: {}, sizeType: "" };
 
 /** Goes up by one for each search, so a slow old answer can't replace a new one. */
 let searches = 0;
@@ -81,7 +81,7 @@ function openCamera() {
 
 async function searchWith(file) {
   const mine = ++searches;
-  Object.assign(latest, { status: "searching", photo: "", ids: [], sample: false, error: "", sizes: {} });
+  Object.assign(latest, { status: "searching", photo: "", ids: [], sample: false, error: "", sizes: {}, sizeType: "" });
   navigate("/photo");
   try {
     const photo = await shrinkPhoto(file, PHOTO_SIZE, 0.8);

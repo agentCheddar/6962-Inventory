@@ -86,33 +86,65 @@ function match(part) {
 }
 
 /**
- * Dropdowns for the specs that tell this type's parts apart (a belt's teeth
- * and width). Null when the likeliest match has nothing similar to pick from.
+ * Dropdowns for the specs that tell one type's parts apart (a belt's teeth
+ * and width). "Type" picks between the types that were found. Null when none
+ * of them has anything similar to choose from.
  */
 function sizePicker(found) {
-  const type = found[0]?.Type;
-  if (!type) return null;
-  const same = allParts().filter((part) => part.Type === type);
-  const specs = typeFields(type)
-    .map((column) => ({ column, values: [...new Set(same.map((part) => String(part[column] ?? "").trim()).filter(Boolean))].sort(collator.compare) }))
-    .filter((spec) => spec.values.length > 1);
-  if (!specs.length) return null;
+  const types = [...new Set(found.map((part) => part.Type).filter(Boolean))].filter((type) => sizesOf(type).length);
+  if (!types.length) return null;
+  if (!types.includes(latest.sizeType)) latest.sizeType = types[0];
 
+  const boxes = h("div", { class: "photo-sizes" });
   const results = h("div", { class: "stack" });
-  const draw = () => {
+
+  const drawResults = () => {
     const picked = Object.entries(latest.sizes).filter(([, value]) => value);
     if (!picked.length) return results.replaceChildren();
-    const parts = same.filter((part) => picked.every(([column, value]) => String(part[column] ?? "").trim() === value)).sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
+    const parts = partsOf(latest.sizeType)
+      .filter((part) => picked.every(([column, value]) => specOf(part, column) === value))
+      .sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
     results.replaceChildren(h("p", { class: "small muted", style: { margin: 0 } }, plural(parts.length, "part")), h("div", { class: "part-grid" }, parts.map(match)));
   };
-  const boxes = specs.map(({ column, values }) => {
-    const box = select([{ value: "", label: "Any" }, ...values], latest.sizes[column] || "");
-    box.addEventListener("change", () => {
-      latest.sizes[column] = box.value;
-      draw();
+
+  const drawBoxes = () => {
+    const typeBox = select(types, latest.sizeType);
+    typeBox.addEventListener("change", () => {
+      latest.sizeType = typeBox.value;
+      latest.sizes = {};
+      drawBoxes();
+      drawResults();
     });
-    return field(specLabel(type, column), box);
-  });
-  draw();
-  return h("section", { class: "card stack" }, h("h2", { class: "h3", style: { margin: 0 } }, `Narrow by size: ${type}`), h("div", { class: "photo-sizes" }, boxes), results);
+    boxes.replaceChildren(
+      field("Type", typeBox),
+      ...sizesOf(latest.sizeType).map(({ column, values }) => {
+        const box = select([{ value: "", label: "Any" }, ...values], latest.sizes[column] || "");
+        box.addEventListener("change", () => {
+          latest.sizes[column] = box.value;
+          drawResults();
+        });
+        return field(specLabel(latest.sizeType, column), box);
+      }),
+    );
+  };
+
+  drawBoxes();
+  drawResults();
+  return h("section", { class: "card stack" }, h("h2", { class: "h3", style: { margin: 0 } }, "Narrow by size"), boxes, results);
+}
+
+function partsOf(type) {
+  return allParts().filter((part) => part.Type === type);
+}
+
+function specOf(part, column) {
+  return String(part[column] ?? "").trim();
+}
+
+/** The specs that differ between a type's parts, each with its values in order. */
+function sizesOf(type) {
+  const parts = partsOf(type);
+  return typeFields(type)
+    .map((column) => ({ column, values: [...new Set(parts.map((part) => specOf(part, column)).filter(Boolean))].sort(collator.compare) }))
+    .filter((spec) => spec.values.length > 1);
 }

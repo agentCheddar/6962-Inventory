@@ -99,6 +99,9 @@ screen before the server answers, so it formats values the same way.
   really on the sheet are passed on, and a person always picks the match.
 - Speed matters most here. Keep it to one request, a small photo and a very
   short answer.
+- The answer starts with `seen`, one sentence on what the photo shows. Keep it
+  first: the AI finds far fewer parts when it has to pick before describing.
+  After changing the question, run `testPhotoSearch` before and after.
 - The photo is never saved, and nothing about who took it is sent.
 
 ## Safety

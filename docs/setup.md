@@ -197,9 +197,10 @@ enough; with both you can compare them.
      (OpenAI). It has to match the key you added.
    - **Photo searches per day**: searching stops for the day after this many.
 5. In the editor, choose `testPhotoSearch` in the toolbar and click **Run**. It
-   searches for five of the inventory's own store photos with each service
-   that has a key, and logs how many it found and how long each took. This
-   uses the key, so it costs a little (well under a cent).
+   searches for ten of the inventory's own store photos with each service that
+   has a key. For each it logs "Found", "Right type" (the right kind of part in
+   another size, which "Narrow by size" is for) or "Missed", with what the AI
+   saw. This uses the key, so it costs a cent or two.
 6. Reload the app. The camera button is in the search boxes.
 
 With these two models a search should cost about a tenth of a cent. That is an
