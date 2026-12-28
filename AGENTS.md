@@ -9,7 +9,8 @@ to code, so keep changes small, plain and explained.
   modules that run as they are. Don't add a bundler or a package to save a
   few lines. The one exception is `js/vendor/`: a library copied in as a
   plain file, unchanged, when the browser can't do the job itself (jsQR
-  reads QR labels on iPhones, occt-import-js reads STEP files). See `js/vendor/README.md`.
+  reads QR labels on iPhones, occt-import-js reads STEP files, ONNX Runtime
+  and U²-Net remove a photo's background). See `js/vendor/README.md`.
 - One page per file in `js/pages/`. Shared pieces go in `js/components.js`.
 - Text in the app is formal and simple: "Quantity", "Select location", "Mark as
   received". No conversational phrases ("Where does it go?", "It's here").

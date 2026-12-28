@@ -5,8 +5,12 @@
 import { BACKEND, call } from "./api.js";
 import { joinZoom, splitZoom } from "./photo-zoom.js";
 
+/** The longest side of a saved photo, in pixels. The prototype keeps photos in
+ *  the browser, which has less room. */
+export const MAX_SIDE = BACKEND === "local" ? 640 : 1200;
+
 /** Read an image file and return a smaller JPEG as a data: URL. */
-export async function shrinkPhoto(file, maxSide = BACKEND === "local" ? 640 : 1200, quality = 0.82) {
+export async function shrinkPhoto(file, maxSide = MAX_SIDE, quality = 0.82) {
   if (!file || !file.type.startsWith("image/")) throw new Error("This file is not a photo.");
   const bitmap = await loadBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));

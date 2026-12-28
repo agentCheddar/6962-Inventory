@@ -13,6 +13,10 @@ where things are, run the fab queue and pack the pit cases.
   a key (docs/setup.md, "Search by photo").
 - **Add a part:** paste the store link or part number. The name, part number, price, photo,
   type and specs fill themselves in. Tap where it lives on the map.
+- **Remove a photo's background:** "Remove background" under a part's photo
+  makes everything behind the part white. It runs on the phone or computer
+  itself, so the photo isn't sent to any service. The first press downloads
+  about 8 MB. A plain, solid-coloured surface works best.
 - **Map:** a top-down plan of the room, then a front view of each rack
   with its shelves and bins. The pit cases work the same way.
 - **Fab queue:** custom parts to make. Each goes from "CAD in progress" to
@@ -131,6 +135,7 @@ Browser (this repo, any static host)        Google
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
+| `js/background.js`, `js/background-worker.js` | "Remove background" on the photo picker: finds the part with a small AI model that runs on the device, and makes the rest white. |
 | `js/photo-zoom.js` | Zooms each photo to the part in it. A zoom set by hand is kept at the end of the photo's link on the sheet (`#zoom=…`). |
 | `js/api.js` | Sends requests to Apps Script, or to `js/local-backend.js` in the prototype. |
 | `js/local-backend.js`, `js/sample-data.js` | The prototype's stand-in for the sheet. |

@@ -128,7 +128,7 @@ async function readPhoto(src) {
   // Asks the store for permission to read the pixels, not just show them.
   img.crossOrigin = "anonymous";
   img.referrerPolicy = "no-referrer";
-  img.src = smallCopy(src);
+  img.src = readableLink(src, 400);
   await img.decode();
   const scale = 200 / Math.max(img.naturalWidth, img.naturalHeight);
   const width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -143,16 +143,17 @@ async function readPhoto(src) {
   return { width, height, data: context.getImageData(0, 0, width, height).data };
 }
 
-/** A smaller copy to look at, from the sites that can make one. */
-function smallCopy(src) {
+/** The address of a copy whose pixels can be read, about `size` pixels wide
+ *  from the sites that can make one that size. */
+export function readableLink(src, size) {
   if (src.startsWith("data:")) return src;
   const url = new URL(src);
   // Drive's own address can't be read by other sites; Google's picture
   // address for the same file can.
   if (url.hostname === "drive.google.com" && url.searchParams.get("id")) {
-    return `https://lh3.googleusercontent.com/d/${encodeURIComponent(url.searchParams.get("id"))}=w400`;
+    return `https://lh3.googleusercontent.com/d/${encodeURIComponent(url.searchParams.get("id"))}=w${size}`;
   }
-  if (url.hostname === "cdn.shopify.com") url.searchParams.set("width", "400");
+  if (url.hostname === "cdn.shopify.com") url.searchParams.set("width", String(size));
   return url.toString();
 }
 

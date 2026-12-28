@@ -24,6 +24,7 @@ import {
 } from "./store.js";
 import { parseLength, tidyLength } from "./cut-list.js";
 import { shrinkPhoto } from "./photos.js";
+import { removeBackground } from "./background.js";
 import { ZOOM_MAX, ZOOM_MIN, applyZoom, findPart, joinZoom, splitZoom, zoomedPhoto } from "./photo-zoom.js";
 import { toast } from "./ui.js";
 
@@ -430,8 +431,33 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
   linkInput.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), useLink()));
   linkInput.addEventListener("paste", () => setTimeout(useLink, 0));
 
-  const remove = h("button", { type: "button", class: "button button-quiet button-small", onclick: () => set("") }, "Remove");
+  const remove = h("button", { type: "button", class: "button button-quiet button-small", onclick: () => set("") }, "Remove photo");
   const takeText = h("span", {}, "Add photo");
+
+  // Makes everything behind the part white. Pressed again, it puts the photo back.
+  let before = ""; // the photo as it was, with its zoom
+  let whitened = ""; // the same photo with a white background
+  const backgroundText = h("span", {}, "Remove background");
+  const background = h("button", { type: "button", class: "button button-ghost button-small" }, icon("image"), backgroundText);
+  background.addEventListener("click", async () => {
+    if (current === whitened) return set(before);
+    const src = current;
+    background.disabled = true;
+    status.textContent = "Removing background. The first time takes longer.";
+    try {
+      const done = await removeBackground(safeImage(src));
+      if (current !== src) return; // the photo changed meanwhile
+      before = joinZoom(src, handFit);
+      whitened = done;
+      set(done);
+    } catch (error) {
+      if (current !== src) return;
+      toast(error.message, { error: true });
+      status.textContent = "";
+    } finally {
+      background.disabled = false;
+    }
+  });
 
   /* Zoom: the slider, and dragging the photo to move it. */
   const zoomSlider = h("input", { type: "range", min: String(ZOOM_MIN), max: String(ZOOM_MAX), step: "0.01", "aria-label": "Photo zoom" });
@@ -488,6 +514,8 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
     else if (src) findPart(src).then((found) => current === src && !handFit && showFit(found));
     useVendor.hidden = !vendor || vendor === current || Boolean(useStore);
     remove.hidden = !src;
+    background.hidden = !src;
+    backgroundText.textContent = src && current === whitened ? "Restore background" : "Remove background";
     takeText.textContent = src ? "Change photo" : "Add photo";
     status.textContent = "";
   }
@@ -529,6 +557,7 @@ export function photoField({ value = "", vendorPhoto = "", onChange = null, find
         useVendor,
         useStore,
         linkButton,
+        background,
         remove,
       ),
       zoomRow,
