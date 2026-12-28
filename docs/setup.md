@@ -175,6 +175,46 @@ another shelf. Edits typed straight into the sheet count too.
 Print at **actual size (100%)**, not "fit to page", or the labels come out too
 small. Before printing a lot of them, print one page and check the size.
 
+## Search by photo
+
+The camera button in the search boxes stays hidden until the server has a key
+for an AI service. It works with Anthropic (Claude) or OpenAI (GPT). One is
+enough; with both you can compare them.
+
+1. Do "Updating the server" below, so the script has this feature.
+2. A mentor makes an account and an API key at
+   <https://platform.claude.com> or <https://platform.openai.com>. Both need a
+   payment method. **Set a low monthly spending limit there**, such as $5.
+3. In Apps Script, open **Project Settings → Script Properties** and add the
+   key under one of these names:
+   - `ANTHROPIC_API_KEY`
+   - `OPENAI_API_KEY`
+
+   Keep keys out of the sheet, this repo and chat. Anyone who has one can
+   spend the account's money.
+4. On the sheet's **Settings** tab, `setUp` added two rows:
+   - **Photo search model**: `claude-haiku-5-5` (Anthropic) or `gpt-6-luna`
+     (OpenAI). It has to match the key you added.
+   - **Photo searches per day**: searching stops for the day after this many.
+5. In the editor, choose `testPhotoSearch` in the toolbar and click **Run**. It
+   searches for five of the inventory's own store photos with each service
+   that has a key, and logs how many it found and how long each took. This
+   uses the key, so it costs a little (well under a cent).
+6. Reload the app. The camera button is in the search boxes.
+
+With these two models a search should cost about a tenth of a cent. That is an
+estimate from the length of the parts list; the account's usage page shows the
+real cost.
+
+**To choose between the models**, photograph about 30 real parts with one, then
+change **Photo search model** and photograph the same parts again. Keep the one
+that lists the right part more often. **Executions** in Apps Script shows the
+model and the seconds for each search.
+
+What is sent: the photo, and every part's name and type. Nothing about who is
+searching is sent, and the inventory does not save the photo. The service may
+keep it for a while under its own policy, so photograph only parts.
+
 ## Updating the server
 
 After changing `apps-script/Code.gs` in this repo:
@@ -208,6 +248,9 @@ The web app address stays the same, so `js/config.js` doesn't change.
 | "The app cannot open the order sheet" | Check the ID, and that the script's owner can edit that sheet. If it worked before the update, paste `appsscript.json` too and run `setUp`. |
 | "The order sheet has no status “homed”" | Add it to the Status dropdown on the tracker (see "Orders"). |
 | "No receiving location is set" | Run `setUp`, or put a location's ID next to **Receiving location ID** on the Settings tab. |
+| There is no camera button in the search boxes | Add a key that matches **Photo search model** (see "Search by photo"), then reload the app. |
+| "The photo search key was not accepted" | The key is wrong, turned off, or for the other service. Check it in Script Properties. |
+| "Photo search is busy" or "is not working" | **Executions** shows the service's own message. Often the account is out of credit, or **Photo search model** is misspelled. |
 | Photos upload but don't show for some people | The folder's owner can't share by link outside their school. Move the sheet, folder and script to a non-school account. |
 | A vendor link says the store "is not responding" | Some stores limit automated requests. Wait a minute, or fill the part in by hand. |
 | A change to `Code.gs` doesn't do anything | Deploy a new version (above). Saving isn't enough. |

@@ -9,6 +9,7 @@
  *   orders      → the order sheet (the team's purchasing tracker)
  *   saveOrders  → adding, changing or removing orders on it
  *   fetchPage   → a vendor's product page, for filling in a new part
+ *   searchPhoto → a photo of a part, answered with the parts it looks like
  *
  * In "sheet" mode those go to Apps Script (apps-script/Code.gs). In "local"
  * mode they go to js/local-backend.js, which answers the same way from

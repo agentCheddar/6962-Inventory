@@ -191,7 +191,7 @@ const ACTIONS = {
       tables[tab] = structuredClone(db.tables[tab]);
     }
     return {
-      user: { ...user, canEdit: [...(ROLES[user.role] || []), ...(ORDER_ROLES[user.role] || [])] },
+      user: { ...user, canEdit: [...(ROLES[user.role] || []), ...(ORDER_ROLES[user.role] || []), "Photo search"] },
       tables,
       lists: db.lists,
       settings: db.settings,
@@ -253,6 +253,19 @@ const ACTIONS = {
     // The prototype keeps the (already shrunk) photo itself in place of a
     // Drive link.
     return { url: dataUrl };
+  },
+
+  /**
+   * The prototype has no AI service to ask, so it answers with a few sample
+   * parts, whatever the photo shows. `sample` makes the page say so.
+   */
+  async searchPhoto(request) {
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(request.dataUrl || ""))) throw fail("error", "This file is not a photo.");
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const parts = db.tables.Parts.filter((p) => p.Archived !== "Yes" && p.Photo);
+    const type = parts.find((p) => parts.filter((other) => other.Type === p.Type).length > 1)?.Type;
+    const ids = [...parts.filter((p) => p.Type === type), ...parts.filter((p) => p.Type !== type)].map((p) => p.PartID);
+    return { ids: ids.slice(0, 6), sample: true };
   },
 
   uploadStep(request) {

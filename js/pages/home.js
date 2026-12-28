@@ -7,6 +7,7 @@ import { collator, h, icon, plural, formatDate } from "../ui.js";
 import { focusOnComputer, pageBand, partListItem, placeResults, stockBadge, whereText } from "../components.js";
 import { allParts, events, isLow, matches, packItems, partHaystack, store } from "../store.js";
 import { navigate } from "../router.js";
+import { photoButton } from "../photo-search.js";
 
 export default function homePage(main, { query }) {
   const firstName = String(store.user.name || "").split(/\s+/)[0];
@@ -23,6 +24,7 @@ export default function homePage(main, { query }) {
     },
     icon("search"),
     input,
+    photoButton(),
     h("a", { class: "search-action", href: "#/scan", "aria-label": "Scan a label", title: "Scan a label" }, icon("scan")),
   );
 

@@ -24,6 +24,7 @@ const PAGES = [
   { id: "pack", href: "#/pack", label: "Pack", icon: "case" },
   { id: "labels", href: "#/labels", label: "Labels", icon: "tag", needs: "Locations" },
   { id: "scan", href: "#/scan", label: "Scan a label", short: "Scan", icon: "scan", phoneOnly: true },
+  { id: "photo", href: "#/photo", label: "Search by photo", short: "Photo", icon: "camera", needs: "Photo search", phoneOnly: true },
   { id: "users", href: "#/users", label: "Users", icon: "users", needs: "Users" },
 ];
 

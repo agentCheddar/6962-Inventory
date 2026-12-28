@@ -936,6 +936,17 @@ main {
   padding-right: 60px;
 }
 
+/* The camera (search by photo) sits to the left of it. */
+.search-action.search-photo {
+  right: 56px;
+  border: 0;
+  cursor: pointer;
+}
+
+.search:has(.search-photo) input[type] {
+  padding-right: 110px;
+}
+
 [data-scheme="dark"] .search input[type] {
   border-color: transparent;
 }
@@ -3845,4 +3856,48 @@ table.table {
 .label-summary {
   margin: 0;
   padding-left: 20px;
+}
+
+/* ======================================================================== */
+/* Search by photo                                                          */
+/* ======================================================================== */
+
+/* The photo just taken, beside what to do next. */
+.photo-taken {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.photo-taken img {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: var(--round);
+  object-fit: cover;
+}
+
+.photo-taken > div {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.photo-taken h2,
+.photo-taken p {
+  margin: 0;
+}
+
+/* A part, with a button under it that goes straight to its place. */
+.photo-match {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+}
+
+.photo-sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
 }

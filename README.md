@@ -5,6 +5,11 @@ Google Sheet; this is the web app the team uses to search it, add parts, find
 where things are, run the fab queue and pack the pit cases.
 
 - **Find a part:** search by name, number, spec or bin label, or scan a label.
+- **Search by photo:** tap the camera in a search box and photograph a part. An
+  AI service picks up to six parts it could be; choose the right one to see
+  where it's kept. "Narrow by size" helps with parts that look alike, such as
+  belts. The camera only shows once the server has a key (docs/setup.md,
+  "Search by photo").
 - **Add a part:** paste the store link or part number. The name, part number, price, photo,
   type and specs fill themselves in. Tap where it lives on the map.
 - **Map:** a top-down plan of the room, then a front view of each rack
@@ -113,10 +118,11 @@ Browser (this repo, any static host)        Google
 | `js/config.js` | Which backend to use, how people sign in, the Apps Script address. |
 | `js/main.js` | Sign-in, the header and menus, and the list of pages. |
 | `js/nav.js` | The pages in the menus, and the four in the phone's bottom bar. |
-| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, labels, users, scan. |
+| `js/pages/*.js` | One file per page: parts, part, part form, locations, bom, fab, orders, pack, labels, users, scan, photo. |
 | `js/bom.js`, `js/step-file.js` | Reserving parts for a subsystem and moving them to it, and uploading STEP files. |
 | `js/fab-status.js`, `js/cam-file.js` | The fab queue's statuses and the file they need, and uploading CAM files. |
 | `js/orders.js` | Reading the order sheet, and the dialogs for asking for a part and changing an order. |
+| `js/photo-search.js` | The camera button and the search it starts. `js/pages/photo.js` shows the results, and `searchPhoto_` in `Code.gs` asks the AI. |
 | `js/labels.js`, `js/label-pdf.js`, `js/qr.js` | Which locations have a label, what it says and when it needs printing again; drawing the labels into a PDF; making the QR codes. |
 | `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
@@ -158,6 +164,7 @@ Browser (this repo, any static host)        Google
 | See parts that are on a shelf but not in a bin | On the map, under the shelf's bins: "loose parts". Putting a part on a shelf shows a warning, but is allowed. |
 | Move a bin to another shelf | Open it on the map → **Move** → pick the new shelf → "Move here". Its QR label keeps working. |
 | Change a label's size | `LABEL_TYPES` in `js/labels.js` (inches, and how many fit on a page). Where things go on it: `DRAW` in `js/label-pdf.js`. |
+| Change which AI search by photo uses | **Photo search model** on the Settings tab. See docs/setup.md, "Search by photo". |
 | Print a label again (lost or damaged) | **Labels** → "Show unchanged labels", then select it. |
 | Change what each role can do | `ROLES` (and `ORDER_ROLES`) in `apps-script/Code.gs` **and** `js/local-backend.js`. |
 | Add a page | Write `js/pages/<name>.js`, then add it to `ROUTES` in `js/main.js`. |

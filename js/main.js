@@ -25,6 +25,7 @@ import { loadOrders } from "./orders.js";
 import usersPage from "./pages/users.js";
 import scanPage from "./pages/scan.js";
 import labelsPage from "./pages/labels.js";
+import photoPage from "./pages/photo.js";
 import settingsPage from "./pages/settings.js";
 import { applyTextSizes } from "./text-size.js";
 import { VERSION } from "./version.js";
@@ -49,6 +50,7 @@ const ROUTES = [
   { pattern: /^\/orders$/, page: ordersPage, nav: "orders", title: "Orders" },
   { pattern: /^\/users$/, page: usersPage, nav: "users", title: "Users" },
   { pattern: /^\/scan$/, page: scanPage, nav: "scan", title: "Scan" },
+  { pattern: /^\/photo$/, page: photoPage, nav: "photo", title: "Search by photo" },
   { pattern: /^\/labels$/, page: labelsPage, nav: "labels", title: "Labels" },
   { pattern: /^\/settings$/, page: settingsPage, nav: "settings", title: "Settings" },
 ];

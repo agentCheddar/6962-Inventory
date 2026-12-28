@@ -62,7 +62,8 @@ to code, so keep changes small, plain and explained.
 - **Never put a secret in the sheet or this repo.** `js/config.js` holds only
   the Apps Script address and the sign-in client ID, which are public by
   design. The team passcode lives only in Apps Script's Script Properties
-  (`TEAM_PASSCODE`). The prototype's passcode, `sample`, isn't a secret.
+  (`TEAM_PASSCODE`), and so do the search by photo keys (`ANTHROPIC_API_KEY`,
+  `OPENAI_API_KEY`). The prototype's passcode, `sample`, isn't a secret.
 
 ## Rules that live in two places
 
@@ -82,12 +83,23 @@ The prototype (`js/local-backend.js`) answers exactly like the server
   prototype uses) and `FAB_STATUSES` / `checkFab_`
 - The STEP and CAM file checks: `uploadStep` and `uploadCam` in both, and
   `js/step-file.js` and `js/cam-file.js`
+- `searchPhoto` / `searchPhoto_`: what they answer (`ids`, best first). The
+  prototype has no AI, so it always answers with sample parts and says so.
 - `authenticate` / `authenticate_` and the `people` action (passcode sign-in)
 
 `js/store.js` also has `NUMBER_COLUMNS` and `STAMPS`: it shows a change on
 screen before the server answers, so it formats values the same way.
 
 `VENDOR_SITES` is in `apps-script/Code.gs` and `dev-server.py`.
+
+## Search by photo
+
+- The server sends the photo and the list of part names to an AI service in
+  one request, and gets back line numbers from that list. Only parts that are
+  really on the sheet are passed on, and a person always picks the match.
+- Speed matters most here. Keep it to one request, a small photo and a very
+  short answer.
+- The photo is never saved, and nothing about who took it is sent.
 
 ## Safety
 
