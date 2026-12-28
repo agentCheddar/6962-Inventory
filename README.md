@@ -151,7 +151,7 @@ Browser (this repo, any static host)        Google
 | Change the storeroom's shape | "Edit" on the storeroom, then "More details": room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
 | Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
-| Draw shelves side by side as columns, with their boxes stacked in each (like Stereolith's shoeboxes) | Set its **Child view** to `Columns`. |
+| Draw shelves side by side as columns, with their boxes stacked in each (like Monolith's Husky tool drawers) | Set its **Child view** to `Columns`. |
 | Turn a rack's name sideways on the storeroom map | **Edit layout**, tap the ⟳ corner of the rack, **Save**. It's stored as **Vertical label** = Yes. |
 | Choose the four buttons in your phone's bottom bar | **Menu** (bottom right) → **Settings**. Saved on that phone only. Every other page is under **Menu**. |
 | Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Settings**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |

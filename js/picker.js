@@ -8,12 +8,12 @@
  *               Front view → its children are rows, theirs are cells (shelves, bins)
  *               Grid       → its children in fixed columns and rows, all
  *                            visible at once (Layout X = column, Layout Y = row),
- *                            like the small parts organizers in a pit case
+ *                            like the small parts organizers and shoeboxes in
+ *                            the pit cases
  *               Columns    → like Front view on its side: its children are
- *                            columns, theirs are stacked in them (the shoebox
- *                            columns in a pit case). On a row inside a pit
- *                            case it draws the same way within that row (the
- *                            Husky's three sides of drawers).
+ *                            columns, theirs are stacked in them. On a row
+ *                            inside a pit case it draws the same way within
+ *                            that row (the Husky's three sides of drawers).
  *               List       → a plain list
  *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares.
  *                            On a room itself, Layout W and H are the room's
@@ -213,11 +213,11 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   }
 
   /**
-   * Shelves scroll sideways, and so do a pit case's columns on a phone: bring
+   * Shelves scroll sideways, and so do columns and wide grids on a phone: bring
    * a selected or starred bin into view.
    */
   function revealBins() {
-    for (const row of el.querySelectorAll(".row-cells, .front-columns")) {
+    for (const row of el.querySelectorAll(".row-cells, .front-columns, .cell-matrix[data-wide]")) {
       const bin = row.querySelector("[data-selected]") || row.querySelector(".cell[data-highlight]");
       if (!bin) continue;
       const offset = bin.getBoundingClientRect().left - row.getBoundingClientRect().left;
@@ -606,7 +606,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   /**
    * Like the front view turned on its side: each shelf is a column, and what
-   * sits in it is stacked top to bottom (the shoebox columns in a pit case).
+   * sits in it is stacked top to bottom (a chest of drawers).
    */
   function columnsView(kids) {
     return h(
@@ -706,7 +706,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const cols = Math.max(1, ...kids.map((k) => num(k["Layout X"])));
     return h(
       "div",
-      { class: "cell-matrix", style: { "--cols": String(cols) } },
+      { class: "cell-matrix", "data-wide": cols > 6, style: { "--cols": String(cols) } },
       kids.map((kid) => {
         const box = cell(kid);
         if (num(kid["Layout X"]) && num(kid["Layout Y"])) {

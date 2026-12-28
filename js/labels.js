@@ -46,7 +46,7 @@ function typesFor(loc) {
   if (loc.Kind === "Box" || loc.Kind === "Drawer") {
     // Husky tool drawers > Drawers, Left > this one.
     if (parent?.Kind === "Drawer" && above?.Kind === "Drawer") return ["spo"];
-    // Stereolith > Shoebox row A > this one.
+    // Stereolith > Shoeboxes > this one.
     if (loc.Kind === "Box" && parent?.Kind === "Shelf" && above?.Kind === "Case") return ["shoebox"];
   }
   return [];
