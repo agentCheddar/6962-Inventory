@@ -46,7 +46,7 @@ const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations", "Subsy
 /** Tabs whose IDs are 8-character codes (the rest use a name or email). */
 const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Subsystems", "BOM"];
 
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Pack size", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 const DATE_COLUMNS = ["Created on", "Updated on", "Requested on", "Done on", "Start date", "End date", "Moved on"];
 
 /**
@@ -116,6 +116,8 @@ const NEW_TABS = {
 
 /** Columns added to the first tabs later. setUp() adds any that are missing. */
 const NEW_COLUMNS = {
+  // How many come in one pack from the store. Orders use it.
+  Parts: ["Pack size"],
   "Fab Queue": ["CAM file"],
   // What each location's label said when it was last printed: see js/labels.js.
   Locations: ["Printed label"],

@@ -33,7 +33,7 @@ const DELETABLE = ["Stock", "Pack List", "Pit Kit", "Parts", "Locations", "Subsy
 /** Tabs whose IDs are 8-character codes (the rest use a name or email). */
 const CODE_ID_TABS = ["Parts", "Locations", "Stock", "Fab Queue", "Pack List", "Subsystems", "BOM"];
 
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Pack size", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 
 /** What each role can do with orders: see ORDER_ROLES in Code.gs. */
 const ORDER_ROLES = {

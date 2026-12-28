@@ -22,7 +22,7 @@ import { partFinder, partPhoto, safeLink } from "./components.js";
 import { stockChange } from "./bom.js";
 import { locationChooser, locationGuide } from "./picker.js";
 import { allParts, can, getLocation, getPart, list, locationTitle, receivingId, saveTogether, stockAt, stockFor, store, trackBy, typeFields } from "./store.js";
-import { linkKey, lookupVendor, vendorFromHost } from "./vendors.js";
+import { linkKey, lookupVendor, packSize, splitPack, vendorFromHost } from "./vendors.js";
 import { currentHash, navigate, refresh } from "./router.js";
 
 /** The two columns with long names. */
@@ -206,18 +206,14 @@ function orderFromPart(part) {
   return {
     Item: part.Name || "",
     Specs: specText(part),
-    "qty/box": packSize(part.Name),
+    // Some parts still say it in their name: "… (50-Pack)".
+    "qty/box": Number(part["Pack size"]) || packSize(part.Name),
     "purchase unit price": part["Unit price"] ?? "",
     vendor: orderVendor(part.Vendor || (link ? vendorFromHost(new URL(link).hostname) : "")),
     [LINK]: link,
     [PART_LINK]: `${CONFIG.appUrl}#/part/${part.PartID}`,
     "part number": part["Vendor part number"] || part["Mfr part number"] || "",
   };
-}
-
-/** "… (50-Pack)" comes 50 at a time. */
-function packSize(name) {
-  return Number(/(\d+)\s*-?\s*(?:pack|pk|pcs|count)\b/i.exec(String(name || ""))?.[1]) || 1;
 }
 
 /**
@@ -376,7 +372,7 @@ function orderForm(start, { part = null, existing = false } = {}) {
       fill("part number", found.vendorPartNumber);
       fill("vendor", orderVendor(found.vendor));
       fill("purchase unit price", found.price);
-      if (Number(boxes["qty/box"].value) === 1) boxes["qty/box"].value = String(packSize(boxes.Item.value));
+      if (Number(boxes["qty/box"].value) === 1) boxes["qty/box"].value = String(found.packSize || packSize(boxes.Item.value));
       lookup.textContent = found.unpickedVersions > 1 ? "This product has several versions. Check the price." : "Details loaded from the store.";
       drawSum();
     } catch {
@@ -785,8 +781,10 @@ function homeUnknown(order) {
 
 /** What the add-a-part form can start with, from an order. */
 export function partFromOrder(order) {
+  const { name, packSize: size } = splitPack(order.Item);
   return {
-    Name: order.Item,
+    Name: name,
+    "Pack size": Number(order["qty/box"]) > 1 ? Number(order["qty/box"]) : size,
     Link: safeLink(order[LINK]) || "",
     Vendor: order.vendor || "",
     "Vendor part number": String(order["part number"] || "").length > 3 ? String(order["part number"]) : "",

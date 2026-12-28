@@ -36,6 +36,7 @@ const DETAIL_FIELDS = [
   ["Mfr part number", "text", "Manufacturer part number"],
   ["Link", "url", "Store link"],
   ["Unit price", "number", "Price"],
+  ["Pack size", "number", "Quantity per pack"],
   ["Barcode", "text", "Barcode"],
   ["Team part number", "text"],
   ["Reorder at", "number", "Low stock at"],
@@ -73,7 +74,7 @@ export default function partFormPage(main, { params: [id], query }) {
   // so changing its specs renames it too.
   if (order) Object.assign(values, partFromOrder(order));
   let nameTouched = existing ? existing.Name !== automaticName(getType(existing.Type), existing) : Boolean(draft?.nameTouched);
-  let vendorName = order ? order.Item : "";
+  let vendorName = order ? values.Name : "";
   let amount = null; // set once the track-by is known
   const typeNames = allTypes().map((t) => t.Type);
 
@@ -191,6 +192,7 @@ export default function partFormPage(main, { params: [id], query }) {
     values.Vendor = found.vendor || values.Vendor;
     values["Vendor part number"] = found.vendorPartNumber || values["Vendor part number"] || "";
     values["Unit price"] = found.price !== "" ? found.price : values["Unit price"] ?? "";
+    values["Pack size"] = found.packSize || values["Pack size"] || "";
     values.Barcode = found.barcode || values.Barcode || "";
     // Guesses only fill blanks; nothing someone typed gets overwritten.
     const guesses = guessFromTitle(found.name, typeNames);

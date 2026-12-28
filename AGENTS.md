@@ -33,6 +33,9 @@ to code, so keep changes small, plain and explained.
   `2 x 18 1/2" (first hole 1/4")`.
   `Cut done` says which of those are ticked, the same way. `js/cut-list.js`
   reads and writes both. `Quantity` is still whole tubes.
+- A part's `Pack size` is how many come in one pack from the store, and its
+  `Unit price` is the price of the whole pack. The pack size isn't part of the
+  name: `splitPack` in `js/vendors.js` takes it out of the store's name.
 - A custom part's `Cross section` is its thickness, and the app calls it that.
   It has to be filled in for the "CNC router" process (`makingFields` in
   `js/components.js`), so renaming that process on the Lists tab means

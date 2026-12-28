@@ -242,7 +242,7 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 /** Numbers stay numbers, ticks become "Yes", the rest is trimmed text. */
-const NUMBER_COLUMNS = ["Quantity", "Unit price", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
+const NUMBER_COLUMNS = ["Quantity", "Unit price", "Pack size", "Reorder at", "Teeth", "Layout X", "Layout Y", "Layout W", "Layout H", "Order", "Moved"];
 const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
 function localValue(column, value) {

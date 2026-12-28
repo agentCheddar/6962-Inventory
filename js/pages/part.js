@@ -320,6 +320,7 @@ function detailsCard(part) {
       row("Store part number", part["Vendor part number"]),
       row("Manufacturer part number", part["Mfr part number"]),
       row("Price", part["Unit price"] !== "" ? formatMoney(part["Unit price"]) : ""),
+      row("Quantity per pack", Number(part["Pack size"]) > 1 ? String(part["Pack size"]) : ""),
       row("Low stock at", String(part["Reorder at"] ?? "")),
       // The list of places already stars the home; say it here only if it isn't there now.
       row("Home location", home && !stockFor(part.PartID).some((s) => s.LocationID === home.LocationID) ? locationCrumbs(home.LocationID, { skipTop: true }) : ""),

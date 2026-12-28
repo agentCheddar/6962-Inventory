@@ -45,7 +45,8 @@ export const SAMPLE = {
    "Created by",
    "Created on",
    "Updated on",
-   "Nickname"
+   "Nickname",
+   "Pack size"
   ],
   "Locations": [
    "LocationID",
@@ -411,7 +412,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "db9fbf93",
-    "Name": "#10-32 x .625\" L SHCS (Steel, Black Oxide) (50-Pack)",
+    "Name": "#10-32 x .625\" L SHCS (Steel, Black Oxide)",
+    "Pack size": 50,
     "Type": "Bolt",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-2241.png?v=1793668848&width=800",
     "Vendor": "WCP",
@@ -446,7 +448,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "892dc41e",
-    "Name": "#10-32 x 1.625\" L SHCS (Steel, Black Oxide) (50-Pack)",
+    "Name": "#10-32 x 1.625\" L SHCS (Steel, Black Oxide)",
+    "Pack size": 50,
     "Type": "Bolt",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-2245.png?v=1793049256&width=800",
     "Vendor": "WCP",
@@ -481,7 +484,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "c48b50d4",
-    "Name": "#10-32 x .625\" L BHCS (Steel, Black Oxide) (50-Pack)",
+    "Name": "#10-32 x .625\" L BHCS (Steel, Black Oxide)",
+    "Pack size": 50,
     "Type": "Bolt",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-1631.png?v=1793130551&width=800",
     "Vendor": "WCP",
@@ -516,7 +520,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "fb17cc95",
-    "Name": "1/32\" WD x HXL Bore x 35mm OD Spacer (10-Pack)",
+    "Name": "1/32\" WD x HXL Bore x 35mm OD Spacer",
+    "Pack size": 10,
     "Type": "Shaft spacer",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-2186.png?v=1794610457&width=800",
     "Vendor": "WCP",
@@ -551,7 +556,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "3c989856",
-    "Name": "1/2\" WD x HXL Bore x 35mm OD Spacer (10-Pack)",
+    "Name": "1/2\" WD x HXL Bore x 35mm OD Spacer",
+    "Pack size": 10,
     "Type": "Shaft spacer",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-2190.png?v=1794610457&width=800",
     "Vendor": "WCP",
@@ -656,7 +662,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "f472ddde",
-    "Name": "15mm External SnapRing (20-Pack)",
+    "Name": "15mm External SnapRing",
+    "Pack size": 20,
     "Type": "Snap ring",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-1736.png?v=1793654473&width=800",
     "Vendor": "WCP",
@@ -691,7 +698,8 @@ export const SAMPLE = {
    },
    {
     "PartID": "62faa4e9",
-    "Name": "1-1/8\" External SnapRing (20-Pack)",
+    "Name": "1-1/8\" External SnapRing",
+    "Pack size": 20,
     "Type": "Snap ring",
     "Photo": "https://cdn.shopify.com/s/files/1/0440/0326/2624/files/WCP-1753.png?v=1793654473&width=800",
     "Vendor": "WCP",

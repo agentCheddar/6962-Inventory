@@ -284,7 +284,7 @@ async function findOnSharedPage(store, number) {
     const choiceName = choice.textContent.replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();
     return {
       ...result,
-      name: choiceName || result.name,
+      ...(choiceName ? splitPack(choiceName) : {}),
       vendorPartNumber: number.toUpperCase(),
       price: "", // the page's price is for its first choice, not this one
       unpickedVersions: 0,
@@ -305,7 +305,7 @@ function fromShopify(product, url, vendor) {
   const link = new URL(`${url.origin}/products/${product.handle}`);
   if (wanted) link.searchParams.set("variant", wanted);
   return {
-    name: cleanTitle(`${product.title}${variantTitle}`, vendor),
+    ...splitPack(cleanTitle(`${product.title}${variantTitle}`, vendor)),
     vendor,
     vendorPartNumber: variant.sku || "",
     price: variant.price ? Number(variant.price) : "",
@@ -346,7 +346,7 @@ function fromHtml(html, url, vendor) {
   const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute("href");
 
   return {
-    name: cleanTitle(decode(name), vendor),
+    ...splitPack(cleanTitle(decode(name), vendor)),
     vendor: decode(product?.brand?.name || "") === "REV Robotics" ? "REV" : vendor,
     vendorPartNumber: decode(product?.sku || product?.mpn || ""),
     price: price !== "" && price !== undefined && !Number.isNaN(Number(price)) ? Number(price) : "",
@@ -408,6 +408,29 @@ function cleanTitle(title, vendor) {
     .replace(new RegExp(`\\s*[|]\\s*${vendor}\\s*$`, "i"), "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** "100-Pack", "10 pack", "1,000 pcs" or "Pack of 10" */
+const PACK = String.raw`(?:\b([\d,]+)\s*-?\s*(?:pack|pk|pcs|count)\b|\bpack of (\d+)\b)`;
+
+/** How many come in one pack, going by a product's name. 1 if it doesn't say. */
+export function packSize(name) {
+  const found = new RegExp(PACK, "i").exec(String(name || ""));
+  return Number((found?.[1] || found?.[2] || "").replace(/,/g, "")) || 1;
+}
+
+/**
+ * Stores put the pack size in the name. Here it has a column of its own:
+ * "Hex Bolt (50-Pack)" → { name: "Hex Bolt", packSize: 50 }.
+ * It's only taken out of the name when it's in brackets or at the end.
+ */
+export function splitPack(name) {
+  const short = String(name || "")
+    .replace(new RegExp(String.raw`\s*[(\[]\s*${PACK}\s*[)\]]`, "gi"), "")
+    .replace(new RegExp(String.raw`[\s,–—-]+${PACK}\s*$`, "i"), "")
+    .trim();
+  const size = packSize(name);
+  return { name: short || String(name || ""), packSize: size > 1 ? size : "" };
 }
 
 /* ------------------------------------------------------------------------ */
