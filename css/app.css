@@ -2140,6 +2140,10 @@ dialog.modal::backdrop {
 }
 
 /* A name that's too long even at the smallest size ends in "…". */
+.picker [data-cut] {
+  grid-auto-rows: max-content;
+}
+
 .picker [data-cut] strong {
   display: -webkit-box;
   overflow: hidden;
@@ -2348,18 +2352,24 @@ dialog.modal::backdrop {
   color: var(--brand-yellow);
 }
 
-/* A pit case's map: the spots are small, so are the names. */
+/* A pit case's map: the spots are small and stay that size, so the names
+   shrink as far as they have to. Thin edges leave more room for them. */
 .plan[data-case] .plan-item {
-  padding: 2px 4px;
+  --fit-least: 5px;
+  gap: 0;
+  padding: 1px 2px;
+  border-width: 1px;
+  border-radius: 5px;
 }
 
 .plan[data-case] .plan-item strong {
   font-size: max(var(--fit-least), calc(clamp(0.64rem, 1.9vw, 0.8rem) * var(--size-map, 1) * var(--fit, 1)));
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .plan[data-case] .plan-item span:not([class]) {
   font-size: max(var(--fit-least), calc(clamp(0.6rem, 1.7vw, 0.7rem) * var(--size-map, 1) * var(--fit, 1)));
+  line-height: 1.1;
 }
 
 .plan[data-case] .resize-handle {
@@ -2372,7 +2382,18 @@ dialog.modal::backdrop {
   padding: 1px 13px 1px 2px;
 }
 
-/* The boxes are shorter while dragging, so only the name shows. */
+/* A small gap to the edge. It's on the text, not the box, so that
+   js/fit-names.js counts it when it checks whether the text fits. */
+.plan[data-case] .plan-item strong {
+  padding-top: 2px;
+}
+
+.plan[data-case] .plan-item > :nth-child(2):not([class]),
+.plan[data-case] .plan-item strong:last-child {
+  padding-bottom: 2px;
+}
+
+/* Only the name shows while dragging, so it can be bigger. */
 .plan[data-case][data-editing] .plan-item span:not([class]) {
   display: none;
 }

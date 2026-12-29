@@ -64,9 +64,6 @@ import { navigate } from "./router.js";
 // A room with no size set is at least this many squares (portrait, 9:16).
 const PLAN_MIN_COLS = 9;
 const PLAN_MIN_ROWS = 16;
-// How tall one square of a pit case's map is, in pixels. An SPO is one square
-// tall, so this leaves room for its name and its label.
-const CASE_ROW = 46;
 
 /** How wide a bin is drawn, or null if nothing says. */
 export function binSize(loc) {
@@ -435,19 +432,17 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     const size = (column, least) => (isOnFloorPlan(room) ? 0 : Number(room[column])) || (isCase ? 1 : least);
     const cols = Math.max(size("Layout W", PLAN_MIN_COLS), ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
     const rows = Math.max(size("Layout H", PLAN_MIN_ROWS), ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
-    // A room is seen from above, so its squares are square, and it's never
-    // taller than the screen. A pit case is seen from the front: it's as wide
-    // as the page, with rows tall enough to read the names. While it's being
-    // edited it has to fit the screen, because dragging a finger on it moves
-    // things instead of scrolling.
-    const shape = isCase
-      ? { height: editing || still ? `min(${rows * CASE_ROW}px, var(--plan-tall, 72svh))` : `${rows * CASE_ROW}px` }
-      : { "aspect-ratio": `${cols} / ${rows}`, width: `min(100%, calc(var(--plan-tall, 72svh) * ${(cols / rows).toFixed(4)}))` };
     const plan = h("div", {
       class: "plan",
       "data-editing": Boolean(editing),
       "data-case": isCase,
-      style: { "background-size": `${100 / cols}% ${100 / rows}%`, ...shape },
+      style: {
+        "aspect-ratio": `${cols} / ${rows}`,
+        "background-size": `${100 / cols}% ${100 / rows}%`,
+        // A tall room shouldn't be taller than the screen. The names shrink to
+        // fit the boxes (js/fit-names.js); the grid never grows for them.
+        width: `min(100%, calc(var(--plan-tall, 72svh) * ${(cols / rows).toFixed(4)}))`,
+      },
     });
 
     for (const kid of placed) plan.appendChild(planItem(kid, plan, cols, rows));
@@ -558,13 +553,12 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         }
         item.setPointerCapture(event.pointerId);
         const unit = plan.getBoundingClientRect().width / cols;
-        const unitDown = plan.getBoundingClientRect().height / rows;
         const start = { px: event.clientX, py: event.clientY, ...layoutOf(kid) };
         const resizing = event.target === handle;
         const snap = (v) => Math.round(v * 2) / 2;
         const move = (e) => {
           const dx = (e.clientX - start.px) / unit;
-          const dy = (e.clientY - start.py) / unitDown;
+          const dy = (e.clientY - start.py) / unit;
           const next = { ...start };
           if (resizing) {
             next.w = Math.max(1, snap(start.w + dx));
