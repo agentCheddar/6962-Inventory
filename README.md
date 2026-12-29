@@ -18,7 +18,8 @@ where things are, run the fab queue and pack the pit cases.
   itself, so the photo isn't sent to any service. The first press downloads
   about 8 MB. A plain, solid-coloured surface works best.
 - **Map:** a top-down plan of the room, then a front view of each rack
-  with its shelves and bins. The pit cases work the same way.
+  with its shelves and bins. A pit case can be a map too, with its SPOs and
+  drawers where they really are.
 - **Fab queue:** custom parts to make. Each goes from "CAD in progress" to
   "CAD done" (needs a STEP file), "CAM done" (can take an .SBP or .GCODE file)
   and "Fabricated". Finished parts get put away into the inventory.
@@ -152,11 +153,12 @@ Browser (this repo, any static host)        Google
 | Let someone sign in | Give them the passcode, and add them on the **Users** tab (or the app's Users page) so they can pick their name. |
 | Change the passcode | Apps Script → Project Settings → Script Properties → `TEAM_PASSCODE`. Everyone types the new one next time. |
 | Add or rename a rack, shelf or bin | On the map: "Add location" and "Edit". |
-| Rearrange the floor plan, or hide or delete a location | On the map, as a Lead or Mentor: "Edit layout" on the storeroom, or **Edit** → "More details". |
+| Rearrange the floor plan, or hide or delete a location | On the map, as a Lead or Mentor: "Edit layout" on the storeroom or a pit case, or **Edit** → "More details". |
 | Change the storeroom's shape | "Edit" on the storeroom, then "More details": room width and length, in map squares. |
 | Show a pit case on the storeroom map | On the **Locations** tab, set the case's Parent to the storeroom's ID, then drag it into place with "Edit layout". |
-| Show a section as fixed columns and rows, all at once (like the SPOs) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
-| Draw shelves side by side as columns, with their boxes stacked in each (like Monolith's Husky tool drawers) | Set its **Child view** to `Columns`. |
+| Show a pit case as a map, so its SPOs and drawers can be dragged around | Set the case's **Child view** to `Floor plan`, and put its SPOs and drawers right in it (their Parent is the case). Drag them into place with "Edit layout". |
+| Show a section as fixed columns and rows, all at once (like the shoeboxes) | Set its **Child view** to `Grid`. Each thing inside gets **Layout X** (column) and **Layout Y** (row). |
+| Draw shelves side by side as columns, with their boxes stacked in each | Set its **Child view** to `Columns`. |
 | Turn a rack's name sideways on the storeroom map | **Edit layout**, tap the ⟳ corner of the rack, **Save**. It's stored as **Vertical label** = Yes. |
 | Choose the four buttons in your phone's bottom bar | **Menu** (bottom right) → **Settings**. Saved on that phone only. Every other page is under **Menu**. |
 | Make text bigger or smaller on your own phone or computer | Your initials (top right) → **Settings**. Saved on that device only. The sizes are CSS variables (`--size-all`, `--size-titles`, `--size-small`, `--size-map`) set by `js/text-size.js`. |

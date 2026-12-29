@@ -4,7 +4,8 @@
  * the Locations page and the "where does it go?" picker.
  *
  * How a location is drawn comes from the Locations tab:
- *   Child view  Floor plan → its children are boxes on a grid (racks in a room)
+ *   Child view  Floor plan → its children are boxes on a grid (racks in a
+ *                            room, or the SPOs and drawers of a pit case)
  *               Front view → its children are rows, theirs are cells (shelves, bins)
  *               Grid       → its children in fixed columns and rows, all
  *                            visible at once (Layout X = column, Layout Y = row),
@@ -17,7 +18,9 @@
  *               List       → a plain list
  *   Layout X, Y, W, H      → where a rack sits on the floor plan, in grid squares.
  *                            On a room itself, Layout W and H are the room's
- *                            size in squares (width across, length down).
+ *                            size in squares (width across, length down). A pit
+ *                            case or drawer is as big as what's in it: its own
+ *                            W and H are the space it takes up on the map it's on.
  *   Vertical label "Yes"   → the rack's name runs top to bottom on the floor
  *                            plan (the ⟳ corner in Edit layout), for a long,
  *                            narrow rack.
@@ -27,7 +30,7 @@
  * Pit cases sit on the storeroom floor plan like racks (their Parent is the
  * storeroom), so they show up where they're kept.
  *
- * Leads and mentors can drag racks around the floor plan and save the layout,
+ * Leads and mentors can drag things around a floor plan and save the layout,
  * so nobody has to type coordinates into the sheet.
  */
 import { h, icon, mount, openModal, field, select, toast, plural, collator } from "./ui.js";
@@ -60,6 +63,9 @@ import { navigate } from "./router.js";
 // A room with no size set is at least this many squares (portrait, 9:16).
 const PLAN_MIN_COLS = 9;
 const PLAN_MIN_ROWS = 16;
+// How tall one square of a pit case's map is, in pixels. An SPO is one square
+// tall, so this leaves room for its name and its label.
+const CASE_ROW = 46;
 
 /** How wide a bin is drawn, or null if nothing says. */
 export function binSize(loc) {
@@ -70,6 +76,27 @@ export function binSize(loc) {
   if (label.startsWith("MB")) return 1.5;
   if (label.startsWith("SB")) return 1;
   return null;
+}
+
+/** Is this location drawn as a box on the map of the place it's in? */
+export function isOnFloorPlan(loc) {
+  const parent = getLocation(loc?.Parent);
+  return Boolean(parent) && childView(parent) === "Floor plan";
+}
+
+/**
+ * Where something new goes on a floor plan. In a room it's the top corner, at
+ * the size of a rack. In a pit case or drawer it's under everything else, at
+ * the size of an SPO, so it doesn't cover anything.
+ */
+export function newSpot(parent, boxes = null) {
+  if (parent.Kind === "Room") return { "Layout X": 0, "Layout Y": 0, "Layout W": 4, "Layout H": 1.5 };
+  const bottoms = boxes
+    ? boxes.map((b) => b.y + b.h)
+    : childrenOf(parent.LocationID)
+        .filter((k) => k["Layout Y"] !== "" && Number(k["Layout H"]) > 0)
+        .map((k) => Number(k["Layout Y"]) + Number(k["Layout H"]));
+  return { "Layout X": 0, "Layout Y": Math.max(0, ...bottoms), "Layout W": 2, "Layout H": 1 };
 }
 
 /**
@@ -108,10 +135,12 @@ function shelfWarning() {
 /**
  * The place to show for `id`: if it's a shelf of a cart, rack, case or
  * wall, the whole thing (every shelf at once) instead of the one shelf.
+ * Not when the whole thing is a floor plan: that shows its drawers, but not
+ * what's in them.
  */
 function wholeFront(id) {
   const parent = getLocation(getLocation(id)?.Parent);
-  return parent && FRONT_KINDS.includes(parent.Kind) ? parent.LocationID : id;
+  return parent && FRONT_KINDS.includes(parent.Kind) && childView(parent) !== "Floor plan" ? parent.LocationID : id;
 }
 
 export function locationMap({ mode = "pick", start = "", roots = null, highlight = [], onSelect = null, onChange = null, confirmLabel = "Select", compact = false, reorder = false, still = "", forPart = false } = {}) {
@@ -164,8 +193,9 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   /**
    * Swap locations: the first tap marks a spot, the second swaps the two. Each
-   * takes the other's place (shelf, Layout X, Layout Y and Order); what's
-   * inside and its QR label go with it. Tapping the marked spot again
+   * takes the other's place (shelf, Layout X, Layout Y and Order, and on a
+   * floor plan its size too, so nothing overlaps); what's inside and its QR
+   * label go with it. Tapping the marked spot again
    * unmarks it. It stays on, to swap more, until "Cancel swap".
    */
   async function swapTap(loc) {
@@ -180,7 +210,13 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       toast("Select two separate locations. One cannot be inside the other.", { error: true });
       return;
     }
-    const place = (l) => ({ Parent: l.Parent, "Layout X": l["Layout X"] ?? "", "Layout Y": l["Layout Y"] ?? "", Order: l.Order ?? "" });
+    const place = (l) => ({
+      Parent: l.Parent,
+      "Layout X": l["Layout X"] ?? "",
+      "Layout Y": l["Layout Y"] ?? "",
+      Order: l.Order ?? "",
+      ...(isOnFloorPlan(l) ? { "Layout W": l["Layout W"] ?? "", "Layout H": l["Layout H"] ?? "" } : {}),
+    });
     const [aPlace, bPlace] = [place(a), place(b)];
     swapping = "";
     try {
@@ -322,9 +358,9 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
     if (editable && !editing && swapping === null) {
       actions.push(h("button", { type: "button", class: "button button-ghost button-small", onclick: () => addInside(loc) }, icon("plus"), "Add location"));
     }
-    // Swapping is for spots in rows and grids (SPOs, bins). Not for the
-    // floor plan, where racks have different sizes: drag those instead.
-    if (editable && !editing && view !== "Floor plan" && kids.length) {
+    // Swapping is for spots in rows, grids and pit cases (SPOs, bins). Not
+    // for a room, where racks have different sizes: drag those instead.
+    if (editable && !editing && !(view === "Floor plan" && loc.Kind === "Room") && kids.length) {
       actions.push(
         swapping === null
           ? h("button", { type: "button", class: "button button-ghost button-small", onclick: () => ((swapping = ""), draw()) }, icon("swap"), "Swap locations")
@@ -349,7 +385,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       body = listView(kids);
     }
     // Parts on this shelf itself, next to its bins.
-    const loose = kids.length && view !== "Floor plan" ? looseParts(loc) : null;
+    const loose = kids.length && loc.Kind !== "Room" ? looseParts(loc) : null;
 
     return h(
       "div",
@@ -391,17 +427,25 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   function floorPlan(room, kids) {
     const placed = kids.filter((k) => layoutOf(k));
     const unplaced = kids.filter((k) => !layoutOf(k));
-    const cols = Math.max(Number(room["Layout W"]) || PLAN_MIN_COLS, ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
-    const rows = Math.max(Number(room["Layout H"]) || PLAN_MIN_ROWS, ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
+    const isCase = room.Kind === "Case";
+    // The size typed for a room. Anything drawn on another map uses those
+    // columns for the space it takes up there, so they don't count here.
+    const size = (column, least) => (isOnFloorPlan(room) ? 0 : Number(room[column])) || (isCase ? 1 : least);
+    const cols = Math.max(size("Layout W", PLAN_MIN_COLS), ...placed.map((k) => layoutOf(k).x + layoutOf(k).w));
+    const rows = Math.max(size("Layout H", PLAN_MIN_ROWS), ...placed.map((k) => layoutOf(k).y + layoutOf(k).h));
+    // A room is seen from above, so its squares are square, and it's never
+    // taller than the screen. A pit case is seen from the front: it's as wide
+    // as the page, with rows tall enough to read the names. While it's being
+    // edited it has to fit the screen, because dragging a finger on it moves
+    // things instead of scrolling.
+    const shape = isCase
+      ? { height: editing || still ? `min(${rows * CASE_ROW}px, var(--plan-tall, 72svh))` : `${rows * CASE_ROW}px` }
+      : { "aspect-ratio": `${cols} / ${rows}`, width: `min(100%, calc(var(--plan-tall, 72svh) * ${(cols / rows).toFixed(4)}))` };
     const plan = h("div", {
       class: "plan",
       "data-editing": Boolean(editing),
-      style: {
-        "aspect-ratio": `${cols} / ${rows}`,
-        "background-size": `${100 / cols}% ${100 / rows}%`,
-        // A tall room shouldn't be taller than the screen.
-        width: `min(100%, calc(var(--plan-tall, 72svh) * ${(cols / rows).toFixed(4)}))`,
-      },
+      "data-case": isCase,
+      style: { "background-size": `${100 / cols}% ${100 / rows}%`, ...shape },
     });
 
     for (const kid of placed) plan.appendChild(planItem(kid, plan, cols, rows));
@@ -424,7 +468,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
                   class: "chip",
                   onclick: () => {
                     if (editing) {
-                      editing.set(kid.LocationID, { x: 0, y: 0, w: 4, h: 1.5, vertical: kid["Vertical label"] === "Yes" });
+                      const spot = newSpot(room, [...editing.values()]);
+                      editing.set(kid.LocationID, { x: spot["Layout X"], y: spot["Layout Y"], w: spot["Layout W"], h: spot["Layout H"], vertical: kid["Vertical label"] === "Yes" });
                       draw();
                     } else open(kid);
                   },
@@ -445,7 +490,9 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "div",
             { class: "grow" },
-            "Drag a rack to move it, or drag its corner to resize it. Select ⟳ to rotate its name.",
+            "Drag a location to move it, or drag its corner to resize it.",
+            // The spots in a pit case are too small for the ⟳ button.
+            isCase ? null : " Select ⟳ to rotate its name.",
             h(
               "div",
               { class: "button-row", style: { "margin-top": "10px" } },
@@ -461,22 +508,28 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
 
   function planItem(kid, plan, cols, rows) {
     const box = layoutOf(kid);
+    // Racks go by their label and nickname. In a pit case or a drawer, what's
+    // in each spot matters more: its name, then its label.
+    const inRoom = getLocation(kid.Parent)?.Kind === "Room";
+    const title = inRoom ? locationShort(kid) : kid.Name || locationShort(kid);
+    const subtitle = inRoom ? kid.Nickname : kid.Label !== title ? kid.Label : "";
     const item = h(
       "button",
       {
         type: "button",
         class: "plan-item",
         "data-kind": kid.Kind || "",
-        "data-selected": selected === kid.LocationID,
+        "data-selected": swapping !== null ? swapping === kid.LocationID : selected === kid.LocationID,
         "data-highlight": marks.has(kid.LocationID),
         "data-vertical": box.vertical,
         "aria-label": `${locationTitle(kid)}${kid.Nickname ? `, ${kid.Nickname}` : ""}`,
         onclick: () => {
-          if (!editing) tap(kid.LocationID, () => open(kid));
+          if (swapping !== null) swapTap(kid);
+          else if (!editing) tap(kid.LocationID, () => open(kid));
         },
       },
-      h("strong", {}, locationShort(kid)),
-      kid.Nickname ? h("span", {}, kid.Nickname) : null,
+      h("strong", {}, title),
+      subtitle ? h("span", {}, subtitle) : null,
     );
     const place = (b) => {
       item.style.left = `${(b.x / cols) * 100}%`;
@@ -492,7 +545,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       // Turns the name sideways (or back). A span, not a button: the rack
       // itself is already a button, and buttons can't hold buttons.
       const rotate = h("span", { class: "rotate-handle", title: "Rotate name", "aria-hidden": "true" }, "⟳");
-      item.appendChild(rotate);
+      if (!plan.hasAttribute("data-case")) item.appendChild(rotate);
       item.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         if (event.target === rotate) {
@@ -503,12 +556,13 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         }
         item.setPointerCapture(event.pointerId);
         const unit = plan.getBoundingClientRect().width / cols;
+        const unitDown = plan.getBoundingClientRect().height / rows;
         const start = { px: event.clientX, py: event.clientY, ...layoutOf(kid) };
         const resizing = event.target === handle;
         const snap = (v) => Math.round(v * 2) / 2;
         const move = (e) => {
           const dx = (e.clientX - start.px) / unit;
-          const dy = (e.clientY - start.py) / unit;
+          const dy = (e.clientY - start.py) / unitDown;
           const next = { ...start };
           if (resizing) {
             next.w = Math.max(1, snap(start.w + dx));
@@ -524,7 +578,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           item.removeEventListener("pointermove", move);
           item.removeEventListener("pointerup", up);
           item.removeEventListener("pointercancel", up);
-          // Redraw so the room grows if a rack was dragged past the edge.
+          // Redraw so the map grows if something was dragged past the edge.
           draw();
         };
         item.addEventListener("pointermove", move);
@@ -952,7 +1006,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
             }
             const id = newId();
             const values = { LocationID: id, Name: name.value, Label: label.value, Nickname: nickname.value, Kind: kind.value, Parent: parent.LocationID };
-            if (childView(parent) === "Floor plan") Object.assign(values, { "Layout X": 0, "Layout Y": 0, "Layout W": 4, "Layout H": 1.5 });
+            if (childView(parent) === "Floor plan") Object.assign(values, newSpot(parent));
             try {
               await save([{ tab: "Locations", action: "add", values }]);
               m.close();

@@ -14,7 +14,7 @@
  *
  * The page is js/pages/labels.js. The PDF is made in js/label-pdf.js.
  */
-import { allLocations, compareLocations, getLocation, locationPath, locationPathText, save } from "./store.js";
+import { allLocations, childrenOf, compareLocations, getLocation, locationPath, locationPathText, save } from "./store.js";
 import { collator } from "./ui.js";
 
 const COLUMN = "Printed label";
@@ -44,6 +44,9 @@ function typesFor(loc) {
   // A shelf on a rack. The rows of a pit case are shelves too, without labels.
   if (loc.Kind === "Shelf") return parent?.Kind === "Rack" ? ["shelf"] : [];
   if (loc.Kind === "Box" || loc.Kind === "Drawer") {
+    // Right in a pit case, like the Monolith's drawers. A chest that only
+    // holds other drawers has no label of its own.
+    if (parent?.Kind === "Case") return childrenOf(loc.LocationID).some((l) => l.Kind === "Drawer") ? [] : ["spo"];
     // Husky tool drawers > Drawers, Left > this one.
     if (parent?.Kind === "Drawer" && above?.Kind === "Drawer") return ["spo"];
     // Stereolith > Shoeboxes > this one.

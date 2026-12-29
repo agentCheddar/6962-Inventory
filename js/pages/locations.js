@@ -22,7 +22,7 @@ import {
   stockWithin,
   trackBy,
 } from "../store.js";
-import { locationMap, pickLocation } from "../picker.js";
+import { isOnFloorPlan, locationMap, newSpot, pickLocation } from "../picker.js";
 import { refresh } from "../router.js";
 
 export default function locationsPage(main, { params: [id], query }) {
@@ -145,9 +145,9 @@ async function moveLocation(loc) {
   const number = (v) => (v === "" || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
   const view = childView(target);
   if (view === "Floor plan") {
-    // Keep its spot and size if it had one; otherwise the top corner, to drag later.
-    if ([loc["Layout X"], loc["Layout Y"], loc["Layout W"], loc["Layout H"]].some((v) => number(v) === null)) {
-      Object.assign(values, { "Layout X": 0, "Layout Y": 0, "Layout W": 4, "Layout H": 1.5 });
+    // In a room, keep its spot and size if it had one. Otherwise a new spot, to drag later.
+    if (target.Kind !== "Room" || [loc["Layout X"], loc["Layout Y"], loc["Layout W"], loc["Layout H"]].some((v) => number(v) === null)) {
+      Object.assign(values, newSpot(target));
     }
   } else {
     // Rows and shelves: put it at the end. A grid fills it into the next gap.
@@ -181,8 +181,10 @@ function editLocation(loc) {
     Notes: h("textarea", { rows: "2" }, loc.Notes || ""),
   };
   // A room drawn as a floor plan keeps its size in squares in Layout W / H.
+  // For something that's a box on another map, those are the box's size: drag
+  // its corner in "Edit layout" instead.
   const manage = canManageLocations();
-  const isPlan = manage && childView(loc) === "Floor plan";
+  const isPlan = manage && childView(loc) === "Floor plan" && !isOnFloorPlan(loc);
   if (isPlan) {
     inputs["Layout W"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout W"] ?? "" });
     inputs["Layout H"] = h("input", { type: "number", min: "1", step: "0.5", inputmode: "decimal", value: loc["Layout H"] ?? "" });

@@ -13,6 +13,7 @@ import {
   locationPath,
   locationTitle,
   packItems,
+  childView,
   pitCaseIds,
   pitKit,
   save,
@@ -212,6 +213,9 @@ function pathFromCase(locationId) {
 /** The location `depth` levels down from the top, e.g. "Monolith › Upper hutch". */
 function groupKey(locationId, depth) {
   const path = pathFromCase(locationId);
+  // A pit case with all its SPOs and drawers right in it (a map) is one
+  // group: a heading for every SPO would be longer than the list.
+  if (path[0]?.Kind === "Case" && childView(path[0]) === "Floor plan") depth = 1;
   return path[Math.min(depth, path.length) - 1]?.LocationID || "";
 }
 
