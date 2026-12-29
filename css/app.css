@@ -2107,6 +2107,9 @@ dialog.modal::backdrop {
 .picker {
   display: grid;
   gap: 14px;
+  /* Names on the map shrink to fit their box: js/fit-names.js sets --fit,
+     and this is the smallest they get. */
+  --fit-least: 7.5px;
 }
 
 /* The way to a location, in pictures (locationGuide): the storeroom, then
@@ -2127,13 +2130,22 @@ dialog.modal::backdrop {
 /* The pictures are small here: short labels on the floor plan, and the way
    is filled in rather than starred, so a star can't cover a name. */
 .location-guide .plan-item strong {
-  font-size: calc(0.7rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.7rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .location-guide .plan-item span,
 .location-guide .plan-item::after,
 .location-guide .cell::after {
   display: none;
+}
+
+/* A name that's too long even at the smallest size ends in "…". */
+.picker [data-cut] strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 1);
+  overflow-wrap: anywhere;
 }
 
 .location-guide .plan-item[data-highlight],
@@ -2283,13 +2295,11 @@ dialog.modal::backdrop {
 
 .plan-item strong {
   font-family: var(--font-display-stack);
-  font-size: calc(clamp(0.7rem, 2.4vw, 0.92rem) * var(--size-map, 1));
-  white-space: nowrap;
+  font-size: max(var(--fit-least), calc(clamp(0.7rem, 2.4vw, 0.92rem) * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .plan-item span {
-  font-size: calc(clamp(0.64rem, 2vw, 0.74rem) * var(--size-map, 1));
-  white-space: nowrap;
+  font-size: max(var(--fit-least), calc(clamp(0.64rem, 2vw, 0.74rem) * var(--size-map, 1) * var(--fit, 1)));
   color: var(--text-soft);
 }
 
@@ -2338,31 +2348,28 @@ dialog.modal::backdrop {
   color: var(--brand-yellow);
 }
 
-/* A pit case's map: names go on two lines if they need to. */
+/* A pit case's map: the spots are small, so are the names. */
 .plan[data-case] .plan-item {
   padding: 2px 4px;
 }
 
 .plan[data-case] .plan-item strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: calc(clamp(0.64rem, 1.9vw, 0.8rem) * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(clamp(0.64rem, 1.9vw, 0.8rem) * var(--size-map, 1) * var(--fit, 1)));
   line-height: 1.1;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .plan[data-case] .plan-item span:not([class]) {
-  overflow: hidden;
-  font-size: calc(clamp(0.6rem, 1.7vw, 0.7rem) * var(--size-map, 1));
-  text-overflow: ellipsis;
+  font-size: max(var(--fit-least), calc(clamp(0.6rem, 1.7vw, 0.7rem) * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .plan[data-case] .resize-handle {
   width: 14px;
   height: 14px;
+}
+
+/* Room beside the name for the resize corner. */
+.plan[data-case][data-editing] .plan-item {
+  padding: 1px 13px 1px 2px;
 }
 
 /* The boxes are shorter while dragging, so only the name shows. */
@@ -2452,12 +2459,12 @@ dialog.modal::backdrop {
 
 .row-label strong {
   font-family: var(--font-display-stack);
-  font-size: calc(0.92rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.92rem * var(--size-map, 1) * var(--fit, 1)));
   color: var(--brand-light-blue);
 }
 
 .row-label span {
-  font-size: calc(0.74rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.74rem * var(--size-map, 1) * var(--fit, 1)));
   color: var(--text-soft);
 }
 
@@ -2496,19 +2503,6 @@ dialog.modal::backdrop {
   height: 88px;
   min-height: 0;
   overflow: hidden;
-}
-
-.row-cells > .cell strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* With a name under the label, the label gets one line. */
-.row-cells > .cell:has(> span:not(.cell-more, .cell-parts)) strong,
-.row-cells > .cell:has(> .cell-parts) > span:not(.cell-more, .cell-parts) {
-  -webkit-line-clamp: 1;
 }
 
 /* "Columns" view: each shelf is a column with its boxes stacked in it. All
@@ -2566,16 +2560,11 @@ dialog.modal::backdrop {
 }
 
 .col-cells > .cell strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: calc(0.72rem * var(--size-map, 1));
-  hyphens: auto;
+  font-size: max(var(--fit-least), calc(0.72rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .col-cells > .cell span {
-  font-size: calc(0.7rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.7rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 /* Fixed columns and rows, all visible at once (the SPOs in a pit case). */
@@ -2594,19 +2583,13 @@ dialog.modal::backdrop {
 }
 
 .cell-matrix > .cell strong {
-  overflow: hidden;
-  font-size: calc(0.82rem * var(--size-map, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: max(var(--fit-least), calc(0.82rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .cell-matrix > .cell span,
 .cell-matrix > .cell em {
   display: block;
-  overflow: hidden;
-  font-size: calc(0.7rem * var(--size-map, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: max(var(--fit-least), calc(0.7rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 .cell-matrix > .cell[data-highlight]::after {
@@ -2615,8 +2598,8 @@ dialog.modal::backdrop {
   font-size: calc(0.75rem * var(--size-map, 1));
 }
 
-/* More than six columns (the shoeboxes): the shelf's name goes above, names
-   get two lines, and on a phone the grid scrolls sideways. */
+/* More than six columns (the shoeboxes): the shelf's name goes above, and
+   on a phone the grid scrolls sideways. */
 .front-row:has(> .cell-matrix[data-wide]) {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -2639,12 +2622,7 @@ dialog.modal::backdrop {
 }
 
 .cell-matrix[data-wide] > .cell strong {
-  display: -webkit-box;
-  font-size: calc(0.72rem * var(--size-map, 1));
-  white-space: normal;
-  hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-size: max(var(--fit-least), calc(0.72rem * var(--size-map, 1) * var(--fit, 1)));
 }
 
 @media (max-width: 640px) {
@@ -2695,18 +2673,16 @@ dialog.modal::backdrop {
 
 .cell strong {
   font-family: var(--font-display-stack);
-  font-size: calc(0.9rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.9rem * var(--size-map, 1) * var(--fit, 1)));
   color: var(--brand-light-blue);
+  /* Lines close together, so a long name can stay bigger. */
+  line-height: 1.15;
 }
 
 .cell span {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: calc(0.76rem * var(--size-map, 1));
+  font-size: max(var(--fit-least), calc(0.76rem * var(--size-map, 1) * var(--fit, 1)));
   line-height: 1.25;
   color: var(--text-soft);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .cell em {
@@ -2723,7 +2699,6 @@ dialog.modal::backdrop {
   gap: 3px;
   height: 24px;
   overflow: hidden;
-  -webkit-line-clamp: none;
 }
 
 /* The parts kept straight on a shelf that has no bins: photo and name. */

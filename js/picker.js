@@ -58,6 +58,7 @@ import {
 } from "./store.js";
 import { locationCrumbs, partPhoto } from "./components.js";
 import { newId } from "./api.js";
+import { fitNames, inOnePiece, keepFitting } from "./fit-names.js";
 import { navigate } from "./router.js";
 
 // A room with no size set is at least this many squares (portrait, 9:16).
@@ -245,6 +246,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
       loc ? stage(loc) : h("div", { class: "empty" }, h("strong", {}, "No locations"), "A mentor can add the storeroom on the sheet."),
       mode === "pick" ? footer() : null,
     );
+    fitNames(el);
     requestAnimationFrame(revealBins);
   }
 
@@ -528,8 +530,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           else if (!editing) tap(kid.LocationID, () => open(kid));
         },
       },
-      h("strong", {}, title),
-      subtitle ? h("span", {}, subtitle) : null,
+      h("strong", {}, inOnePiece(title)),
+      subtitle ? h("span", {}, inOnePiece(subtitle)) : null,
     );
     const place = (b) => {
       item.style.left = `${(b.x / cols) * 100}%`;
@@ -573,6 +575,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           }
           editing.set(kid.LocationID, { x: next.x, y: next.y, w: next.w, h: next.h, vertical: start.vertical });
           place(editing.get(kid.LocationID));
+          if (resizing) fitNames(item);
         };
         const up = () => {
           item.removeEventListener("pointermove", move);
@@ -640,7 +643,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "button",
             { type: "button", class: "row-label", "data-selected": selected === row.LocationID, onclick: () => tap(row.LocationID, () => setSelected(row.LocationID)) },
-            h("strong", {}, locationShort(row) || locationTitle(row)),
+            h("strong", {}, inOnePiece(locationShort(row) || locationTitle(row))),
             row.Label && row.Name !== row.Label ? h("span", {}, row.Name) : null,
           ),
           !cells.length
@@ -674,7 +677,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
           h(
             "button",
             { type: "button", class: "row-label", "data-selected": selected === column.LocationID, onclick: () => tap(column.LocationID, () => setSelected(column.LocationID)) },
-            h("strong", {}, locationShort(column) || locationTitle(column)),
+            h("strong", {}, inOnePiece(locationShort(column) || locationTitle(column))),
             column.Label && column.Name !== column.Label ? h("span", {}, column.Name) : null,
           ),
           sortable(h("div", { class: "col-cells" }, cells.length ? cells.map(cell) : wholeRowCell(column)), cells, column.LocationID),
@@ -702,8 +705,8 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
         "data-has-children": inside,
         onclick: () => (swapping !== null ? swapTap(loc) : tap(loc.LocationID, () => open(loc))),
       },
-      h("strong", {}, title),
-      subtitle ? h("span", {}, subtitle) : null,
+      h("strong", {}, inOnePiece(title)),
+      subtitle ? h("span", {}, inOnePiece(subtitle)) : null,
       // The little part photos, except in the pit cases: their SPOs and
       // shoeboxes are too small for them.
       count && !inPitCase(loc) ? partStrip(inside ? stockWithin(loc.LocationID) : stockAt(loc.LocationID)) : null,
@@ -1024,6 +1027,7 @@ export function locationMap({ mode = "pick", start = "", roots = null, highlight
   }
 
   draw();
+  keepFitting(el);
   return {
     el,
     get selected() {

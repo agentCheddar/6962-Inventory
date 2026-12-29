@@ -133,6 +133,7 @@ Browser (this repo, any static host)        Google
 | `js/cut-list.js` | The lengths to cut tubes and shafts to: reading them ("18 1/2", "4 ft", "450 mm"), showing them, and working out how many whole ones they need. |
 | `js/step-preview.js`, `js/step-worker.js` | Draws a picture of a custom part from its STEP file, once, when the file is picked. It's saved as the part's photo (its link ends in `#step`) unless someone chose a photo by hand. |
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
+| `js/fit-names.js` | Shrinks the names on the map until they fit their boxes. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
