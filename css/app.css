@@ -496,7 +496,7 @@ button {
 }
 
 /* Narrower computer windows: make room for every page in the top bar. */
-@media (min-width: 861px) and (max-width: 1240px) {
+@media (min-width: 861px) and (max-width: 1300px) {
   .app-header-inner {
     gap: 12px;
   }
@@ -520,9 +520,18 @@ button {
   }
 }
 
-/* The narrowest ones: the star alone still goes home. */
-@media (min-width: 861px) and (max-width: 1000px) {
-  .brand-text {
+/* The narrowest ones: the star alone still goes home, and "Add a part" is
+   just its plus, so there's room to search. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .brand-text,
+  .add-word {
+    display: none;
+  }
+}
+
+/* Only the spinner, without the word "Saving", so the search box keeps its room. */
+@media (max-width: 1440px) {
+  .saving-word {
     display: none;
   }
 }
@@ -637,31 +646,27 @@ button {
   display: none;
 }
 
+/* Phones: the star, the search box and the person's initials. */
 @media (max-width: 860px) {
   .nav,
-  .brand-text .brand-number {
+  .brand-text,
+  .brand-app {
     display: none;
   }
 
   .app-header-inner {
-    justify-content: space-between;
+    gap: 10px;
   }
 
   /* A slimmer top bar on phones, where height is short. */
   :root {
-    --header-height: 44px;
+    --header-height: 48px;
   }
 
-  .brand img {
-    height: 18px;
-  }
-
-  .brand-text {
-    font-size: 0.95rem;
-  }
-
-  .brand-app {
-    font-size: 0.88rem;
+  /* Room around the star, so it's easy to tap. */
+  .brand {
+    margin-left: -6px;
+    padding: 9px 6px;
   }
 
   .user-button {
@@ -821,10 +826,6 @@ button {
   color: var(--text-soft);
 }
 
-.band-home {
-  padding-block: 44px 48px;
-}
-
 .crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -904,11 +905,6 @@ main {
   outline-offset: 1px;
 }
 
-.search-large input[type] {
-  min-height: 60px;
-  font-size: 1.15rem;
-}
-
 /* A button inside the right end of a search bar (the camera). */
 .search-action {
   position: absolute;
@@ -942,6 +938,81 @@ main {
 
 [data-scheme="dark"] .search > svg {
   color: #6b7390;
+}
+
+/* The part search box in the top bar. It takes the room that's left. */
+.top-search {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.top-search .search > svg {
+  left: 12px;
+  width: 18px;
+  height: 18px;
+}
+
+.top-search .search input[type] {
+  min-height: 38px;
+  padding: 0 46px 0 38px;
+  font-size: 1rem; /* any smaller and an iPhone zooms in when it's tapped */
+}
+
+.top-search .search-action {
+  right: 3px;
+  width: 38px;
+  height: 32px;
+}
+
+/* What it finds, dropping down over the page. */
+.search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max(100%, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: var(--shadow-lift);
+}
+
+.search-results .button {
+  margin-top: 12px;
+}
+
+.places {
+  margin-top: 28px;
+}
+
+.search-results .places {
+  margin-top: 14px;
+}
+
+.search-results .places .list {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Phones: the results are as wide as the screen. */
+@media (max-width: 860px) {
+  .top-search {
+    position: static;
+    max-width: none;
+  }
+
+  .search-results {
+    top: 100%;
+    right: 0;
+    width: auto;
+    border-width: 0 0 1px;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
 }
 
 /* ======================================================================== */
@@ -3740,10 +3811,6 @@ table.table {
 
 /* On phones it sits next to the person's initials and is as tall as them. */
 @media (max-width: 860px) {
-  .header-status {
-    margin: 0 -8px 0 auto;
-  }
-
   .update-button {
     width: 34px;
     height: 34px;

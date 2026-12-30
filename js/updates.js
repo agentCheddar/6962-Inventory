@@ -96,7 +96,7 @@ async function updateNow() {
   toast("Inventory updated.");
 }
 
-/** Draw the page again with the same words in its search box. */
+/** Draw the page again with the same words in its own search box, if it has one. */
 function refreshKeepingSearch() {
   const searchBox = () => document.querySelector("#main input[type=search]");
   const words = searchBox()?.value || "";
@@ -111,17 +111,21 @@ function refreshKeepingSearch() {
 
 const editingLayout = () => Boolean(document.querySelector(".plan[data-editing]"));
 
+/** The search box in the top bar isn't part of the page, so it's never redrawn. */
+const inTopBar = (box) => Boolean(box.closest?.(".app-header"));
+
 let typedOnPage = false;
-document.addEventListener("input", () => (typedOnPage = true));
+document.addEventListener("input", (event) => {
+  if (!inTopBar(event.target)) typedOnPage = true;
+});
 
 /**
  * True if drawing the page again would interrupt: they've typed something, or
- * have a box or a window open. An empty search box doesn't count, because some
- * pages put the cursor in it as they open.
+ * have a box or a window open.
  */
 function isBusy() {
   const box = document.activeElement;
-  const inBox = box?.matches?.("input, textarea, select, [contenteditable]") && !(box.type === "search" && !box.value);
+  const inBox = box?.matches?.("input, textarea, select, [contenteditable]") && !inTopBar(box);
   return typedOnPage || inBox || editingLayout() || Boolean(document.querySelector("dialog[open]"));
 }
 

@@ -29,10 +29,10 @@ import { ZOOM_MAX, ZOOM_MIN, applyZoom, findPart, joinZoom, splitZoom, zoomedPho
 import { toast } from "./ui.js";
 
 /** The dark brand band at the top of a page, like the website's page hero. */
-export function pageBand({ eyebrow = "", title, lede = "", actions = null, crumbs = null, home = false, children = null }) {
+export function pageBand({ eyebrow = "", title, lede = "", actions = null, crumbs = null, children = null }) {
   return h(
     "section",
-    { class: home ? "band band-home" : "band", "data-scheme": "dark" },
+    { class: "band", "data-scheme": "dark" },
     h(
       "div",
       { class: "shell-wide" },
@@ -218,7 +218,7 @@ export function partListItem(part, detail = "", right = null) {
  * Places whose name, label or nickname match a search, as a list of links to
  * the map. Null when none do. They're shown after the matching parts.
  */
-export function placeResults(query) {
+export function placeResults(query, limit = 30) {
   const q = query.trim();
   if (!q) return null;
   const found = allLocations()
@@ -227,12 +227,12 @@ export function placeResults(query) {
   if (!found.length) return null;
   return h(
     "section",
-    { style: { "margin-top": "28px" } },
+    { class: "places" },
     h("h2", { class: "h3" }, "Places"),
     h(
       "ul",
       { class: "list card" },
-      found.slice(0, 30).map((loc) =>
+      found.slice(0, limit).map((loc) =>
         h(
           "li",
           {},

@@ -1,10 +1,10 @@
 /**
- * All parts: search, filter by group, and a grid of photo cards. "Select"
- * picks several parts at once, to reserve them for a subsystem, move them all
- * to one place, or delete them.
+ * All parts: filter by group, and a grid of photo cards. The search box in the
+ * top bar filters them too. "Select" picks several parts at once, to reserve
+ * them for a subsystem, move them all to one place, or delete them.
  */
 import { h, icon, plural, collator, debounce, confirmDialog, mount, toast } from "../ui.js";
-import { focusOnComputer, pageBand, partCard, placeResults } from "../components.js";
+import { pageBand, partCard, placeResults } from "../components.js";
 import {
   allParts,
   allTypes,
@@ -24,7 +24,7 @@ import {
 import { pickLocation } from "../picker.js";
 import { reserveParts } from "../bom.js";
 import { newId } from "../api.js";
-import { cameraLink } from "../photo-search.js";
+import { filterWithSearchBar } from "../search-bar.js";
 
 const PAGE_SIZE = 120;
 
@@ -41,7 +41,6 @@ export default function partsPage(main, { query }) {
   let shown = []; // the parts the grid shows now, for "Select all"
 
   const groups = [...new Set(allTypes().map((t) => t.Group).filter(Boolean))];
-  const input = h("input", { type: "search", value: state.q, placeholder: "Search parts", "aria-label": "Search parts", enterkeyhint: "search" });
   const chips = h("div", { class: "chip-row", role: "group", "aria-label": "Filter" });
   const count = h("p", { class: "small muted", style: { margin: 0 } });
   const canSelect = can("Parts") || can("Stock");
@@ -59,19 +58,13 @@ export default function partsPage(main, { query }) {
     h(
       "div",
       { class: "shell-wide page" },
-      h("div", { class: "toolbar" }, h("div", { class: "search" }, icon("search"), input, cameraLink()), chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
+      h("div", { class: "toolbar" }, chips, h("div", { class: "toolbar-row" }, h("span", { class: "grow" }, count), selectButton)),
       grid,
       more,
       places,
     ),
     selectBar,
   );
-
-  input.addEventListener("input", debounce(() => {
-    state.q = input.value;
-    state.limit = PAGE_SIZE;
-    draw();
-  }, 150));
 
   function drawChips() {
     const chip = (label, pressed, onclick) => h("button", { type: "button", class: "chip", "aria-pressed": String(pressed), onclick }, label);
@@ -264,5 +257,13 @@ export default function partsPage(main, { query }) {
   }
 
   draw();
-  if (!state.q) focusOnComputer(input);
+  return filterWithSearchBar(
+    state.q,
+    debounce((words) => {
+      if (!main.contains(grid)) return; // they've gone to another page since
+      state.q = words;
+      state.limit = PAGE_SIZE;
+      draw();
+    }, 150),
+  );
 }

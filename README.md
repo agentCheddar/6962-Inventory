@@ -4,8 +4,9 @@ The parts and storeroom inventory for FRC Team 6962 Antares. The data lives in a
 Google Sheet; this is the web app the team uses to search it, add parts, find
 where things are, run the fab queue and pack the pit cases.
 
-- **Find a part:** search by name, number, spec or bin label, or scan a label.
-- **Scan or take a photo:** the camera button in a search box opens the camera.
+- **Find a part:** the search box at the top of every page finds parts by name,
+  number, spec or bin label. You can also scan a label.
+- **Scan or take a photo:** the camera button in the search box opens the camera.
   It scans QR labels by itself. For a part with no label, "Take photo" sends
   what's on screen to an AI service, which lists up to six parts it could be;
   "Show on map" shows where one is kept. "Narrow by size" helps with parts
@@ -135,6 +136,7 @@ Browser (this repo, any static host)        Google
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/fit-names.js` | Shrinks the names on the map until they fit their boxes. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
+| `js/search-bar.js` | The part search box in the top bar, and the results that drop down from it. |
 | `js/updates.js` | Checks the sheet for other people's changes, and the button at the top that shows them. |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |

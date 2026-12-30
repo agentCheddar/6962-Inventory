@@ -11,6 +11,7 @@ import { h, icon, initials, mount, toast } from "./ui.js";
 import { can, loadAll, loadSavedCopy, onSaving, store } from "./store.js";
 import { getBottomBar, myPages } from "./nav.js";
 import { updateAtStart, updateButton } from "./updates.js";
+import { redrawResults, searchBar } from "./search-bar.js";
 import { startRouter, navigate, refresh } from "./router.js";
 
 import homePage from "./pages/home.js";
@@ -375,7 +376,7 @@ function bottomBar() {
 
 function showApp() {
   const user = store.user;
-  const saving = h("span", { class: "saving", hidden: true, "aria-live": "polite" }, h("span", { class: "spinner" }), "Saving");
+  const saving = h("span", { class: "saving", hidden: true, title: "Saving", "aria-live": "polite" }, h("span", { class: "spinner" }), h("span", { class: "saving-word" }, "Saving"));
   onSaving((busy) => (saving.hidden = !busy));
 
   const menu = h(
@@ -440,7 +441,8 @@ function showApp() {
           h("span", { class: "brand-text" }, "Antares", h("span", { class: "brand-number" }, "6962")),
           h("span", { class: "brand-app" }, "Inventory"),
         ),
-        h("nav", { class: "nav", "aria-label": "Inventory" }, desktopLinks, h("a", { class: "button button-primary button-small", href: "#/add", "data-nav": "add" }, icon("plus"), "Add a part")),
+        searchBar(),
+        h("nav", { class: "nav", "aria-label": "Inventory" }, desktopLinks, h("a", { class: "button button-primary button-small", href: "#/add", "data-nav": "add", "aria-label": "Add a part" }, icon("plus"), h("span", { class: "add-word" }, "Add a part"))),
         h("div", { class: "header-status" }, saving, updateButton()),
         userButton,
       ),
@@ -491,6 +493,7 @@ function showApp() {
     markCurrent();
     document.title = `${route.title} | Antares Inventory`;
     mainEl.replaceChildren();
+    redrawResults();
     try {
       return route.page(mainEl, context);
     } catch (error) {

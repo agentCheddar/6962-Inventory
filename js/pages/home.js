@@ -1,33 +1,14 @@
 /**
- * The home page: a big search box that shows what it finds as you type, and
- * under it what's running low, the next event and what's new. Everything else
- * is one tap away in the menu, so it isn't repeated here.
+ * The home page: what's running low, the next event and what's new. Search is
+ * in the top bar, and everything else is one tap away in the menu, so they
+ * aren't repeated here.
  */
-import { collator, h, icon, plural, formatDate } from "../ui.js";
-import { focusOnComputer, pageBand, partListItem, placeResults, stockBadge, whereText } from "../components.js";
-import { allParts, events, isLow, matches, packItems, partHaystack, store } from "../store.js";
-import { navigate } from "../router.js";
-import { cameraLink } from "../photo-search.js";
+import { h, plural, formatDate } from "../ui.js";
+import { pageBand, partListItem, stockBadge, whereText } from "../components.js";
+import { allParts, events, isLow, packItems } from "../store.js";
+import { focusSearchBar } from "../search-bar.js";
 
-export default function homePage(main, { query }) {
-  const firstName = String(store.user.name || "").split(/\s+/)[0];
-  const input = h("input", { type: "search", value: query.get("q") || "", autocomplete: "off", placeholder: "Search parts", "aria-label": "Search parts", enterkeyhint: "search" });
-  const form = h(
-    "form",
-    {
-      class: "search search-large",
-      role: "search",
-      onsubmit: (event) => {
-        event.preventDefault();
-        navigate(`/parts?q=${encodeURIComponent(input.value.trim())}`);
-      },
-    },
-    icon("search"),
-    input,
-    cameraLink(),
-  );
-
-  const results = h("div", { "aria-live": "polite" });
+export default function homePage(main) {
   const dash = h("div", { class: "dash" });
 
   const parts = allParts();
@@ -42,21 +23,8 @@ export default function homePage(main, { query }) {
     .sort((a, b) => String(a["Start date"]).localeCompare(String(b["Start date"])))[0];
 
   main.append(
-    pageBand({
-      home: true,
-      title: "Search the inventory",
-      children: h(
-        "div",
-        { style: { "margin-top": "20px", "max-width": "760px" } },
-        form,
-      ),
-    }),
-    h(
-      "div",
-      { class: "shell-wide page" },
-      results,
-      dash,
-    ),
+    pageBand({ title: "Inventory" }),
+    h("div", { class: "shell-wide page" }, dash),
   );
   dash.append(
     ...[
@@ -79,32 +47,7 @@ export default function homePage(main, { query }) {
         ),
     ].filter(Boolean),
   );
-
-  input.addEventListener("input", () => {
-    search();
-    // Kept in the address, so Back from a part returns to these results.
-    const q = input.value.trim();
-    history.replaceState(null, "", q ? `#/?q=${encodeURIComponent(q)}` : "#/");
-  });
-  search();
-  focusOnComputer(input);
-
-  /** Show what matches in place of the cards, or the cards for an empty box. */
-  function search() {
-    const q = input.value.trim();
-    dash.hidden = Boolean(q);
-    if (!q) return results.replaceChildren();
-    const found = parts.filter((p) => matches(partHaystack(p), q)).sort((a, b) => collator.compare(a.Name || "", b.Name || ""));
-    const places = placeResults(q);
-    results.replaceChildren(
-      ...[
-        found.length ? h("ul", { class: "list card" }, found.slice(0, 20).map((part) => partListItem(part, whereText(part), stockBadge(part)))) : null,
-        found.length > 20 ? h("a", { class: "button button-ghost", style: { "margin-top": "14px" }, href: `#/parts?q=${encodeURIComponent(q)}` }, `View all ${found.length}`) : null,
-        found.length || places ? null : h("div", { class: "empty" }, h("strong", {}, "No results"), "Use fewer words."),
-        places,
-      ].filter(Boolean),
-    );
-  }
+  focusSearchBar();
 }
 
 function eventCard(event) {
