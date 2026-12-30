@@ -135,6 +135,7 @@ Browser (this repo, any static host)        Google
 | `js/picker.js` | The storeroom map: floor plan, rack front view, and the "where does it go?" picker. |
 | `js/fit-names.js` | Shrinks the names on the map until they fit their boxes. |
 | `js/store.js` | The app's copy of the sheet, plus lookups like "what's in this bin". |
+| `js/updates.js` | Checks the sheet for other people's changes, and the button at the top that shows them. |
 | `js/vendors.js` | Reading a vendor link or looking up a store's part number: Shopify stores, then product data on the page. Guesses type and specs from the name. |
 | `js/components.js`, `js/ui.js` | Shared pieces: cards, breadcrumbs, the count stepper, the photo picker, dialogs. |
 | `js/background.js`, `js/background-worker.js` | "Remove background" on the photo picker: finds the part with a small AI model that runs on the device, and makes the rest white. |

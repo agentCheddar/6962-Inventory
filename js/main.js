@@ -8,8 +8,9 @@
 import { CONFIG } from "./config.js";
 import { BACKEND, SIGN_IN, call, setToken, getToken, passcodeToken } from "./api.js";
 import { h, icon, initials, mount, toast } from "./ui.js";
-import { can, loadAll, loadSavedCopy, onSaving, refreshInBackground, store } from "./store.js";
+import { can, loadAll, loadSavedCopy, onSaving, store } from "./store.js";
 import { getBottomBar, myPages } from "./nav.js";
+import { updateAtStart, updateButton } from "./updates.js";
 import { startRouter, navigate, refresh } from "./router.js";
 
 import homePage from "./pages/home.js";
@@ -70,17 +71,13 @@ async function boot() {
   // Open at once with last time's copy, then swap in the sheet's.
   if (loadSavedCopy()) {
     showApp();
-    refreshInBackground()
-      .then((changed) => {
-        if (changed) redrawWhenFree();
-      })
-      .catch((error) => {
-        if (error.code === "signin" || error.code === "not-allowed") {
-          setToken("");
-          return showSignIn(error);
-        }
-        toast(`Showing the last saved copy. ${error.message}`, { error: true, timeout: 9000 });
-      });
+    updateAtStart().catch((error) => {
+      if (error.code === "signin" || error.code === "not-allowed") {
+        setToken("");
+        return showSignIn(error);
+      }
+      toast(`Showing the last saved copy. ${error.message}`, { error: true, timeout: 9000 });
+    });
     return;
   }
   mount(app, h("div", { class: "boot", "data-scheme": "dark" }, "Loading the inventory…"));
@@ -94,39 +91,6 @@ async function boot() {
     return showFatal(error);
   }
   showApp();
-}
-
-/**
- * Draw the page again with the fresh copy. Not under someone busy, though:
- *   - a box or a window is open: wait until they leave it, then draw;
- *   - they've typed anything on this page (a half-filled form): don't
- *     redraw it at all, or their typing would be lost. The next page they
- *     open uses the fresh copy anyway.
- */
-let typedOnPage = false;
-document.addEventListener("input", () => (typedOnPage = true));
-window.addEventListener("hashchange", () => (typedOnPage = false));
-
-function redrawWhenFree() {
-  const inBox = () =>
-    document.activeElement?.matches?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]");
-  const stop = () => {
-    document.removeEventListener("focusout", retry);
-    document.removeEventListener("close", retry, true);
-    window.removeEventListener("hashchange", stop);
-  };
-  const retry = () =>
-    setTimeout(() => {
-      if (typedOnPage) return stop();
-      if (inBox()) return;
-      stop();
-      refresh();
-    }, 300);
-  if (typedOnPage) return;
-  if (!inBox()) return refresh();
-  document.addEventListener("focusout", retry);
-  document.addEventListener("close", retry, true); // a <dialog> closing
-  window.addEventListener("hashchange", stop); // a new page draws fresh anyway
 }
 
 /* ------------------------------------------------------------------------ */
@@ -477,7 +441,7 @@ function showApp() {
           h("span", { class: "brand-app" }, "Inventory"),
         ),
         h("nav", { class: "nav", "aria-label": "Inventory" }, desktopLinks, h("a", { class: "button button-primary button-small", href: "#/add", "data-nav": "add" }, icon("plus"), "Add a part")),
-        saving,
+        h("div", { class: "header-status" }, saving, updateButton()),
         userButton,
       ),
       menu,

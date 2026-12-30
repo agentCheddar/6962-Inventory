@@ -5,7 +5,7 @@
  * Column names here match the headers on the sheet exactly. If a header is
  * renamed on the sheet, search this folder for the old name.
  */
-import { call, COPY_KEY } from "./api.js";
+import { call, COPY_KEY, getToken } from "./api.js";
 import { collator, toast } from "./ui.js";
 
 export const store = {
@@ -67,13 +67,14 @@ export async function loadAll() {
   const data = await call("load");
   use(data);
   keepCopy(data);
+  savesStarted += 1; // a copy fetched before this one is out of date now
   return data;
 }
 
 /**
  * Show the copy saved on this device last time, if there is one, so the app
  * opens at once instead of waiting a few seconds for the sheet. Returns
- * true if it did. Call refreshInBackground() straight after.
+ * true if it did. Call updateAtStart() (js/updates.js) straight after.
  */
 export function loadSavedCopy() {
   let data;
@@ -84,32 +85,60 @@ export function loadSavedCopy() {
   }
   if (!data?.user || !data?.tables) return false;
   use(data);
-  shownCopy = copyText(data);
   return true;
 }
 
 /**
- * Fetch the sheet's copy and swap it in. Resolves to true if anything
- * changed. If a change was saved while it was on its way, the answer may be
- * missing that change, so it waits for the saves to reach the sheet and
- * asks again (up to three times in all).
+ * Get the sheet's copy without showing it yet. isNew says whether it differs
+ * from what the app has. A copy asked for before a save was finished may be
+ * missing that save, so it waits for the saves and asks again if there was
+ * another (three times in all, then it gives up and answers null).
  */
-export async function refreshInBackground() {
+export async function fetchLatest() {
+  const token = getToken();
   for (let attempt = 0; attempt < 3; attempt++) {
+    await savesDone();
     const savesBefore = savesStarted;
     const data = await call("load");
-    if (savesStarted !== savesBefore || pending > 0) {
-      await queue; // let the saves finish, then ask the sheet again
-      continue;
-    }
+    if (getToken() !== token) return null; // someone else has signed in
+    if (savesStarted !== savesBefore) continue;
     keepCopy(data);
-    // Compare with what the screen was first drawn from, not the app's copy
-    // now: a save's answer may already have slipped newer rows into that.
-    const same = copyText(data) === shownCopy;
-    use(data);
-    return !same;
+    return { data, savesBefore, isNew: contents(data) !== contents(store) };
   }
-  return false;
+  return null;
+}
+
+/**
+ * Swap in a copy from fetchLatest(). Answers false, and changes nothing, if
+ * something was saved since: that copy doesn't have it.
+ */
+export function showLatest({ data, savesBefore }) {
+  if (savesStarted !== savesBefore) return false;
+  use(data);
+  return true;
+}
+
+/**
+ * Everything in a copy as one piece of text, to tell if two are the same.
+ * The order of the rows, blank cells, and who changed a row and when don't
+ * count, because those can differ when nothing really has. Times are compared
+ * to the minute: the sheet can give one back a moment off.
+ */
+const TO_THE_MINUTE = /^(\d{4}-\d\d-\d\dT\d\d:\d\d):[\d.]+Z$/;
+
+function contents({ user, tables, lists, settings }) {
+  const rowText = (row) =>
+    JSON.stringify(
+      Object.keys(row)
+        .filter((column) => !STAMPS.includes(column) && String(row[column] ?? "") !== "")
+        .sort()
+        .map((column) => [column, String(row[column]).replace(TO_THE_MINUTE, "$1")]),
+    );
+  const tabs = Object.keys(tables)
+    .filter((tab) => tables[tab].length)
+    .sort()
+    .map((tab) => [tab, tables[tab].map(rowText).sort()]);
+  return JSON.stringify([user, tabs, lists, settings]);
 }
 
 function use(data) {
@@ -119,9 +148,6 @@ function use(data) {
   store.settings = data.settings || {};
   reindex();
 }
-
-/** The saved copy drawn when the app opened, to tell if the sheet's differs. */
-let shownCopy = null;
 
 function copyText({ user, tables, lists, settings }) {
   return JSON.stringify({ user, tables, lists, settings });
@@ -214,7 +240,7 @@ function findRow(tab, id) {
 let queue = Promise.resolve();
 const listeners = new Set();
 let pending = 0;
-/** How many saves have started, so a background refresh can tell it missed one. */
+/** How many saves have started, so fetchLatest() can tell it missed one. */
 let savesStarted = 0;
 let failed = false;
 
@@ -225,6 +251,18 @@ const inFlight = new Map();
 export function onSaving(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/** Resolves once every save has reached the sheet. */
+function savesDone() {
+  return new Promise((resolve) => {
+    if (!pending) return resolve();
+    const stop = onSaving((busy) => {
+      if (busy) return;
+      stop();
+      resolve();
+    });
+  });
 }
 
 function setPending(delta) {

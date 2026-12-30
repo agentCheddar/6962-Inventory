@@ -56,6 +56,11 @@ const STAMPS = ["Created on", "Created by", "Updated on", "Updated by"];
 
 let db = readDb();
 
+// Another tab changed the sample data. Two tabs act like two people.
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY || event.key === null) db = readDb();
+});
+
 function readDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

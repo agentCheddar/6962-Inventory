@@ -3714,6 +3714,57 @@ table.table {
   color: var(--text-soft);
 }
 
+/* The top bar's "Saving" and the button for other people's changes. */
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-status:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.update-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--round);
+  background: var(--brand-yellow);
+  color: var(--brand-blue);
+  cursor: pointer;
+}
+
+/* On phones it sits next to the person's initials and is as tall as them. */
+@media (max-width: 860px) {
+  .header-status {
+    margin: 0 -8px 0 auto;
+  }
+
+  .update-button {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.update-button .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.update-button[data-state="checking"] {
+  background: none;
+  color: var(--text-soft);
+  cursor: default;
+}
+
+.update-button[data-state="checking"] .icon {
+  animation: spin 1200ms linear infinite;
+}
+
 .spinner {
   width: 16px;
   height: 16px;
